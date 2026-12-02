@@ -30,7 +30,7 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
 
         <div className="mt-6 space-y-6">
           {canAdminister && (
-            <Placard tone="green" route="ADMIN" destination="Administración">
+            <Placard tone="green" route="ADMIN" destination="Docentes y periodos académicos" enter>
               <p>
                 Desde aquí invitarás docentes y crearás los periodos académicos. Esta parte llega en
                 la próxima versión.
@@ -39,7 +39,12 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
           )}
 
           {sections.length === 0 && (
-            <Placard tone="blank" route="SIN RUTA" destination="No estás inscrito en ningún grupo">
+            <Placard
+              tone="blank"
+              route="SIN RUTA"
+              destination="No estás inscrito en ningún grupo"
+              enter={!canAdminister}
+            >
               <p>
                 Cuando un docente cargue la lista de clase de su grupo con tu correo, el grupo aparece
                 aquí.

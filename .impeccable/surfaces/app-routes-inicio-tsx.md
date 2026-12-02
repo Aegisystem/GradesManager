@@ -17,7 +17,7 @@ Constraints: Spanish UI; light and dark themes, both first-class; self-hosted fo
 
 THESIS: Each section is a bus route; its painted placard says where you are going and how far you are from 3.0. Refuses the LMS default of white cards with a blue progress bar.
 
-OWN-WORLD: Enamel bus livery. Yellow #F5C518 header band with a blue-over-green double pinstripe; red #D62718 placards with white Bungee route lettering; ink #151515 on white (light) or white on graphite #17181A (dark), placards keep their enamel colours in both. One reserved blue #1D4FA6 marks only "what's next for you". Archivo for everything else. 1px rules, no shadows, no radius.
+OWN-WORLD: Enamel bus livery. Yellow #F5C518 header band with a blue-over-green double pinstripe; red #D62718 placards with white Bungee route lettering; ink #151515 on white (light) or white on graphite #17181A (dark), placards keep their enamel colours in both. One reserved blue #1D4FA6 marks only "what's next for you". Green #177A3F is the admin route's placard; the blank placard is an unlit sign, black #151515 with yellow lettering, in both themes. Archivo for everything else. 1px rules, no shadows, no radius.
 
 STORY: The visitor recognises the bus-route placard, reads the route (section code) and destination (subject), finds their current grade and the next stop, and taps in. Signing in is one obvious button with the consent line under it.
 

@@ -22,7 +22,7 @@ export default function Entrar({ loaderData }: Route.ComponentProps) {
     <>
       <SiteHeader />
       <main className="mx-auto max-w-md px-4 pt-10 sm:pt-16">
-        <Placard tone="red" route="ENTRAR" destination="Tus notas de cada grupo" headingLevel={1}>
+        <Placard tone="red" route="ENTRAR" destination="Tus notas de cada grupo" headingLevel={1} enter>
           <p>
             Entra con la cuenta de Google que tu docente registró en la lista de clase. Casi siempre
             es tu correo institucional.
