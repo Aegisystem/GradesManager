@@ -37,7 +37,7 @@ export function Placard({
           <span className="block font-sign text-[clamp(1.75rem,7vw,2.5rem)] leading-none">
             {route}
             {suffix && <span className="text-[0.6em]"> · {suffix}</span>}
-          </span>
+          </span>{" "}
           <span className="mt-2 block text-[0.95rem] font-extrabold tracking-[0.04em] uppercase [font-stretch:85%]">
             {destination}
           </span>
