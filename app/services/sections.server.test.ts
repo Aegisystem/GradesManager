@@ -1,10 +1,13 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { enrollment } from "~/db/schema";
 
 import type { ImportBlock } from "~/lib/roster-import";
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
-import { getSectionRoster, importRoster, listMySections, sectionRoleOf } from "./sections.server";
+import { getSectionRoster, importRoster, isUniqueViolation, listMySections, sectionRoleOf } from "./sections.server";
 import { inviteTeacher, listTeachers, setTeacherActive } from "./teachers.server";
 import { createTerm } from "./terms.server";
 
@@ -75,6 +78,32 @@ describe("importRoster", () => {
   });
 });
 
+describe("importRoster, filling and long rosters", () => {
+  it("fills an existing section that has no roster yet", async () => {
+    await importRoster(db, teacherActor, TEACHER.email, [{ ...block("01"), students: [] }].map((b) => ({ ...b, students: [] })));
+    // A section with no students cannot be imported (validation requires students), so create it then empty it.
+    await importRoster(db, teacherActor, TEACHER.email, [block("03")]);
+    const [s] = (await listMySections(db, teacherActor, TEACHER)).teaching.filter((x) => x.sectionNumber === "03");
+    await db.delete(enrollment).where(eq(enrollment.sectionId, s.id));
+    const [result] = await importRoster(db, teacherActor, TEACHER.email, [block("03")]);
+    expect(result.status).toBe("filled");
+  });
+
+  it("keeps MATR43 order for rosters longer than one insert", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ code: String(2220270100 + i), name: `PERSONA ${i}`, email: `p${i}@example.edu` }));
+    await importRoster(db, teacherActor, TEACHER.email, [{ ...block("04"), students: many }]);
+    const [s] = (await listMySections(db, teacherActor, TEACHER)).teaching.filter((x) => x.sectionNumber === "04");
+    const roster = await getSectionRoster(db, teacherActor, TEACHER, s.id);
+    expect(roster?.students.map((x) => x.code)).toEqual(many.map((m) => m.code));
+  });
+
+  it("matches a student whose sign-in email differs in case from the roster", async () => {
+    await importRoster(db, teacherActor, TEACHER.email, [block("01")]);
+    const mine = await listMySections(db, nobody, { email: "ANA@Example.EDU", emailVerified: true });
+    expect(mine.enrolled).toHaveLength(1);
+  });
+});
+
 describe("listMySections", () => {
   it("shows students the sections whose roster has their verified email", async () => {
     await importRoster(db, teacherActor, TEACHER.email, [block("01")]);
@@ -120,5 +149,13 @@ describe("sectionRoleOf and getSectionRoster", () => {
     const row = (await listTeachers(db, admin)).find((t) => t.email === TEACHER.email)!;
     await setTeacherActive(db, admin, row.id, false);
     await expect(getSectionRoster(db, nobody, TEACHER, s.id)).rejects.toBeInstanceOf(Forbidden);
+  });
+});
+
+describe("isUniqueViolation", () => {
+  it("finds the constraint message on the error or on its wrapped cause", () => {
+    expect(isUniqueViolation(new Error("D1_ERROR: UNIQUE constraint failed: section.term_id"))).toBe(true);
+    expect(isUniqueViolation(new Error("Failed query", { cause: new Error("UNIQUE constraint failed") }))).toBe(true);
+    expect(isUniqueViolation(new Error("no such table"))).toBe(false);
   });
 });

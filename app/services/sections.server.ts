@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import type { Db } from "~/db/client";
 import { enrollment, section, teacher, term } from "~/db/schema";
@@ -12,8 +12,14 @@ export type ImportResult = { subjectCode: string; sectionNumber: string; termCod
 
 type Person = { email: string; emailVerified: boolean };
 
-// D1 allows 100 bound parameters per statement; an enrollment row binds 8.
-const ROWS_PER_INSERT = 12;
+// D1 allows 100 bound parameters per statement.
+const D1_MAX_PARAMS = 100;
+
+/** Drizzle wraps driver errors; the constraint message can be on the error or its cause. */
+export function isUniqueViolation(error: unknown): boolean {
+  const cause = (error as { cause?: unknown } | null)?.cause;
+  return /UNIQUE/i.test(String(error)) || /UNIQUE/i.test(String(cause));
+}
 
 /** Runs statements atomically on D1 (batch); one by one on the SQLite used in tests. */
 async function runAll(db: Db, statements: { run: () => unknown }[]): Promise<void> {
@@ -37,9 +43,11 @@ function enrollmentRows(sectionId: string, students: ImportBlock["students"], no
 }
 
 function insertEnrollments(db: Db, rows: ReturnType<typeof enrollmentRows>) {
+  if (rows.length === 0) return [];
+  const perInsert = Math.floor(D1_MAX_PARAMS / Object.keys(rows[0]).length);
   const statements = [];
-  for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
-    statements.push(db.insert(enrollment).values(rows.slice(i, i + ROWS_PER_INSERT)));
+  for (let i = 0; i < rows.length; i += perInsert) {
+    statements.push(db.insert(enrollment).values(rows.slice(i, i + perInsert)));
   }
   return statements;
 }
@@ -67,6 +75,25 @@ export async function importRoster(
   if (!me) return blocks.map((b) => report(b, "not-a-teacher"));
 
   const terms = new Map((await db.select({ id: term.id, code: term.code }).from(term)).map((t) => [t.code, t.id]));
+  // One read for every section these blocks could match, with its roster size.
+  const termIds = [...new Set(blocks.map((b) => terms.get(b.termCode)).filter((id): id is string => id !== undefined))];
+  const existingRows =
+    termIds.length === 0
+      ? []
+      : await db
+          .select({
+            id: section.id,
+            termId: section.termId,
+            subjectCode: section.subjectCode,
+            sectionNumber: section.sectionNumber,
+            teacherId: section.teacherId,
+            students: count(enrollment.id),
+          })
+          .from(section)
+          .leftJoin(enrollment, eq(enrollment.sectionId, section.id))
+          .where(inArray(section.termId, termIds))
+          .groupBy(section.id);
+  const existing = new Map(existingRows.map((s) => [`${s.termId}|${s.subjectCode}|${s.sectionNumber}`, s]));
   const results: ImportResult[] = [];
 
   for (const b of blocks) {
@@ -76,29 +103,23 @@ export async function importRoster(
       continue;
     }
     const now = new Date();
-    const existing = await db
-      .select({ id: section.id, teacherId: section.teacherId })
-      .from(section)
-      .where(and(eq(section.termId, termId), eq(section.subjectCode, b.subjectCode), eq(section.sectionNumber, b.sectionNumber)))
-      .get();
+    const found = existing.get(`${termId}|${b.subjectCode}|${b.sectionNumber}`);
 
-    if (existing && existing.teacherId !== me.id) {
+    if (found && found.teacherId !== me.id) {
       results.push(report(b, "owned-by-other"));
       continue;
     }
-    if (existing) {
-      const [{ value }] = await db.select({ value: count() }).from(enrollment).where(eq(enrollment.sectionId, existing.id));
-      if (value > 0) {
-        results.push(report(b, "already-has-roster"));
-        continue;
-      }
-      await runAll(db, insertEnrollments(db, enrollmentRows(existing.id, b.students, now)));
-      results.push(report(b, "filled"));
+    if (found && found.students > 0) {
+      results.push(report(b, "already-has-roster"));
       continue;
     }
-
-    const sectionId = crypto.randomUUID();
     try {
+      if (found) {
+        await runAll(db, insertEnrollments(db, enrollmentRows(found.id, b.students, now)));
+        results.push(report(b, "filled"));
+        continue;
+      }
+      const sectionId = crypto.randomUUID();
       await runAll(db, [
         db.insert(section).values({
           id: sectionId,
@@ -115,9 +136,9 @@ export async function importRoster(
       ]);
       results.push(report(b, "created"));
     } catch (error) {
-      // Someone created the same section in the same instant.
-      if (String(error).includes("UNIQUE")) results.push(report(b, "owned-by-other"));
-      else throw error;
+      // Someone created or filled the same section in the same instant.
+      if (!isUniqueViolation(error)) throw error;
+      results.push(report(b, found ? "already-has-roster" : "owned-by-other"));
     }
   }
   return results;
@@ -143,7 +164,7 @@ const summaryColumns = {
 };
 
 /** The sections someone teaches (when they are an active teacher) and the ones they are enrolled in. */
-export async function listMySections(db: Db, actor: Actor, person: Person) {
+export async function listMySections(db: Db, actor: Actor, person: Person, { includeEnrolled = true } = {}) {
   const email = normalizeEmail(person.email);
   const teaching: SectionSummary[] = actor.isTeacher
     ? await db
@@ -156,7 +177,7 @@ export async function listMySections(db: Db, actor: Actor, person: Person) {
         .groupBy(section.id)
         .orderBy(desc(term.startsOn), asc(section.subjectCode), asc(section.sectionNumber))
     : [];
-  const enrolled = person.emailVerified
+  const enrolled = includeEnrolled && person.emailVerified
     ? (
         await db
           .select(summaryColumns)

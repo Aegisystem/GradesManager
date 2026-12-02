@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher } from "react-router";
 
 import type { Route } from "./+types/grupos.nuevo";
@@ -24,7 +24,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const db = getDb(env.DB);
   const [terms, mine] = await Promise.all([
     listTerms(db),
-    listMySections(db, actor, { email: user.email, emailVerified: true }),
+    listMySections(db, actor, { email: user.email, emailVerified: true }, { includeEnrolled: false }),
   ]);
   return {
     name: user.name || user.email,
@@ -68,7 +68,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [readError, setReadError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-  const resultsRef = useRef<HTMLDivElement>(null);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const termCodes = new Set(loaderData.termCodes);
 
   function blockProblem(b: Matr43Block): string | null {
@@ -117,6 +117,19 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
 
   const sending = fetcher.state !== "idle";
   const result = fetcher.data;
+
+  // After an import the page data reloads: drop blocks that can no longer be loaded, and announce the result.
+  useEffect(() => {
+    if (!blocks) return;
+    setSelected((prev) => new Set([...prev].filter((key) => {
+      const b = blocks.find((x) => keyOf(x) === key);
+      return b !== undefined && blockProblem(b) === null;
+    })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaderData]);
+  useEffect(() => {
+    if (result?.ok) resultsHeading.current?.focus();
+  }, [result]);
 
   return (
     <>
@@ -196,6 +209,13 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
                           Periodo {b.termCode ?? "desconocido"} · {b.students.length} estudiantes
                           {b.teacherName ? ` · ${b.teacherName}` : ""}
                         </span>
+                        {b.skipped > 0 && (
+                          <span className="block text-sm font-semibold text-alert">
+                            {b.skipped === 1
+                              ? "1 fila de la lista no se pudo leer (le falta código, nombre o correo). Revísala en el archivo."
+                              : `${b.skipped} filas de la lista no se pudieron leer (les falta código, nombre o correo). Revísalas en el archivo.`}
+                          </span>
+                        )}
                         {problem && <span className="block text-sm font-semibold text-alert">{problem}</span>}
                       </label>
                     </div>
@@ -223,11 +243,11 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
           </section>
         )}
 
-        <div ref={resultsRef} className="mt-6 space-y-3">
+        <div className="mt-6 space-y-3">
           <Notice tone="error">{result && !result.ok ? result.error : undefined}</Notice>
           {result?.ok && (
             <section aria-labelledby="resultado" className="space-y-2">
-              <h2 id="resultado" className="text-xl font-bold">
+              <h2 id="resultado" ref={resultsHeading} tabIndex={-1} className="text-xl font-bold">
                 Resultado
               </h2>
               <ul className="border-t border-rule">

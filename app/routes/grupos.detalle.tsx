@@ -58,7 +58,7 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
           <h2 id="lista" className="text-xl font-bold">
             Lista de clase
           </h2>
-          <div className="overflow-x-auto border border-rule">
+          <div className="overflow-x-auto border border-rule" role="region" aria-labelledby="lista" tabIndex={0}>
             <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-rule-strong">
