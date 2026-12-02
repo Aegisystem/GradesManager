@@ -1,12 +1,12 @@
 /**
- * Facts shown on the public legal pages. The maintainer sets the data
- * controller and contact email; until then the pages show them as pending.
+ * Facts shown on the public legal pages. The data controller and contact
+ * email were set by the maintainer; null would show them as pending.
  */
 export const LEGAL = {
   /** Person or entity responsible for the data (Ley 1581 de 2012). */
-  controller: null as string | null,
+  controller: "Steven Alexander Correa Del Castillo" as string | null,
   /** Public email where people send data requests. */
-  contactEmail: null as string | null,
+  contactEmail: "steven14correa@gmail.com" as string | null,
   /** Date the current privacy policy and terms took effect. */
   effectiveDate: "2 de diciembre de 2026",
 };
