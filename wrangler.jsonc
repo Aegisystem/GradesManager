@@ -1,0 +1,28 @@
+/**
+ * Wrangler configuration: https://developers.cloudflare.com/workers/wrangler/configuration/
+ *
+ * The Cloudflare account is shared with another project. Only touch the
+ * resources declared here.
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "gradesmanager",
+	"compatibility_date": "2026-11-29",
+	"main": "./workers/app.ts",
+	"workers_dev": false,
+	"routes": [
+		{ "pattern": "grades.aegisystem.xyz", "custom_domain": true }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "gradesmanager",
+			"database_id": "688a39b0-8047-4d91-9209-fdec5b9224c0",
+			"migrations_dir": "drizzle/migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}

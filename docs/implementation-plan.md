@@ -4,7 +4,7 @@ Version 1 covers everything in [CONTEXT.md](../CONTEXT.md) except importing resu
 
 ## Architecture
 
-- **One app**: React Router v7 (framework mode) on Cloudflare Workers, D1 through Drizzle, TypeScript everywhere. Code in English, UI in Spanish.
+- **One app**: React Router (framework mode; v8 at setup) on Cloudflare Workers, D1 through Drizzle, TypeScript everywhere. Code in English, UI in Spanish.
 - **Sign-in**: Better Auth with Google. Any Google account can sign in. What a person sees comes only from their roles. Admins are bootstrapped from an `ADMIN_EMAILS` secret.
 - **Grade engine**: one pure module (no I/O, no framework) that owns all grade math: activity, category, grading period, final and current grades, bonus cap, rounding and "needed to pass". It uses exact decimal arithmetic ([ADR 0001](adr/0001-round-only-at-the-end.md)). Screens and exports only call it. This is the module most worth testing.
 - **History**: an append-only table. Every amendment, plan change, publication and reopening goes through one function that writes the change and its History entry in the same D1 batch, recording the actor (including admins).
@@ -33,7 +33,7 @@ The work is tracked as GitHub issues #1–#20 in `Aegisystem/GradesManager`, wit
 
 Each slice ends deployed and demoable. Use the `impeccable` skill for every screen.
 
-1. **Skeleton and deploy.** React Router on Workers template, D1 and Drizzle migrations, Vitest, GitHub Actions (typecheck and tests), deploy to `*.workers.dev`. Add a `.gitignore` that blocks `*.xlsx` and `*.csv`. Check how much CPU time a server-rendered page uses against the Workers Free limit.
+1. **Skeleton and deploy.** React Router on Workers template, D1 and Drizzle migrations, Vitest, GitHub Actions (typecheck and tests, then deploy `main` with a Cloudflare API token), served on `grades.aegisystem.xyz`. Add a `.gitignore` that blocks `*.xlsx` and `*.csv`. Check how much CPU time a server-rendered page uses against the Workers Free limit.
 2. **Sign-in and admin.** Google sign-in, admin invites and deactivates teachers, terms with start and end dates, and the "No estás inscrito en ningún grupo" page.
 3. **Sections and rosters.** Read MATR43 files with several sections in the browser, pick blocks, match them to existing sections by subject, section number and term or create new ones, show a diff on re-upload, and mark students as Withdrawn. Tests use an invented MATR43 file that has the real layout.
 4. **Grade engine (test-first).** Criterion grades (0–5, or points out of a total), Late Submission, Pending vs. zero ([ADR 0003](adr/0003-pending-versus-zero.md)), Not Submitted, team grades with Override, category averages, grading periods, bonus cap at 5.0, half-up rounding to 2 decimals only at the end, current grade and "needed to pass".
@@ -60,6 +60,7 @@ After slice 4, run the engine locally against the 2026B grade Excel and compare 
 ## Risks to check early
 
 - **The repo uses SHA-256 object format** (slice 1). This was kept on purpose. `actions/checkout` v3 and v4 fail on SHA-256 repos ([actions/checkout#1843](https://github.com/actions/checkout/issues/1843)), so pin a version that supports it and prove it with the first CI run. If Cloudflare Workers Builds cannot clone the repo, deploy with `wrangler` from GitHub Actions instead.
+- **The Cloudflare account is shared with another project** (all slices). Free limits are per account: 100k requests/day; D1 5M rows read and 100k written per day. If either project exceeds a daily limit, both stop until midnight UTC. Keep D1 queries lean and batched, don't use KV, and never touch the other project's Workers, databases or secrets.
 - **Workers Free CPU limit per request** (slice 1). If the gradebook or grading screen goes over it, render the grid on the client or move to Workers Paid.
 - **Better Auth with D1 on Workers** (slice 2). Confirm that sessions and the Google provider work there before building on them.
 - **Matching the university's numbers.** Compare one real final-grade report with the official system ([ADR 0001](adr/0001-round-only-at-the-end.md)).
