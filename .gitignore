@@ -33,3 +33,4 @@ worker-configuration.d.ts
 # Impeccable caches
 .impeccable/hook.cache.json
 .impeccable/config.local.json
+.impeccable/review/
