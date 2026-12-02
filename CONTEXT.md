@@ -196,7 +196,7 @@ _UI_: Inasistencia justificada
 _Avoid_: Excuse, justified miss
 
 **Attendance Failure**:
-A student fails the section when their unexcused absences exceed 20% of planned sessions, whatever their final grade.
+A student fails the section when their unexcused absences exceed 20% of planned sessions, whatever their final grade. The final grade is still computed and reported, with the attendance failure flagged beside it.
 _UI_: Pérdida por inasistencia
 _Avoid_: Failed by absences
 

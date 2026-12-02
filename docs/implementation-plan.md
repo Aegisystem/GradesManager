@@ -29,6 +29,8 @@ Version 1 covers everything in [CONTEXT.md](../CONTEXT.md) except importing resu
 
 ## Slices
 
+The work is tracked as GitHub issues #1–#20 in `Aegisystem/GradesManager`, with native blocking links. The issues are the source of truth; this list is the original outline.
+
 Each slice ends deployed and demoable. Use the `impeccable` skill for every screen.
 
 1. **Skeleton and deploy.** React Router on Workers template, D1 and Drizzle migrations, Vitest, GitHub Actions (typecheck and tests), deploy to `*.workers.dev`. Add a `.gitignore` that blocks `*.xlsx` and `*.csv`. Check how much CPU time a server-rendered page uses against the Workers Free limit.
@@ -57,6 +59,7 @@ After slice 4, run the engine locally against the 2026B grade Excel and compare 
 
 ## Risks to check early
 
+- **The repo uses SHA-256 object format** (slice 1). This was kept on purpose. `actions/checkout` v3 and v4 fail on SHA-256 repos ([actions/checkout#1843](https://github.com/actions/checkout/issues/1843)), so pin a version that supports it and prove it with the first CI run. If Cloudflare Workers Builds cannot clone the repo, deploy with `wrangler` from GitHub Actions instead.
 - **Workers Free CPU limit per request** (slice 1). If the gradebook or grading screen goes over it, render the grid on the client or move to Workers Paid.
 - **Better Auth with D1 on Workers** (slice 2). Confirm that sessions and the Google provider work there before building on them.
 - **Matching the university's numbers.** Compare one real final-grade report with the official system ([ADR 0001](adr/0001-round-only-at-the-end.md)).
