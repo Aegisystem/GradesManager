@@ -76,3 +76,75 @@ export const enrollment = sqliteTable(
     index("enrollment_email_idx").on(t.email),
   ],
 );
+
+/** A reporting slice of the term (corte). Sections start with three. */
+export const gradingPeriod = sqliteTable(
+  "grading_period",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    position: integer("position").notNull(),
+    // Date the university expects this period's grades (YYYY-MM-DD), if known.
+    reportsOn: text("reports_on"),
+  },
+  // Unique so concurrent first visits cannot create the default periods twice.
+  (t) => [uniqueIndex("grading_period_section_position_idx").on(t.sectionId, t.position)],
+);
+
+/** A part of the evaluation plan with a weight in the final grade. Weights are basis points (10000 = 100%). */
+export const category = sqliteTable(
+  "category",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id, { onDelete: "cascade" }),
+    gradingPeriodId: text("grading_period_id")
+      .notNull()
+      .references(() => gradingPeriod.id),
+    name: text("name").notNull(),
+    weight: integer("weight").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("category_section_idx").on(t.sectionId)],
+);
+
+/** Something concrete a student does that gets graded. */
+export const activity = sqliteTable(
+  "activity",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => category.id),
+    name: text("name").notNull(),
+    briefUrl: text("brief_url"),
+    requiresOnTime: integer("requires_on_time", { mode: "boolean" }).notNull().default(true),
+    position: integer("position").notNull(),
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("activity_section_idx").on(t.sectionId), index("activity_category_idx").on(t.categoryId)],
+);
+
+/** One graded aspect of an activity. Scale criteria are graded 0–5; points criteria out of maxPoints (hundredths). */
+export const criterion = sqliteTable(
+  "criterion",
+  {
+    id: text("id").primaryKey(),
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activity.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    weight: integer("weight").notNull(),
+    kind: text("kind", { enum: ["scale", "points"] }).notNull(),
+    maxPoints: integer("max_points"),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("criterion_activity_idx").on(t.activityId)],
+);

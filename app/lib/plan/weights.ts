@@ -1,0 +1,29 @@
+/**
+ * Weights are stored as integer basis points: 10000 = 100%, 2000 = 20%,
+ * 1250 = 12.5%. Integers keep sums exact (ADR 0001: no binary floats).
+ */
+export const FULL = 10_000;
+
+/** "20", "12,5", "12.5 %" → 2000 / 1250. Null when not a percentage with at most two decimals in 0–100. */
+export function parsePercent(raw: string): number | null {
+  const clean = raw.replace("%", "").replace(",", ".").trim();
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(clean)) return null;
+  const [whole, fraction = ""] = clean.split(".");
+  const bp = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return bp >= 0 && bp <= FULL ? bp : null;
+}
+
+/** 1250 → "12,5 %" (Colombian decimal comma). */
+export function formatPercent(bp: number): string {
+  const whole = Math.trunc(bp / 100);
+  const fraction = String(bp % 100).padStart(2, "0").replace(/0+$/, "");
+  return `${whole}${fraction ? `,${fraction}` : ""} %`;
+}
+
+export type WeightCheck = { total: number; complete: boolean; missing: number };
+
+/** Whether a set of weights adds up to exactly 100%. */
+export function checkWeights(weights: number[]): WeightCheck {
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  return { total, complete: total === FULL, missing: FULL - total };
+}
