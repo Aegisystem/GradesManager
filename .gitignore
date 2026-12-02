@@ -1,0 +1,26 @@
+# Real student data never goes in this public repo
+*.xlsx
+*.xls
+*.csv
+*.ods
+
+# Dependencies and builds
+node_modules/
+build/
+dist/
+.react-router/
+
+# Cloudflare / local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Agent scratch space
+.scratch/
