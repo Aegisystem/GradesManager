@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 /**
  * Key/value facts about the deployment itself (not domain data).
@@ -147,4 +147,40 @@ export const criterion = sqliteTable(
     position: integer("position").notNull(),
   },
   (t) => [index("criterion_activity_idx").on(t.activityId)],
+);
+
+/** A student's value on one criterion, in hundredths (0–500 for 0–5 criteria, 0–maxPoints for points). */
+export const criterionGrade = sqliteTable(
+  "criterion_grade",
+  {
+    enrollmentId: text("enrollment_id")
+      .notNull()
+      .references(() => enrollment.id, { onDelete: "cascade" }),
+    criterionId: text("criterion_id")
+      .notNull()
+      .references(() => criterion.id, { onDelete: "cascade" }),
+    value: integer("value").notNull(),
+    gradedBy: text("graded_by").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.enrollmentId, t.criterionId] }), index("criterion_grade_criterion_idx").on(t.criterionId)],
+);
+
+/** Per-student marks on an activity: late submission, not submitted, feedback. */
+export const activityMark = sqliteTable(
+  "activity_mark",
+  {
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activity.id, { onDelete: "cascade" }),
+    enrollmentId: text("enrollment_id")
+      .notNull()
+      .references(() => enrollment.id, { onDelete: "cascade" }),
+    late: integer("late", { mode: "boolean" }).notNull().default(false),
+    notSubmitted: integer("not_submitted", { mode: "boolean" }).notNull().default(false),
+    feedback: text("feedback"),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.activityId, t.enrollmentId] })],
 );

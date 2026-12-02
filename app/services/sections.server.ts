@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
+import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
 import { enrollment, section, teacher, term } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
@@ -21,13 +22,6 @@ export function isUniqueViolation(error: unknown): boolean {
   return /UNIQUE/i.test(String(error)) || /UNIQUE/i.test(String(cause));
 }
 
-/** Runs statements atomically on D1 (batch); one by one on the SQLite used in tests. */
-async function runAll(db: Db, statements: { run: () => unknown }[]): Promise<void> {
-  if (statements.length === 0) return;
-  const batch = (db as { batch?: (s: unknown[]) => Promise<unknown> }).batch;
-  if (batch) await batch.call(db, statements);
-  else for (const statement of statements) await statement.run();
-}
 
 function enrollmentRows(sectionId: string, students: ImportBlock["students"], now: Date) {
   return students.map((s, position) => ({

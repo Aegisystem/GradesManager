@@ -1,0 +1,53 @@
+import { Ratio } from "./ratio";
+
+/**
+ * The grade of one student on one activity (CONTEXT.md: Activity, Criterion,
+ * Pending, Not Submitted, Late Submission; ADR 0003). Pure and exact.
+ */
+export type CriterionSpec = {
+  id: string;
+  /** Basis points: 10000 = 100%. */
+  weight: number;
+  kind: "scale" | "points";
+  /** Hundredths of a point, for points criteria. */
+  maxPoints: number | null;
+};
+
+export type ActivityInput = {
+  criteria: CriterionSpec[];
+  /** Hundredths: 0–500 for scale criteria, 0–maxPoints for points criteria; null when not graded. */
+  values: Record<string, number | null | undefined>;
+  late: boolean;
+  notSubmitted: boolean;
+  requiresOnTime: boolean;
+};
+
+export type ActivityGrade =
+  | { state: "pending" }
+  | { state: "graded"; grade: Ratio; reason?: "late" | "not-submitted" };
+
+const FIVE = Ratio.of(5);
+const FULL = Ratio.of(10_000);
+
+/** A criterion's value on the 0–5 scale. */
+function criterionGrade(spec: CriterionSpec, value: number): Ratio {
+  if (spec.kind === "scale") return Ratio.of(value, 100);
+  if (!spec.maxPoints) return Ratio.zero();
+  return Ratio.of(value, spec.maxPoints).mul(FIVE);
+}
+
+export function activityGrade(input: ActivityInput): ActivityGrade {
+  if (input.notSubmitted) return { state: "graded", grade: Ratio.zero(), reason: "not-submitted" };
+  // A late submission on an activity that requires on-time delivery is worth 0.
+  if (input.late && input.requiresOnTime) return { state: "graded", grade: Ratio.zero(), reason: "late" };
+  if (!input.criteria.some((c) => input.values[c.id] != null)) return { state: "pending" };
+
+  let total = Ratio.zero();
+  for (const spec of input.criteria) {
+    const value = input.values[spec.id];
+    // Once anything is graded, an empty criterion counts as 0 (ADR 0003).
+    if (value == null) continue;
+    total = total.add(criterionGrade(spec, value).mul(Ratio.of(spec.weight).div(FULL)));
+  }
+  return { state: "graded", grade: total };
+}
