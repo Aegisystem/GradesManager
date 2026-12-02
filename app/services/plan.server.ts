@@ -20,7 +20,7 @@ export type PlanContext = {
   sectionId: string;
 };
 
-type Failure = { ok: false; error: string };
+type Failure = { ok: false; error: string; field?: string };
 type Done = { ok: true } | Failure;
 type Created = { ok: true; id: string } | Failure;
 
@@ -31,7 +31,8 @@ async function authorize(ctx: PlanContext) {
   assertCan(ctx.actor, "editEvaluationPlan", { role });
 }
 
-const fail = (error: string): Failure => ({ ok: false, error });
+const fail = (error: string, field?: string): Failure => ({ ok: false, error, field });
+const onField = (field: string) => (f: { ok: false; error: string }): Failure => ({ ...f, field });
 
 /** Sections start with three grading periods; created on first use. */
 async function ensureDefaultPeriods(db: Db, sectionId: string) {
@@ -160,7 +161,7 @@ async function nextPosition(db: Db, table: typeof gradingPeriod | typeof categor
 export async function addPeriod(ctx: PlanContext, input: { name: unknown }): Promise<Created> {
   await authorize(ctx);
   const name = parseName(input.name, "El nombre del corte");
-  if (!name.ok) return name;
+  if (!name.ok) return onField("name")(name);
   await ensureDefaultPeriods(ctx.db, ctx.sectionId);
   const id = crypto.randomUUID();
   const position = await nextPosition(ctx.db, gradingPeriod, ctx.sectionId);
@@ -172,9 +173,9 @@ export async function updatePeriod(ctx: PlanContext, id: string, input: { name: 
   await authorize(ctx);
   if (!(await periodOf(ctx, id))) return fail(NOT_HERE.period);
   const name = parseName(input.name, "El nombre del corte");
-  if (!name.ok) return name;
+  if (!name.ok) return onField("name")(name);
   const reportsOn = parseOptionalDate(input.reportsOn);
-  if (!reportsOn.ok) return reportsOn;
+  if (!reportsOn.ok) return onField("reportsOn")(reportsOn);
   await ctx.db.update(gradingPeriod).set({ name: name.value, reportsOn: reportsOn.value }).where(eq(gradingPeriod.id, id));
   return { ok: true };
 }
@@ -198,11 +199,11 @@ export async function deletePeriod(ctx: PlanContext, id: string): Promise<Done> 
 type CategoryInput = { periodId: string; name: unknown; weight: unknown };
 
 async function checkCategory(ctx: PlanContext, input: CategoryInput) {
-  if (!(await periodOf(ctx, input.periodId))) return fail(NOT_HERE.period);
+  if (!(await periodOf(ctx, input.periodId))) return fail(NOT_HERE.period, "periodId");
   const name = parseName(input.name, "El nombre del componente");
-  if (!name.ok) return name;
+  if (!name.ok) return onField("name")(name);
   const weight = parseWeight(input.weight);
-  if (!weight.ok) return weight;
+  if (!weight.ok) return onField("weight")(weight);
   return { ok: true as const, name: name.value, weight: weight.value };
 }
 
@@ -249,11 +250,11 @@ export async function deleteCategory(ctx: PlanContext, id: string): Promise<Done
 type ActivityInput = { categoryId: string; name: unknown; briefUrl: unknown; requiresOnTime?: boolean };
 
 async function checkActivity(ctx: PlanContext, input: ActivityInput) {
-  if (!(await categoryOf(ctx, input.categoryId))) return fail(NOT_HERE.category);
+  if (!(await categoryOf(ctx, input.categoryId))) return fail(NOT_HERE.category, "categoryId");
   const name = parseName(input.name, "El nombre de la actividad");
-  if (!name.ok) return name;
+  if (!name.ok) return onField("name")(name);
   const briefUrl = parseBriefUrl(input.briefUrl);
-  if (!briefUrl.ok) return briefUrl;
+  if (!briefUrl.ok) return onField("briefUrl")(briefUrl);
   return { ok: true as const, name: name.value, briefUrl: briefUrl.value };
 }
 
@@ -308,13 +309,13 @@ type CriterionInput = { name: unknown; weight: unknown; kind: unknown; maxPoints
 
 function checkCriterion(input: CriterionInput) {
   const name = parseName(input.name, "El nombre del criterio");
-  if (!name.ok) return name;
+  if (!name.ok) return onField("name")(name);
   const weight = parseWeight(input.weight);
-  if (!weight.ok) return weight;
-  if (input.kind !== "scale" && input.kind !== "points") return fail("Elige si el criterio se califica de 0 a 5 o por puntos.");
+  if (!weight.ok) return onField("weight")(weight);
+  if (input.kind !== "scale" && input.kind !== "points") return fail("Elige si el criterio se califica de 0 a 5 o por puntos.", "kind");
   if (input.kind === "scale") return { ok: true as const, name: name.value, weight: weight.value, kind: "scale" as const, maxPoints: null };
   const maxPoints = parseMaxPoints(input.maxPoints);
-  if (!maxPoints.ok) return maxPoints;
+  if (!maxPoints.ok) return onField("maxPoints")(maxPoints);
   return { ok: true as const, name: name.value, weight: weight.value, kind: "points" as const, maxPoints: maxPoints.value };
 }
 

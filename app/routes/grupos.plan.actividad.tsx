@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.plan.actividad";
@@ -47,7 +47,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }
 }
 
-type ActionData = { key: string; ok: boolean; error?: string };
+type ActionData = { key: string; ok: boolean; error?: string; field?: string };
 
 export async function action({ request, params }: Route.ActionArgs): Promise<ActionData> {
   const { ctx } = await context(request, params.sectionId);
@@ -82,7 +82,7 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
             : intent === "delete-criterion"
               ? await plan.deleteCriterion(ctx, id)
               : { ok: false as const, error: "Acción desconocida." };
-    return { key, ok: result.ok, error: result.ok ? undefined : result.error };
+    return { key, ok: result.ok, error: result.ok ? undefined : result.error, field: result.ok ? undefined : (result as { field?: string }).field };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
     throw error;
@@ -114,13 +114,15 @@ function CriterionForm({
   const mine = result?.key === formKey ? result : undefined;
   useFocusFirstInvalid(ref, mine);
   const busy = navigation.formData?.get("key") === formKey;
+  useEffect(() => {
+    if (!criterion && mine?.ok) ref.current?.reset();
+  }, [criterion, mine]);
   return (
     <Form
       ref={ref}
       method="post"
       noValidate
       className="grid gap-3 sm:grid-cols-[1fr_6rem_10rem_6rem] sm:items-start"
-      key={!criterion && mine?.ok ? `${formKey}-${Date.now()}` : formKey}
     >
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="key" value={formKey} />
@@ -131,7 +133,7 @@ function CriterionForm({
         name="name"
         defaultValue={criterion?.name}
         placeholder="Diagramas"
-        error={mine && !mine.ok ? mine.error : undefined}
+        error={mine && !mine.ok && (mine.field === "name" || mine.field === undefined) ? mine.error : undefined}
       />
       <Field
         id={`${formKey}-weight`}
@@ -140,6 +142,7 @@ function CriterionForm({
         inputMode="decimal"
         defaultValue={criterion ? formatPercent(criterion.weight).replace(" %", "") : undefined}
         placeholder="50"
+        error={mine && !mine.ok && mine.field === "weight" ? mine.error : undefined}
       />
       <div className="space-y-1.5">
         <label htmlFor={`${formKey}-kind`} className="block text-sm font-semibold">
@@ -162,6 +165,7 @@ function CriterionForm({
         inputMode="decimal"
         defaultValue={points(criterion?.maxPoints ?? null)}
         placeholder="20"
+        error={mine && !mine.ok && (mine.field === "maxPoints" || mine.field === "kind") ? mine.error : undefined}
       />
       <div className="sm:col-span-4">
         <SecondaryButton type="submit" disabled={busy}>
@@ -221,7 +225,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               label="Nombre"
               name="name"
               defaultValue={activity.name}
-              error={detailsResult && !detailsResult.ok && !detailsResult.error?.includes("enlace") ? detailsResult.error : undefined}
+              error={detailsResult && !detailsResult.ok && detailsResult.field !== "briefUrl" ? detailsResult.error : undefined}
             />
             <Field
               id="activity-brief"
@@ -232,7 +236,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               defaultValue={activity.briefUrl ?? ""}
               placeholder="https://drive.google.com/…"
               hint="Un enlace de Drive, del LMS o de cualquier página. Se abre en otra pestaña."
-              error={detailsResult && !detailsResult.ok && detailsResult.error?.includes("enlace") ? detailsResult.error : undefined}
+              error={detailsResult && !detailsResult.ok && detailsResult.field === "briefUrl" ? detailsResult.error : undefined}
             />
             <div className="space-y-1.5">
               <label htmlFor="activity-category" className="block text-sm font-semibold">

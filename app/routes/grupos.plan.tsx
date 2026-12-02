@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.plan";
@@ -48,7 +48,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }
 }
 
-type ActionData = { key: string; ok: boolean; error?: string };
+type ActionData = { key: string; ok: boolean; error?: string; field?: string };
 
 export async function action({ request, params }: Route.ActionArgs): Promise<ActionData> {
   const { ctx } = await context(request, params.sectionId);
@@ -77,7 +77,12 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
           return { ok: false as const, error: "Acción desconocida." };
       }
     })();
-    return { key: String(form.get("key") ?? intent), ok: result.ok, error: result.ok ? undefined : result.error };
+    return {
+      key: String(form.get("key") ?? intent),
+      ok: result.ok,
+      error: result.ok ? undefined : result.error,
+      field: result.ok ? undefined : (result as { field?: string }).field,
+    };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
     throw error;
@@ -105,23 +110,26 @@ function AddForm({
   const ref = useRef<HTMLFormElement>(null);
   const navigation = useNavigation();
   const busy = navigation.formData?.get("key") === formKey;
-  const error = result?.key === formKey && !result.ok ? result.error : undefined;
-  useFocusFirstInvalid(ref, error);
+  const failed = result?.key === formKey && !result.ok ? result : undefined;
+  const errorField = failed && fields.some((f) => f.name === failed.field) ? failed.field : fields[0].name;
+  useFocusFirstInvalid(ref, failed);
+  // Clear the inputs once this form's add succeeded.
+  useEffect(() => {
+    if (result?.key === formKey && result.ok) ref.current?.reset();
+  }, [result, formKey]);
   return (
     <Form
       ref={ref}
       method="post"
       noValidate
       className="flex flex-col gap-3 sm:flex-row sm:items-start"
-      // Clear the inputs once this form's add succeeded.
-      key={result?.key === formKey && result.ok ? `${formKey}-${Date.now()}` : formKey}
     >
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="key" value={formKey} />
       {Object.entries(hidden ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      {fields.map((f, i) => (
+      {fields.map((f) => (
         <Field
           key={f.name}
           id={`${formKey}-${f.name}`}
@@ -130,7 +138,7 @@ function AddForm({
           placeholder={f.placeholder}
           inputMode={f.inputMode}
           className={f.className ?? "flex-1"}
-          error={i === 0 ? error : undefined}
+          error={failed && f.name === errorField ? failed.error : undefined}
         />
       ))}
       <SecondaryButton type="submit" disabled={busy} className="sm:mt-7">
@@ -229,6 +237,7 @@ function PeriodBlock({
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
           Editar o borrar {period.name}
         </summary>
+        <Notice tone="error">{editResult && !editResult.ok && editResult.field === undefined ? editResult.error : undefined}</Notice>
         <div className="mt-2 space-y-3 border border-rule bg-panel p-4">
           <Form ref={editRef} method="post" noValidate className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-start">
             <input type="hidden" name="intent" value="update-period" />
@@ -239,9 +248,16 @@ function PeriodBlock({
               label="Nombre"
               name="name"
               defaultValue={period.name}
-              error={editResult && !editResult.ok ? editResult.error : undefined}
+              error={editResult && !editResult.ok && editResult.field !== "reportsOn" ? editResult.error : undefined}
             />
-            <Field id={`${editKey}-date`} label="Fecha de reporte" name="reportsOn" type="date" defaultValue={period.reportsOn ?? ""} />
+            <Field
+              id={`${editKey}-date`}
+              label="Fecha de reporte"
+              name="reportsOn"
+              type="date"
+              defaultValue={period.reportsOn ?? ""}
+              error={editResult && !editResult.ok && editResult.field === "reportsOn" ? editResult.error : undefined}
+            />
             <PrimaryButton type="submit" className="sm:mt-7">
               Guardar
             </PrimaryButton>
@@ -272,7 +288,7 @@ function PeriodBlock({
         intent="add-category"
         hidden={{ periodId: period.id }}
         fields={[
-          { name: "name", label: "Nuevo componente", placeholder: "Talleres" },
+          { name: "name", label: `Nuevo componente en ${period.name}`, placeholder: "Talleres" },
           { name: "weight", label: "Peso (%)", placeholder: "20", inputMode: "decimal", className: "sm:w-28" },
         ]}
         submit="Agregar componente"
@@ -351,7 +367,7 @@ function CategoryBlock({
                 label="Nombre"
                 name="name"
                 defaultValue={category.name}
-                error={editResult && !editResult.ok ? editResult.error : undefined}
+                error={editResult && !editResult.ok && editResult.field !== "weight" ? editResult.error : undefined}
               />
               <Field
                 id={`${editKey}-weight`}
@@ -359,6 +375,7 @@ function CategoryBlock({
                 name="weight"
                 inputMode="decimal"
                 defaultValue={formatPercent(category.weight).replace(" %", "")}
+                error={editResult && !editResult.ok && editResult.field === "weight" ? editResult.error : undefined}
               />
               <div className="space-y-1.5">
                 <label htmlFor={`${editKey}-period`} className="block text-sm font-semibold">
@@ -391,7 +408,7 @@ function CategoryBlock({
             )}
           </div>
         </details>
-        <Notice tone="error">{editResult && !editResult.ok && editResult.error?.startsWith("Este") ? editResult.error : undefined}</Notice>
+        <Notice tone="error">{editResult && !editResult.ok && editResult.field === undefined ? editResult.error : undefined}</Notice>
       </div>
     </li>
   );

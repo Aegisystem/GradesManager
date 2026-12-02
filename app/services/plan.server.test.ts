@@ -114,9 +114,9 @@ describe("evaluation plan", () => {
 
   it("rejects invalid weights and links with a message", async () => {
     const [c1] = (await plan.getPlan(ctx)).periods;
-    expect((await plan.addCategory(ctx, { periodId: c1.id, name: "X", weight: "120" })).ok).toBe(false);
+    expect(await plan.addCategory(ctx, { periodId: c1.id, name: "X", weight: "120" })).toMatchObject({ ok: false, field: "weight" });
     const cat = ok(await plan.addCategory(ctx, { periodId: c1.id, name: "X", weight: "10" }));
-    expect((await plan.addActivity(ctx, { categoryId: cat.id, name: "A", briefUrl: "javascript:alert(1)" })).ok).toBe(false);
+    expect(await plan.addActivity(ctx, { categoryId: cat.id, name: "A", briefUrl: "javascript:alert(1)" })).toMatchObject({ ok: false, field: "briefUrl" });
   });
 
   it("never touches another section's plan through a foreign id", async () => {

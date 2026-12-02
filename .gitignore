@@ -5,14 +5,14 @@
 *.ods
 
 # Dependencies and builds
-node_modules/
+node_modules
 build/
 dist/
 .react-router/
 *.tsbuildinfo
 
 # Cloudflare / local secrets
-.wrangler/
+.wrangler
 .mf/
 .dev.vars
 .dev.vars.*
