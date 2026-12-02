@@ -7,6 +7,9 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import "@fontsource/bungee/latin-400.css";
+import "@fontsource-variable/archivo/wdth.css";
+
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -16,6 +19,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#f5c518" />
         <Meta />
         <Links />
       </head>
@@ -49,8 +53,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
+    <main className="mx-auto max-w-2xl p-6 pt-16">
+      <h1 className="font-sign text-3xl">{message}</h1>
       <p>{details}</p>
       {stack && (
         <pre className="w-full p-4 overflow-x-auto">

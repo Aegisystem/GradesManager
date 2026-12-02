@@ -29,3 +29,7 @@ worker-configuration.d.ts
 
 # Agent scratch space
 .scratch/
+
+# Impeccable caches
+.impeccable/hook.cache.json
+.impeccable/config.local.json

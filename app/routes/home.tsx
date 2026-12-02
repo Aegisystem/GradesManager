@@ -1,5 +1,8 @@
+import { Link } from "react-router";
+
 import type { Route } from "./+types/home";
 import { SiteFooter } from "~/components/site-footer";
+import { SiteHeader } from "~/components/site-header";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -14,21 +17,27 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-12">
-      <div className="flex flex-1 flex-col justify-center gap-6">
-        <h1 className="text-4xl font-semibold">GradesManager</h1>
-        <p className="text-lg text-gray-700 dark:text-gray-300">
-          Sábana de notas en línea para grupos universitarios. Los docentes registran y publican las
-          notas de sus grupos, y cada estudiante consulta las suyas entrando con su cuenta de Google.
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-20">
+        <h1 className="font-sign text-[clamp(2.25rem,9vw,4rem)] leading-none">GradesManager</h1>
+        <p className="mt-6 max-w-[60ch] text-lg">
+          Sábana de notas en línea para los grupos de la Universidad de Ibagué. Los docentes
+          registran y publican las notas, y cada estudiante consulta las suyas entrando con su
+          cuenta de Google.
         </p>
-        <ul className="list-disc space-y-2 pl-6 text-gray-700 dark:text-gray-300">
-          <li>Cada estudiante ve su nota por actividad, el desglose por criterio y las observaciones.</li>
-          <li>El acumulado muestra la nota sobre lo publicado hasta hoy y lo que falta para aprobar.</li>
-          <li>Cada cambio a una nota publicada queda registrado con su motivo y su autor.</li>
-        </ul>
-        <p className="text-sm text-gray-500">El inicio de sesión estará disponible pronto.</p>
-      </div>
+        <p className="mt-3 max-w-[60ch] text-ink-muted">
+          Cada cambio a una nota publicada queda registrado con su motivo y su autor, y el
+          estudiante lo ve. La app se empieza a usar en el periodo 2027A.
+        </p>
+        <Link
+          to="/entrar"
+          className="mt-8 inline-flex h-12 items-center border border-rule-strong bg-ink px-6 font-semibold text-ground no-underline hover:bg-enamel-red hover:text-on-enamel"
+        >
+          Entrar con Google
+        </Link>
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }

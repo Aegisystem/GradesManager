@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #0F172A; background: #F8FAFC; }
+  .bar { height: 56px; background: #fff; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+  .brand { font-weight: 700; font-size: 17px; color: #2563EB; }
+  .who { font-size: 13px; color: #475569; }
+  .who a { color: #2563EB; margin-left: 10px; text-decoration: none; font-weight: 600; }
+  main { padding: 16px; }
+  h1 { font-size: 20px; font-weight: 700; }
+  .sub { font-size: 13px; color: #64748B; margin-top: 2px; }
+  .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-top: 14px; }
+  .card h2 { font-size: 16px; }
+  .card .meta { font-size: 12px; color: #64748B; margin-top: 2px; }
+  .acum { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+  .acum b { font-size: 36px; }
+  .acum span { font-size: 13px; color: #64748B; }
+  .prog { height: 8px; background: #E2E8F0; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 46%; background: #2563EB; }
+  .need { font-size: 13px; margin-top: 8px; color: #334155; }
+  ul { list-style: none; }
+  li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #F1F5F9; font-size: 14px; }
+  li:last-child { border-bottom: 0; }
+  li b { font-variant-numeric: tabular-nums; }
+  .badge { font-size: 11px; background: #FEF3C7; color: #92400E; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+  .pend { color: #64748B; }
+  .next { background: #EFF6FF; border-color: #BFDBFE; font-size: 14px; }
+</style>
+</head>
+<body>
+  <header class="bar"><div class="brand">GradesManager</div><div class="who">Ana Pérez<a href="#">Salir</a></div></header>
+  <main>
+    <h1>Mis grupos</h1>
+    <p class="sub">Periodo 2027A · datos de ejemplo</p>
+    <section class="card">
+      <h2>Ingeniería de Software · Gr 01</h2>
+      <div class="meta">22A57 · Docente: Carlos Ruiz</div>
+      <div class="acum"><b>3.84</b><span>acumulado · 46% evaluado</span></div>
+      <div class="prog"><i></i></div>
+      <p class="need">Necesitas 2.35 en lo que falta para aprobar.</p>
+    </section>
+    <section class="card next"><b>Próxima actividad:</b> Parcial 3 · semana 11 · 10%</section>
+    <section class="card">
+      <ul>
+        <li>Taller 4 · Diagrama de clases <b>4.50</b></li>
+        <li><span>Avance 1 del proyecto<span class="badge">Modificada</span></span><b>3.90</b></li>
+        <li>Parcial 2 · Modelado <b>3.20</b></li>
+        <li>Taller 5 · Riesgos <span class="pend">Pendiente</span></li>
+      </ul>
+    </section>
+    <p class="sub" style="margin-top:14px">Inasistencias: 2 de 9 permitidas</p>
+  </main>
+</body>
+</html>
