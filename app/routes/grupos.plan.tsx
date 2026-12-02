@@ -9,10 +9,9 @@ import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { formatCalendarDate } from "~/lib/dates";
-import { formatPercent } from "~/lib/plan/weights";
+import { formatPercent, percentInput } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
 import * as plan from "~/services/plan.server";
-import { getSectionRoster } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -36,12 +35,8 @@ async function context(request: Request, sectionId: string) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { user, ctx } = await context(request, params.sectionId);
   try {
-    const [current, roster] = await Promise.all([
-      plan.getPlan(ctx),
-      getSectionRoster(ctx.db, ctx.actor, ctx.person, params.sectionId),
-    ]);
-    if (!roster) throw NOT_FOUND();
-    return { name: user.name || user.email, section: roster.section, plan: current };
+    const current = await plan.getPlan(ctx);
+    return { name: user.name || user.email, section: current.section, plan: current };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
     throw error;
@@ -111,7 +106,7 @@ function AddForm({
   const navigation = useNavigation();
   const busy = navigation.formData?.get("key") === formKey;
   const failed = result?.key === formKey && !result.ok ? result : undefined;
-  const errorField = failed && fields.some((f) => f.name === failed.field) ? failed.field : fields[0].name;
+  const errorField = failed && fields.some((f) => f.name === failed.field) ? failed.field : undefined;
   useFocusFirstInvalid(ref, failed);
   // Clear the inputs once this form's add succeeded.
   useEffect(() => {
@@ -122,7 +117,7 @@ function AddForm({
       ref={ref}
       method="post"
       noValidate
-      className="flex flex-col gap-3 sm:flex-row sm:items-start"
+      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start"
     >
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="key" value={formKey} />
@@ -144,6 +139,9 @@ function AddForm({
       <SecondaryButton type="submit" disabled={busy} className="sm:mt-7">
         {busy ? "Agregando…" : submit}
       </SecondaryButton>
+      <div className="sm:basis-full">
+        <Notice tone="error">{failed && errorField === undefined ? failed.error : undefined}</Notice>
+      </div>
     </Form>
   );
 }
@@ -248,7 +246,7 @@ function PeriodBlock({
               label="Nombre"
               name="name"
               defaultValue={period.name}
-              error={editResult && !editResult.ok && editResult.field !== "reportsOn" ? editResult.error : undefined}
+              error={editResult && !editResult.ok && editResult.field === "name" ? editResult.error : undefined}
             />
             <Field
               id={`${editKey}-date`}
@@ -367,14 +365,14 @@ function CategoryBlock({
                 label="Nombre"
                 name="name"
                 defaultValue={category.name}
-                error={editResult && !editResult.ok && editResult.field !== "weight" ? editResult.error : undefined}
+                error={editResult && !editResult.ok && editResult.field === "name" ? editResult.error : undefined}
               />
               <Field
                 id={`${editKey}-weight`}
                 label="Peso (%)"
                 name="weight"
                 inputMode="decimal"
-                defaultValue={formatPercent(category.weight).replace(" %", "")}
+                defaultValue={percentInput(category.weight)}
                 error={editResult && !editResult.ok && editResult.field === "weight" ? editResult.error : undefined}
               />
               <div className="space-y-1.5">
@@ -385,7 +383,9 @@ function CategoryBlock({
                   id={`${editKey}-period`}
                   name="periodId"
                   defaultValue={category.gradingPeriodId}
-                  className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+                  aria-invalid={editResult && !editResult.ok && editResult.field === "periodId" ? true : undefined}
+                  aria-describedby={editResult && !editResult.ok && editResult.field === "periodId" ? `${editKey}-period-error` : undefined}
+                  className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
                 >
                   {periods.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -393,6 +393,11 @@ function CategoryBlock({
                     </option>
                   ))}
                 </select>
+                {editResult && !editResult.ok && editResult.field === "periodId" && (
+                  <p id={`${editKey}-period-error`} className="text-sm font-semibold text-alert">
+                    {editResult.error}
+                  </p>
+                )}
               </div>
               <PrimaryButton type="submit" className="sm:mt-7">
                 Guardar

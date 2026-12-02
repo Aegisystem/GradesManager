@@ -43,6 +43,13 @@
       "when": 1796240081573,
       "tag": "0005_evaluation_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796241105580,
+      "tag": "0006_category_period_index",
+      "breakpoints": true
     }
   ]
 }

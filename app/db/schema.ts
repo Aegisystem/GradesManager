@@ -109,7 +109,7 @@ export const category = sqliteTable(
     weight: integer("weight").notNull(),
     position: integer("position").notNull(),
   },
-  (t) => [index("category_section_idx").on(t.sectionId)],
+  (t) => [index("category_section_idx").on(t.sectionId), index("category_period_idx").on(t.gradingPeriodId)],
 );
 
 /** Something concrete a student does that gets graded. */

@@ -8,10 +8,9 @@ import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
-import { formatPercent } from "~/lib/plan/weights";
+import { formatPercent, percentInput } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
 import * as plan from "~/services/plan.server";
-import { getSectionRoster } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -29,18 +28,14 @@ async function context(request: Request, sectionId: string) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { user, ctx } = await context(request, params.sectionId);
   try {
-    const [current, roster] = await Promise.all([
-      plan.getPlan(ctx),
-      getSectionRoster(ctx.db, ctx.actor, ctx.person, params.sectionId),
-    ]);
-    if (!roster) throw NOT_FOUND();
+    const current = await plan.getPlan(ctx);
     const categories = current.periods.flatMap((p) => p.categories.map((c) => ({ id: c.id, label: `${c.name} · ${p.name}` })));
     const activity = current.periods
       .flatMap((p) => p.categories)
       .flatMap((c) => c.activities)
       .find((a) => a.id === params.activityId);
     if (!activity) throw NOT_FOUND();
-    return { name: user.name || user.email, section: roster.section, activity, categories };
+    return { name: user.name || user.email, section: current.section, activity, categories };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
     throw error;
@@ -78,9 +73,9 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
         : intent === "add-criterion"
           ? await plan.addCriterion(ctx, params.activityId, criterionInput())
           : intent === "update-criterion"
-            ? await plan.updateCriterion(ctx, id, criterionInput())
+            ? await plan.updateCriterion(ctx, id, criterionInput(), params.activityId)
             : intent === "delete-criterion"
-              ? await plan.deleteCriterion(ctx, id)
+              ? await plan.deleteCriterion(ctx, id, params.activityId)
               : { ok: false as const, error: "Acción desconocida." };
     return { key, ok: result.ok, error: result.ok ? undefined : result.error, field: result.ok ? undefined : (result as { field?: string }).field };
   } catch (error) {
@@ -133,14 +128,14 @@ function CriterionForm({
         name="name"
         defaultValue={criterion?.name}
         placeholder="Diagramas"
-        error={mine && !mine.ok && (mine.field === "name" || mine.field === undefined) ? mine.error : undefined}
+        error={mine && !mine.ok && mine.field === "name" ? mine.error : undefined}
       />
       <Field
         id={`${formKey}-weight`}
         label="Peso (%)"
         name="weight"
         inputMode="decimal"
-        defaultValue={criterion ? formatPercent(criterion.weight).replace(" %", "") : undefined}
+        defaultValue={criterion ? percentInput(criterion.weight) : undefined}
         placeholder="50"
         error={mine && !mine.ok && mine.field === "weight" ? mine.error : undefined}
       />
@@ -167,10 +162,11 @@ function CriterionForm({
         placeholder="20"
         error={mine && !mine.ok && (mine.field === "maxPoints" || mine.field === "kind") ? mine.error : undefined}
       />
-      <div className="sm:col-span-4">
+      <div className="space-y-2 sm:col-span-4">
         <SecondaryButton type="submit" disabled={busy}>
           {busy ? "Guardando…" : submit}
         </SecondaryButton>
+        <Notice tone="error">{mine && !mine.ok && mine.field === undefined ? mine.error : undefined}</Notice>
       </div>
     </Form>
   );
@@ -225,7 +221,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               label="Nombre"
               name="name"
               defaultValue={activity.name}
-              error={detailsResult && !detailsResult.ok && detailsResult.field !== "briefUrl" ? detailsResult.error : undefined}
+              error={detailsResult && !detailsResult.ok && detailsResult.field === "name" ? detailsResult.error : undefined}
             />
             <Field
               id="activity-brief"
@@ -246,7 +242,9 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                 id="activity-category"
                 name="categoryId"
                 defaultValue={activity.categoryId}
-                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+                aria-invalid={detailsResult && !detailsResult.ok && detailsResult.field === "categoryId" ? true : undefined}
+                aria-describedby={detailsResult && !detailsResult.ok && detailsResult.field === "categoryId" ? "activity-category-error" : undefined}
+                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -254,6 +252,11 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                   </option>
                 ))}
               </select>
+              {detailsResult && !detailsResult.ok && detailsResult.field === "categoryId" && (
+                <p id="activity-category-error" className="text-sm font-semibold text-alert">
+                  {detailsResult.error}
+                </p>
+              )}
             </div>
             <label className="flex min-h-11 items-center gap-3">
               <input
@@ -264,6 +267,11 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               />
               <span>Exige entrega a tiempo (una entrega tarde vale 0)</span>
             </label>
+            {detailsResult && !detailsResult.ok && (detailsResult.field === "requiresOnTime" || detailsResult.field === undefined) && (
+              <p role="alert" className="text-sm font-semibold text-alert">
+                {detailsResult.error}
+              </p>
+            )}
             <PrimaryButton type="submit" disabled={savingDetails}>
               {savingDetails ? "Guardando…" : "Guardar datos"}
             </PrimaryButton>
@@ -291,7 +299,11 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                   {c.name} · {formatPercent(c.weight)} ·{" "}
                   {c.kind === "scale" ? "de 0 a 5" : `sobre ${points(c.maxPoints)} puntos`}
                 </p>
-                <details open={actionData?.key === `criterion-${c.id}` && !actionData.ok}>
+                <details
+                  open={
+                    (actionData?.key === `criterion-${c.id}` || actionData?.key === `delete-criterion-${c.id}`) && !actionData.ok
+                  }
+                >
                   <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
                     Editar {c.name}
                   </summary>
@@ -304,15 +316,19 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                       submit="Guardar criterio"
                     />
                   </div>
+                  {/* Deleting is apart from saving, at the end of the edit area. */}
+                  <Form method="post" className="mt-6 border-t border-rule pt-4">
+                    <input type="hidden" name="intent" value="delete-criterion" />
+                    <input type="hidden" name="key" value={`delete-criterion-${c.id}`} />
+                    <input type="hidden" name="id" value={c.id} />
+                    <SecondaryButton type="submit" className="border-alert text-alert">
+                      Borrar el criterio {c.name}
+                    </SecondaryButton>
+                    <Notice tone="error">
+                      {actionData?.key === `delete-criterion-${c.id}` && !actionData.ok ? actionData.error : undefined}
+                    </Notice>
+                  </Form>
                 </details>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="delete-criterion" />
-                  <input type="hidden" name="key" value={`criterion-${c.id}`} />
-                  <input type="hidden" name="id" value={c.id} />
-                  <SecondaryButton type="submit" aria-label={`Borrar el criterio ${c.name}`}>
-                    Borrar
-                  </SecondaryButton>
-                </Form>
               </li>
             ))}
           </ul>

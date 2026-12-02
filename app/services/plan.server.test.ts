@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { activity } from "~/db/schema";
 
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
@@ -142,6 +145,98 @@ describe("evaluation plan", () => {
       await expect(plan.getPlan(forbidden)).rejects.toBeInstanceOf(Forbidden);
       await expect(plan.addPeriod(forbidden, { name: "X" })).rejects.toBeInstanceOf(Forbidden);
     }
+  });
+
+  it("never moves my category or activity into another section", async () => {
+    const [mine] = (await plan.getPlan(ctx)).periods;
+    const [theirs] = (await plan.getPlan(otherCtx)).periods;
+    const cat = ok(await plan.addCategory(ctx, { periodId: mine.id, name: "Mío", weight: "10" }));
+    const theirCat = ok(await plan.addCategory(otherCtx, { periodId: theirs.id, name: "Suyo", weight: "10" }));
+    const act = ok(await plan.addActivity(ctx, { categoryId: cat.id, name: "Mía", briefUrl: "" }));
+    expect(await plan.updateCategory(ctx, cat.id, { periodId: theirs.id, name: "Mío", weight: "10" })).toMatchObject({ ok: false, field: "periodId" });
+    expect(await plan.updateActivity(ctx, act.id, { categoryId: theirCat.id, name: "Mía", briefUrl: "" })).toMatchObject({ ok: false, field: "categoryId" });
+  });
+
+  it("refuses foreign ids for periods and criteria too", async () => {
+    const [theirPeriod] = (await plan.getPlan(otherCtx)).periods;
+    const theirCat = ok(await plan.addCategory(otherCtx, { periodId: theirPeriod.id, name: "S", weight: "10" }));
+    const theirAct = ok(await plan.addActivity(otherCtx, { categoryId: theirCat.id, name: "S", briefUrl: "" }));
+    const theirCrit = ok(await plan.addCriterion(otherCtx, theirAct.id, { name: "C", weight: "100", kind: "scale", maxPoints: "" }));
+    expect((await plan.updatePeriod(ctx, theirPeriod.id, { name: "X", reportsOn: "" })).ok).toBe(false);
+    expect((await plan.deletePeriod(ctx, theirPeriod.id)).ok).toBe(false);
+    expect((await plan.updateCriterion(ctx, theirCrit.id, { name: "X", weight: "50", kind: "scale", maxPoints: "" })).ok).toBe(false);
+    expect((await plan.deleteCriterion(ctx, theirCrit.id)).ok).toBe(false);
+  });
+
+  it("binds a criterion to the activity it is edited from", async () => {
+    const [c1] = (await plan.getPlan(ctx)).periods;
+    const cat = ok(await plan.addCategory(ctx, { periodId: c1.id, name: "Talleres", weight: "20" }));
+    const a = ok(await plan.addActivity(ctx, { categoryId: cat.id, name: "A", briefUrl: "" }));
+    const b = ok(await plan.addActivity(ctx, { categoryId: cat.id, name: "B", briefUrl: "" }));
+    const crit = ok(await plan.addCriterion(ctx, a.id, { name: "C", weight: "100", kind: "scale", maxPoints: "" }));
+    expect((await plan.deleteCriterion(ctx, crit.id, b.id)).ok).toBe(false);
+    ok(await plan.deleteCriterion(ctx, crit.id, a.id));
+  });
+
+  it("keeps at least one grading period", async () => {
+    const periods = (await plan.getPlan(ctx)).periods;
+    ok(await plan.deletePeriod(ctx, periods[0].id));
+    ok(await plan.deletePeriod(ctx, periods[1].id));
+    expect(await plan.deletePeriod(ctx, periods[2].id)).toMatchObject({ ok: false });
+  });
+
+  it("clears the points total when a criterion switches to 0–5", async () => {
+    const [c1] = (await plan.getPlan(ctx)).periods;
+    const cat = ok(await plan.addCategory(ctx, { periodId: c1.id, name: "P", weight: "10" }));
+    const act = ok(await plan.addActivity(ctx, { categoryId: cat.id, name: "P", briefUrl: "" }));
+    const crit = ok(await plan.addCriterion(ctx, act.id, { name: "T", weight: "100", kind: "points", maxPoints: "20" }));
+    ok(await plan.updateCriterion(ctx, crit.id, { name: "T", weight: "100", kind: "scale", maxPoints: "20" }));
+    expect((await plan.getPlan(ctx)).periods[0].categories[0].activities[0].criteria[0].maxPoints).toBeNull();
+  });
+
+  it("flags incomplete rubrics, plans over 100% and says when an activity is ready to publish", async () => {
+    const [c1] = (await plan.getPlan(ctx)).periods;
+    const cat = ok(await plan.addCategory(ctx, { periodId: c1.id, name: "Todo", weight: "100" }));
+    const act = ok(await plan.addActivity(ctx, { categoryId: cat.id, name: "Única", briefUrl: "" }));
+    ok(await plan.addCriterion(ctx, act.id, { name: "C1", weight: "60", kind: "scale", maxPoints: "" }));
+    let p = await plan.getPlan(ctx);
+    let a = p.periods[0].categories[0].activities[0];
+    expect([p.complete, a.rubricComplete, a.readyToPublish]).toEqual([true, false, false]);
+    ok(await plan.addCriterion(ctx, act.id, { name: "C2", weight: "40", kind: "scale", maxPoints: "" }));
+    a = (await plan.getPlan(ctx)).periods[0].categories[0].activities[0];
+    expect(a.readyToPublish).toBe(true);
+    ok(await plan.addCategory(ctx, { periodId: c1.id, name: "Extra", weight: "10" }));
+    p = await plan.getPlan(ctx);
+    expect([p.total, p.complete, p.periods[0].categories[0].activities[0].readyToPublish]).toEqual([11000, false, false]);
+  });
+
+  it("refuses rubric, weight and category changes once an activity is published", async () => {
+    const [c1, c2] = (await plan.getPlan(ctx)).periods;
+    const cat = ok(await plan.addCategory(ctx, { periodId: c1.id, name: "Parcial", weight: "10" }));
+    const other = ok(await plan.addCategory(ctx, { periodId: c2.id, name: "Otro", weight: "10" }));
+    const act = ok(await plan.addActivity(ctx, { categoryId: cat.id, name: "Parcial", briefUrl: "" }));
+    const crit = ok(await plan.addCriterion(ctx, act.id, { name: "C", weight: "100", kind: "scale", maxPoints: "" }));
+    await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, act.id));
+    expect((await plan.addCriterion(ctx, act.id, { name: "D", weight: "10", kind: "scale", maxPoints: "" })).ok).toBe(false);
+    expect((await plan.updateCriterion(ctx, crit.id, { name: "C", weight: "50", kind: "scale", maxPoints: "" })).ok).toBe(false);
+    expect((await plan.deleteCriterion(ctx, crit.id)).ok).toBe(false);
+    expect((await plan.updateCategory(ctx, cat.id, { periodId: c1.id, name: "Parcial", weight: "20" })).ok).toBe(false);
+    expect((await plan.updateActivity(ctx, act.id, { categoryId: other.id, name: "Parcial", briefUrl: "" })).ok).toBe(false);
+    expect((await plan.updateActivity(ctx, act.id, { categoryId: cat.id, name: "Parcial", briefUrl: "", requiresOnTime: false })).ok).toBe(false);
+    // The name and brief link do not change grades and stay editable.
+    ok(await plan.updateActivity(ctx, act.id, { categoryId: cat.id, name: "Parcial 1", briefUrl: "https://example.edu/p1" }));
+    ok(await plan.updateCategory(ctx, cat.id, { periodId: c1.id, name: "Parciales", weight: "10" }));
+  });
+
+  it("survives two grading periods added at the same instant", async () => {
+    const [a, b] = await Promise.all([plan.addPeriod(ctx, { name: "Corte 4" }), plan.addPeriod(ctx, { name: "Corte 5" })]);
+    expect([a.ok, b.ok]).toEqual([true, true]);
+    expect((await plan.getPlan(ctx)).periods).toHaveLength(5);
+  });
+
+  it("answers Forbidden for a section that does not exist", async () => {
+    const adminCtx = { ...ctx, actor: admin, sectionId: "no-existe" };
+    await expect(plan.getPlan(adminCtx)).rejects.toBeInstanceOf(Forbidden);
   });
 
   it("lets an admin edit any plan", async () => {

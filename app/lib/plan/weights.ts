@@ -13,11 +13,16 @@ export function parsePercent(raw: string): number | null {
   return bp >= 0 && bp <= FULL ? bp : null;
 }
 
-/** 1250 → "12,5 %" (Colombian decimal comma). */
-export function formatPercent(bp: number): string {
+/** 1250 → "12,5" (Colombian decimal comma), the form an input shows. */
+export function percentInput(bp: number): string {
   const whole = Math.trunc(bp / 100);
-  const fraction = String(bp % 100).padStart(2, "0").replace(/0+$/, "");
-  return `${whole}${fraction ? `,${fraction}` : ""} %`;
+  const fraction = String(Math.abs(bp % 100)).padStart(2, "0").replace(/0+$/, "");
+  return `${whole}${fraction ? `,${fraction}` : ""}`;
+}
+
+/** 1250 → "12,5 %" with a non-breaking space, so the sign never wraps alone. */
+export function formatPercent(bp: number): string {
+  return `${percentInput(bp)}\u00a0%`;
 }
 
 export type WeightCheck = { total: number; complete: boolean; missing: number };

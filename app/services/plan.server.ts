@@ -1,12 +1,12 @@
-import { and, asc, count, eq, inArray, max } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, max } from "drizzle-orm";
 
 import type { Db } from "~/db/client";
-import { activity, category, criterion, gradingPeriod } from "~/db/schema";
+import { activity, category, criterion, gradingPeriod, section, term } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { parseBriefUrl, parseMaxPoints, parseName, parseOptionalDate, parseWeight } from "~/lib/plan/plan-input";
 import { checkWeights } from "~/lib/plan/weights";
-import { assertCan } from "./forbidden";
-import { sectionRoleOf } from "./sections.server";
+import { assertCan, Forbidden } from "./forbidden";
+import { isUniqueViolation, sectionRoleOf } from "./sections.server";
 
 /**
  * The evaluation plan of one section: grading periods, categories with
@@ -26,10 +26,31 @@ type Created = { ok: true; id: string } | Failure;
 
 const DEFAULT_PERIODS = ["Corte 1", "Corte 2", "Corte 3"];
 
-async function authorize(ctx: PlanContext) {
-  const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
-  assertCan(ctx.actor, "editEvaluationPlan", { role });
+function sectionHeader(ctx: PlanContext) {
+  return ctx.db
+    .select({
+      id: section.id,
+      termCode: term.code,
+      subjectCode: section.subjectCode,
+      subjectName: section.subjectName,
+      sectionNumber: section.sectionNumber,
+    })
+    .from(section)
+    .innerJoin(term, eq(term.id, section.termId))
+    .where(eq(section.id, ctx.sectionId))
+    .get();
 }
+
+/** The section must exist and the person must be allowed to edit its plan. Returns its header. */
+async function authorize(ctx: PlanContext) {
+  const [header, role] = await Promise.all([sectionHeader(ctx), sectionRoleOf(ctx.db, ctx.person, ctx.sectionId)]);
+  if (!header) throw new Forbidden("editEvaluationPlan");
+  assertCan(ctx.actor, "editEvaluationPlan", { role });
+  return header;
+}
+
+const PUBLISHED =
+  "Esta actividad ya está publicada. Cambiar su rúbrica, su peso, su componente o la entrega a tiempo será un cambio de plan con motivo, que llega en una próxima versión.";
 
 const fail = (error: string, field?: string): Failure => ({ ok: false, error, field });
 const onField = (field: string) => (f: { ok: false; error: string }): Failure => ({ ...f, field });
@@ -56,7 +77,7 @@ function periodOf(ctx: PlanContext, id: string) {
 
 function categoryOf(ctx: PlanContext, id: string) {
   return ctx.db
-    .select({ id: category.id })
+    .select({ id: category.id, gradingPeriodId: category.gradingPeriodId, weight: category.weight })
     .from(category)
     .where(and(eq(category.id, id), eq(category.sectionId, ctx.sectionId)))
     .get();
@@ -64,18 +85,30 @@ function categoryOf(ctx: PlanContext, id: string) {
 
 function activityOf(ctx: PlanContext, id: string) {
   return ctx.db
-    .select({ id: activity.id, publishedAt: activity.publishedAt })
+    .select({
+      id: activity.id,
+      publishedAt: activity.publishedAt,
+      categoryId: activity.categoryId,
+      requiresOnTime: activity.requiresOnTime,
+    })
     .from(activity)
     .where(and(eq(activity.id, id), eq(activity.sectionId, ctx.sectionId)))
     .get();
 }
 
-function criterionOf(ctx: PlanContext, id: string) {
+/** A criterion of this section, and of `activityId` when given (the page it is edited from). */
+function criterionOf(ctx: PlanContext, id: string, activityId?: string) {
   return ctx.db
-    .select({ id: criterion.id })
+    .select({ id: criterion.id, publishedAt: activity.publishedAt })
     .from(criterion)
     .innerJoin(activity, eq(activity.id, criterion.activityId))
-    .where(and(eq(criterion.id, id), eq(activity.sectionId, ctx.sectionId)))
+    .where(
+      and(
+        eq(criterion.id, id),
+        eq(activity.sectionId, ctx.sectionId),
+        activityId === undefined ? undefined : eq(activity.id, activityId),
+      ),
+    )
     .get();
 }
 
@@ -89,28 +122,36 @@ const NOT_HERE = {
 // ---- Reading ----
 
 export async function getPlan(ctx: PlanContext) {
-  await authorize(ctx);
+  const header = await authorize(ctx);
   const { db, sectionId } = ctx;
-  await ensureDefaultPeriods(db, sectionId);
+  const readPeriods = () =>
+    db.select().from(gradingPeriod).where(eq(gradingPeriod.sectionId, sectionId)).orderBy(asc(gradingPeriod.position));
 
-  const [periods, categories, activities] = await Promise.all([
-    db.select().from(gradingPeriod).where(eq(gradingPeriod.sectionId, sectionId)).orderBy(asc(gradingPeriod.position)),
+  const [firstPeriods, categories, activities, criteria] = await Promise.all([
+    readPeriods(),
     db.select().from(category).where(eq(category.sectionId, sectionId)).orderBy(asc(category.position)),
     db.select().from(activity).where(eq(activity.sectionId, sectionId)).orderBy(asc(activity.position)),
+    // Joined on the section rather than a list of ids: D1 caps bound parameters at 100.
+    db
+      .select({
+        id: criterion.id,
+        activityId: criterion.activityId,
+        name: criterion.name,
+        weight: criterion.weight,
+        kind: criterion.kind,
+        maxPoints: criterion.maxPoints,
+      })
+      .from(criterion)
+      .innerJoin(activity, eq(activity.id, criterion.activityId))
+      .where(eq(activity.sectionId, sectionId))
+      .orderBy(asc(criterion.position)),
   ]);
-  const criteria =
-    activities.length === 0
-      ? []
-      : await db
-          .select()
-          .from(criterion)
-          .where(
-            inArray(
-              criterion.activityId,
-              activities.map((a) => a.id),
-            ),
-          )
-          .orderBy(asc(criterion.position));
+  let periods = firstPeriods;
+  if (periods.length === 0) {
+    await ensureDefaultPeriods(db, sectionId);
+    periods = await readPeriods();
+  }
+  const total = checkWeights(categories.map((c) => c.weight));
 
   const shapedActivities = activities.map((a) => {
     const own = criteria.filter((c) => c.activityId === a.id);
@@ -125,6 +166,8 @@ export async function getPlan(ctx: PlanContext) {
       criteria: own.map(({ id, name, weight, kind, maxPoints }) => ({ id, name, weight, kind, maxPoints })),
       rubricTotal: rubric.total,
       rubricComplete: rubric.complete,
+      // Grades can be published only on a complete plan and a complete rubric.
+      readyToPublish: total.complete && rubric.complete && own.length > 0,
     };
   });
 
@@ -147,8 +190,7 @@ export async function getPlan(ctx: PlanContext) {
     };
   });
 
-  const total = checkWeights(categories.map((c) => c.weight));
-  return { periods: shapedPeriods, total: total.total, complete: total.complete };
+  return { section: header, periods: shapedPeriods, total: total.total, complete: total.complete };
 }
 
 // ---- Grading periods ----
@@ -164,9 +206,16 @@ export async function addPeriod(ctx: PlanContext, input: { name: unknown }): Pro
   if (!name.ok) return onField("name")(name);
   await ensureDefaultPeriods(ctx.db, ctx.sectionId);
   const id = crypto.randomUUID();
-  const position = await nextPosition(ctx.db, gradingPeriod, ctx.sectionId);
-  await ctx.db.insert(gradingPeriod).values({ id, sectionId: ctx.sectionId, name: name.value, position, reportsOn: null });
-  return { ok: true, id };
+  // Two adds at once can pick the same position; the unique index refuses one, which retries.
+  for (let attempt = 0; ; attempt++) {
+    const position = await nextPosition(ctx.db, gradingPeriod, ctx.sectionId);
+    try {
+      await ctx.db.insert(gradingPeriod).values({ id, sectionId: ctx.sectionId, name: name.value, position, reportsOn: null });
+      return { ok: true, id };
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt >= 3) throw error;
+    }
+  }
 }
 
 export async function updatePeriod(ctx: PlanContext, id: string, input: { name: unknown; reportsOn: unknown }): Promise<Done> {
@@ -226,9 +275,18 @@ export async function addCategory(ctx: PlanContext, input: CategoryInput): Promi
 
 export async function updateCategory(ctx: PlanContext, id: string, input: CategoryInput): Promise<Done> {
   await authorize(ctx);
-  if (!(await categoryOf(ctx, id))) return fail(NOT_HERE.category);
+  const current = await categoryOf(ctx, id);
+  if (!current) return fail(NOT_HERE.category);
   const checked = await checkCategory(ctx, input);
   if (!checked.ok) return checked;
+  if (checked.weight !== current.weight || input.periodId !== current.gradingPeriodId) {
+    const published = await ctx.db
+      .select({ id: activity.id })
+      .from(activity)
+      .where(and(eq(activity.categoryId, id), isNotNull(activity.publishedAt)))
+      .get();
+    if (published) return fail(PUBLISHED, checked.weight !== current.weight ? "weight" : "periodId");
+  }
   await ctx.db
     .update(category)
     .set({ gradingPeriodId: input.periodId, name: checked.name, weight: checked.weight })
@@ -279,16 +337,20 @@ export async function addActivity(ctx: PlanContext, input: ActivityInput): Promi
 
 export async function updateActivity(ctx: PlanContext, id: string, input: ActivityInput): Promise<Done> {
   await authorize(ctx);
-  if (!(await activityOf(ctx, id))) return fail(NOT_HERE.activity);
+  const current = await activityOf(ctx, id);
+  if (!current) return fail(NOT_HERE.activity);
   const checked = await checkActivity(ctx, input);
   if (!checked.ok) return checked;
+  const requiresOnTime = input.requiresOnTime ?? true;
+  if (current.publishedAt && input.categoryId !== current.categoryId) return fail(PUBLISHED, "categoryId");
+  if (current.publishedAt && requiresOnTime !== current.requiresOnTime) return fail(PUBLISHED, "requiresOnTime");
   await ctx.db
     .update(activity)
     .set({
       categoryId: input.categoryId,
       name: checked.name,
       briefUrl: checked.briefUrl,
-      requiresOnTime: input.requiresOnTime ?? true,
+      requiresOnTime,
     })
     .where(eq(activity.id, id));
   return { ok: true };
@@ -321,7 +383,9 @@ function checkCriterion(input: CriterionInput) {
 
 export async function addCriterion(ctx: PlanContext, activityId: string, input: CriterionInput): Promise<Created> {
   await authorize(ctx);
-  if (!(await activityOf(ctx, activityId))) return fail(NOT_HERE.activity);
+  const target = await activityOf(ctx, activityId);
+  if (!target) return fail(NOT_HERE.activity);
+  if (target.publishedAt) return fail(PUBLISHED);
   const checked = checkCriterion(input);
   if (!checked.ok) return checked;
   const [{ value }] = await ctx.db
@@ -341,9 +405,16 @@ export async function addCriterion(ctx: PlanContext, activityId: string, input: 
   return { ok: true, id };
 }
 
-export async function updateCriterion(ctx: PlanContext, id: string, input: CriterionInput): Promise<Done> {
+export async function updateCriterion(
+  ctx: PlanContext,
+  id: string,
+  input: CriterionInput,
+  activityId?: string,
+): Promise<Done> {
   await authorize(ctx);
-  if (!(await criterionOf(ctx, id))) return fail(NOT_HERE.criterion);
+  const target = await criterionOf(ctx, id, activityId);
+  if (!target) return fail(NOT_HERE.criterion);
+  if (target.publishedAt) return fail(PUBLISHED);
   const checked = checkCriterion(input);
   if (!checked.ok) return checked;
   await ctx.db
@@ -353,9 +424,11 @@ export async function updateCriterion(ctx: PlanContext, id: string, input: Crite
   return { ok: true };
 }
 
-export async function deleteCriterion(ctx: PlanContext, id: string): Promise<Done> {
+export async function deleteCriterion(ctx: PlanContext, id: string, activityId?: string): Promise<Done> {
   await authorize(ctx);
-  if (!(await criterionOf(ctx, id))) return fail(NOT_HERE.criterion);
+  const target = await criterionOf(ctx, id, activityId);
+  if (!target) return fail(NOT_HERE.criterion);
+  if (target.publishedAt) return fail(PUBLISHED);
   await ctx.db.delete(criterion).where(eq(criterion.id, id));
   return { ok: true };
 }

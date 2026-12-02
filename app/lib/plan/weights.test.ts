@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkWeights, formatPercent, parsePercent } from "./weights";
+import { checkWeights, formatPercent, parsePercent, percentInput } from "./weights";
 
 describe("parsePercent", () => {
   it("reads whole and decimal percentages, with comma or point", () => {
@@ -20,9 +20,10 @@ describe("parsePercent", () => {
 
 describe("formatPercent", () => {
   it("prints with a decimal comma and no trailing zeros", () => {
-    expect(formatPercent(2000)).toBe("20 %");
-    expect(formatPercent(1250)).toBe("12,5 %");
-    expect(formatPercent(25)).toBe("0,25 %");
+    expect(formatPercent(2000)).toBe("20\u00a0%");
+    expect(formatPercent(1250)).toBe("12,5\u00a0%");
+    expect(formatPercent(25)).toBe("0,25\u00a0%");
+    expect(percentInput(1250)).toBe("12,5");
   });
 });
 
