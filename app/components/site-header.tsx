@@ -6,13 +6,17 @@ import { authClient } from "~/lib/auth-client";
 const TAP_TARGET = "-mx-2 inline-flex min-h-11 items-center px-2";
 
 /**
- * Yellow livery band with the painted wordmark, then the double pinstripe.
- * Signed-in pages pass the name from their loader. Static pages (prerendered
- * legal pages) ask the browser for the session after load instead.
+ * For static pages (prerendered legal pages, the error page), which have no
+ * loader: asks the browser for the session after load. Pages with a loader pass
+ * the name to SiteHeader instead, so they make no extra request.
  */
-export function SiteHeader({ signedInName }: { signedInName?: string }) {
+export function SessionAwareSiteHeader() {
   const { data } = authClient.useSession();
-  const name = signedInName ?? (data ? data.user.name || data.user.email : undefined);
+  return <SiteHeader signedInName={data ? data.user.name || data.user.email : undefined} />;
+}
+
+/** Yellow livery band with the painted wordmark, then the double pinstripe. */
+export function SiteHeader({ signedInName: name }: { signedInName?: string }) {
 
   return (
     <header>

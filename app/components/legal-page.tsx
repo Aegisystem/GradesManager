@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 
 import { LEGAL } from "~/lib/legal";
 import { SiteFooter } from "./site-footer";
-import { SiteHeader } from "./site-header";
+import { SessionAwareSiteHeader } from "./site-header";
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <SiteHeader />
+      <SessionAwareSiteHeader />
       <main className="mx-auto max-w-3xl px-4 pt-10 leading-relaxed sm:px-6 sm:pt-14">
         <h1 className="text-3xl font-extrabold [font-stretch:90%]">{title}</h1>
         <p className="mt-2 text-sm text-ink-muted">Vigente desde el {LEGAL.effectiveDate}.</p>

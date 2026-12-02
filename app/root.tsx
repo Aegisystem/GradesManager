@@ -12,7 +12,7 @@ import "@fontsource-variable/archivo/wdth.css";
 
 import type { Route } from "./+types/root";
 import { SiteFooter } from "./components/site-footer";
-import { SiteHeader } from "./components/site-header";
+import { SessionAwareSiteHeader } from "./components/site-header";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -56,7 +56,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <>
-      <SiteHeader />
+      <SessionAwareSiteHeader />
       <main className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
         <h1 className="text-3xl font-extrabold [font-stretch:90%]">{message}</h1>
         <p className="mt-3">{details}</p>

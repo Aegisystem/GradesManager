@@ -19,6 +19,8 @@ export type Scope = {
   role: SectionRole | null;
   /** For a teaching assistant grading: is this activity assigned to them? */
   assignedToActivity?: boolean;
+  /** For grading: is the activity already published? Then only amendments apply. */
+  published?: boolean;
 };
 
 export const ACTIONS = [
@@ -69,9 +71,10 @@ export function can(actor: Actor, action: Action, scope: Scope = { role: null })
 
   switch (scope.role) {
     case "teacher":
-      return TEACHER_ACTIONS.has(action);
+      // A deactivated teacher keeps their sections on record but cannot act in them.
+      return actor.isTeacher && TEACHER_ACTIONS.has(action);
     case "teachingAssistant":
-      if (action === "gradeActivity") return scope.assignedToActivity === true;
+      if (action === "gradeActivity") return scope.assignedToActivity === true && scope.published !== true;
       return action === "takeAttendance";
     case "student":
       return STUDENT_ACTIONS.has(action);

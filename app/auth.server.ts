@@ -29,7 +29,30 @@ function createAuth() {
     },
     account: {
       updateAccountOnSignIn: false,
+      // OAuth state in an encrypted cookie: a sign-in click writes nothing to D1.
+      storeStateStrategy: "cookie",
     },
+    user: {
+      // Roles hang on the email, so only addresses Google has verified may sign in.
+      validateUserInfo: ({ user }) =>
+        user.emailVerified === true ? undefined : { error: "email_not_verified" },
+    },
+    // Endpoints GradesManager does not use. update-user would let anyone rename
+    // themselves, and names are shown as authors in the History.
+    disabledPaths: [
+      "/update-user",
+      "/update-session",
+      "/change-email",
+      "/delete-user",
+      "/link-social",
+      "/unlink-account",
+      "/get-access-token",
+      "/refresh-token",
+      "/account-info",
+      "/list-accounts",
+    ],
+    // Failed sign-ins land on our page, which explains the error in Spanish.
+    onAPIError: { errorURL: `${env.BETTER_AUTH_URL}/entrar` },
     advanced: {
       // Cloudflare sets this header; clients cannot forge it through Cloudflare.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },

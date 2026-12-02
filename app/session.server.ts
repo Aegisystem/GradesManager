@@ -14,11 +14,13 @@ export type SignedIn = {
 export async function getSignedIn(request: Request): Promise<SignedIn | null> {
   const result = await getAuth().api.getSession({ headers: request.headers });
   if (!result) return null;
-  const { id, name, email, image } = result.user;
+  const { id, name, email, image, emailVerified } = result.user;
+  // Sign-in already rejects unverified emails; this keeps roles off them regardless.
+  const verified = emailVerified === true;
   return {
     user: { id, name, email, image: image ?? null },
     actor: {
-      isAdmin: isAdminEmail(email, env.ADMIN_EMAILS),
+      isAdmin: verified && isAdminEmail(email, env.ADMIN_EMAILS),
       // Teachers are invited by an admin (#5); nobody is a teacher yet.
       isTeacher: false,
     },

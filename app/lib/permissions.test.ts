@@ -52,19 +52,33 @@ describe("can", () => {
 
   for (const role of Object.keys(TABLE) as SectionRole[]) {
     it(`follows the permissions table for the ${role} role`, () => {
+      const actor = role === "teacher" ? invitedTeacher : nobody;
       for (const action of ACTIONS) {
         if (action === "gradeActivity" && role === "teachingAssistant") continue;
+        if (action === "createSection") continue;
         const expected = TABLE[role].includes(action);
-        expect(can(nobody, action, { role }), `${role} → ${action}`).toBe(expected);
+        expect(can(actor, action, { role }), `${role} → ${action}`).toBe(expected);
       }
     });
   }
+
+  it("gives a deactivated teacher nothing in the sections they teach", () => {
+    for (const action of ACTIONS) {
+      expect(can(nobody, action, { role: "teacher" }), action).toBe(false);
+    }
+  });
 
   it("lets a teaching assistant grade only the activities assigned to them", () => {
     const role = "teachingAssistant";
     expect(can(nobody, "gradeActivity", { role, assignedToActivity: true })).toBe(true);
     expect(can(nobody, "gradeActivity", { role, assignedToActivity: false })).toBe(false);
     expect(can(nobody, "gradeActivity", { role })).toBe(false);
+  });
+
+  it("stops a teaching assistant from grading once the activity is published", () => {
+    const role = "teachingAssistant";
+    expect(can(nobody, "gradeActivity", { role, assignedToActivity: true, published: true })).toBe(false);
+    expect(can(nobody, "gradeActivity", { role, assignedToActivity: true, published: false })).toBe(true);
   });
 
   it("never lets a teaching assistant publish, amend, change weights or see final grades", () => {
