@@ -1,38 +1,34 @@
-import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
-
 import type { Route } from "./+types/home";
-import { getDb } from "~/db/client";
-import { appInfo } from "~/db/schema";
-import { describeDatabaseStatus } from "~/lib/database-status";
+import { SiteFooter } from "~/components/site-footer";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "GradesManager" },
-    { name: "description", content: "Sábana de notas en línea" },
+    { title: "GradesManager · Sábana de notas en línea" },
+    {
+      name: "description",
+      content:
+        "Los docentes registran y publican las notas de sus grupos, y cada estudiante consulta las suyas con su cuenta de Google.",
+    },
   ];
 }
 
-export async function loader() {
-  const db = getDb(env.DB);
-  const row = await db
-    .select({ value: appInfo.value })
-    .from(appInfo)
-    .where(eq(appInfo.key, "status"))
-    .get();
-  return { status: describeDatabaseStatus(row?.value) };
-}
-
-export default function Home({ loaderData }: Route.ComponentProps) {
+export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-      <h1 className="text-3xl font-semibold">GradesManager</h1>
-      <p className="text-gray-600 dark:text-gray-300">
-        Sábana de notas en línea. Muy pronto podrás consultar aquí tus notas.
-      </p>
-      <p className="text-sm text-gray-500">
-        Estado de la base: <span data-testid="db-status">{loaderData.status}</span>
-      </p>
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-12">
+      <div className="flex flex-1 flex-col justify-center gap-6">
+        <h1 className="text-4xl font-semibold">GradesManager</h1>
+        <p className="text-lg text-gray-700 dark:text-gray-300">
+          Sábana de notas en línea para grupos universitarios. Los docentes registran y publican las
+          notas de sus grupos, y cada estudiante consulta las suyas entrando con su cuenta de Google.
+        </p>
+        <ul className="list-disc space-y-2 pl-6 text-gray-700 dark:text-gray-300">
+          <li>Cada estudiante ve su nota por actividad, el desglose por criterio y las observaciones.</li>
+          <li>El acumulado muestra la nota sobre lo publicado hasta hoy y lo que falta para aprobar.</li>
+          <li>Cada cambio a una nota publicada queda registrado con su motivo y su autor.</li>
+        </ul>
+        <p className="text-sm text-gray-500">El inicio de sesión estará disponible pronto.</p>
+      </div>
+      <SiteFooter />
     </main>
   );
 }

@@ -21,6 +21,11 @@
 			"migrations_dir": "drizzle/migrations"
 		}
 	],
+	// Prerendered pages live at <route>/index.html; serve them at /<route>
+	// without a trailing-slash redirect (the URLs given to Google).
+	"assets": {
+		"html_handling": "drop-trailing-slash"
+	},
 	"observability": {
 		"enabled": true
 	},
