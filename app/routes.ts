@@ -4,6 +4,11 @@ export default [
   index("routes/home.tsx"),
   route("entrar", "routes/entrar.tsx"),
   route("inicio", "routes/inicio.tsx"),
+  route("admin", "routes/admin.tsx", [
+    index("routes/admin._index.tsx"),
+    route("docentes", "routes/admin.docentes.tsx"),
+    route("periodos", "routes/admin.periodos.tsx"),
+  ]),
   route("privacidad", "routes/privacidad.tsx"),
   route("terminos", "routes/terminos.tsx"),
   route("estado", "routes/estado.tsx"),

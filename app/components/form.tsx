@@ -1,0 +1,79 @@
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+
+/** A labelled input with its error under it. 48px tall, 1px rule, no radius. */
+export function Field({
+  label,
+  error,
+  hint,
+  className = "",
+  ...input
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  name: string;
+  error?: string;
+  hint?: string;
+}) {
+  const id = input.id ?? `field-${input.name}`;
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  return (
+    <div className={`space-y-1.5 ${className}`}>
+      <label htmlFor={id} className="block text-sm font-semibold">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className="h-12 w-full border border-rule-strong bg-panel px-3 text-base text-ink placeholder:text-ink-muted aria-invalid:border-alert"
+        {...input}
+      />
+      {error ? (
+        <p id={`${id}-error`} className="text-sm font-semibold text-alert">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className="text-sm text-ink-muted">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
+
+/** Filled sign-black (chalk in dark); the one main action of a form. */
+export function PrimaryButton({ className = "", ...props }: ButtonProps) {
+  return (
+    <button
+      className={`inline-flex h-12 cursor-pointer items-center justify-center border border-rule-strong bg-ink px-5 font-semibold text-ground hover:bg-enamel-red hover:text-on-enamel disabled:cursor-wait disabled:opacity-70 ${className}`}
+      {...props}
+    />
+  );
+}
+
+/** Outlined; secondary or reversible actions. */
+export function SecondaryButton({ className = "", ...props }: ButtonProps) {
+  return (
+    <button
+      className={`inline-flex h-11 cursor-pointer items-center justify-center border border-rule-strong bg-panel px-4 text-sm font-semibold text-ink hover:bg-ground disabled:cursor-wait disabled:opacity-70 ${className}`}
+      {...props}
+    />
+  );
+}
+
+/** A one-line result of the last action, announced to screen readers. */
+export function Notice({ tone, children }: { tone: "ok" | "error"; children: ReactNode }) {
+  return (
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={`border px-4 py-3 text-sm font-semibold ${
+        tone === "error" ? "border-alert text-alert" : "border-enamel-green text-ink"
+      }`}
+    >
+      {children}
+    </p>
+  );
+}
