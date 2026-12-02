@@ -28,7 +28,7 @@ export function GoogleSignInButton() {
         {state === "opening" ? "Abriendo Google…" : "Entrar con Google"}
       </button>
       {state === "failed" && (
-        <p role="alert" className="text-sm font-semibold text-enamel-red dark:text-[#ff8a80]">
+        <p role="alert" className="text-sm font-semibold text-alert">
           No se pudo abrir el inicio de sesión de Google. Revisa tu conexión e intenta de nuevo.
         </p>
       )}

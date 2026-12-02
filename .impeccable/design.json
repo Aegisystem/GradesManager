@@ -1,0 +1,421 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T00:00:00Z",
+  "title": "Design System: GradesManager",
+  "extensions": {
+    "colorMeta": {
+      "enamel-yellow": {
+        "role": "primary",
+        "displayName": "Livery Yellow",
+        "canonical": "oklch(84.2% 0.168 90)",
+        "tonalRamp": [
+          "#130900",
+          "#352100",
+          "#5c3c00",
+          "#855800",
+          "#a97b00",
+          "#cc9f00",
+          "#e8c664",
+          "#ffedad"
+        ]
+      },
+      "enamel-red": {
+        "role": "primary",
+        "displayName": "Route Red",
+        "canonical": "oklch(56.6% 0.211 30)",
+        "tonalRamp": [
+          "#1f0000",
+          "#4e0000",
+          "#820000",
+          "#bb0000",
+          "#e53928",
+          "#ff6753",
+          "#ffa08c",
+          "#ffd4c5"
+        ]
+      },
+      "enamel-green": {
+        "role": "secondary",
+        "displayName": "Admin Green",
+        "canonical": "oklch(51.1% 0.127 152)",
+        "tonalRamp": [
+          "#010f04",
+          "#032e13",
+          "#085026",
+          "#10743b",
+          "#3d975a",
+          "#66bb7e",
+          "#9cdbab",
+          "#d0fbda"
+        ]
+      },
+      "enamel-blue": {
+        "role": "tertiary",
+        "displayName": "Next-Stop Blue",
+        "canonical": "oklch(44.7% 0.150 261)",
+        "tonalRamp": [
+          "#020a1e",
+          "#0c234b",
+          "#1b3f7d",
+          "#2b5db4",
+          "#4b80db",
+          "#6fa4ff",
+          "#a0caff",
+          "#d2f0ff"
+        ]
+      },
+      "sign-black": {
+        "role": "neutral",
+        "displayName": "Sign Black",
+        "canonical": "oklch(19.6% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(40.9% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline Grey",
+        "canonical": "oklch(87.6% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(20.9% 0.004 264)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a4a5a8",
+          "#c8c9cb",
+          "#eeeef0"
+        ]
+      },
+      "graphite-panel": {
+        "role": "neutral",
+        "displayName": "Graphite Panel",
+        "canonical": "oklch(24.8% 0.006 271)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#414244",
+          "#606165",
+          "#818286",
+          "#a4a5a9",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "oklch(96.1% 0.003 106)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a3",
+          "#c9c9c8",
+          "#eeeeed"
+        ]
+      },
+      "chalk-muted": {
+        "role": "neutral",
+        "displayName": "Chalk Muted",
+        "canonical": "oklch(79.7% 0.007 107)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#42423f",
+          "#61615d",
+          "#83837e",
+          "#a5a5a1",
+          "#c9c9c6",
+          "#efefec"
+        ]
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Dark Hairline",
+        "canonical": "oklch(35.2% 0.005 271)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "alert-dark": {
+        "role": "neutral",
+        "displayName": "Alert (dark theme)",
+        "canonical": "oklch(75.9% 0.144 26)",
+        "tonalRamp": [
+          "#1a0403",
+          "#431210",
+          "#712421",
+          "#a23834",
+          "#ca5b53",
+          "#ef8077",
+          "#ffafa5",
+          "#ffddd6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "route": {
+        "displayName": "Route",
+        "purpose": "Placard route codes only, in Bungee."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "GradesManager in the livery band; 1.125rem below 640px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page headings outside placards; 1.5rem below 640px."
+      },
+      "destination": {
+        "displayName": "Destination",
+        "purpose": "Uppercase line under the route, inside the same heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Legal section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Panel and page copy; 60-70ch measure; tabular numerals."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Header actions, footer links, consent line."
+      }
+    },
+    "themes": {
+      "light": {
+        "ground": "#ffffff",
+        "panel": "#ffffff",
+        "ink": "#151515",
+        "ink-muted": "#4a4a4a",
+        "rule": "#d6d6d6",
+        "rule-strong": "#151515",
+        "focus": "#151515"
+      },
+      "dark": {
+        "ground": "#17181a",
+        "panel": "#202124",
+        "ink": "#f2f2f0",
+        "ink-muted": "#bdbdb8",
+        "rule": "#3a3b3e",
+        "rule-strong": "#f2f2f0",
+        "focus": "#f5c518"
+      },
+      "constant": {
+        "enamel-yellow": "#f5c518",
+        "enamel-red": "#d62718",
+        "enamel-blue": "#1d4fa6",
+        "enamel-green": "#177a3f",
+        "on-enamel": "#ffffff",
+        "on-yellow": "#151515"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "placard-drop",
+        "value": "translateY(-8px) to 0, 420ms cubic-bezier(0.16, 1, 0.3, 1), both",
+        "purpose": "First placard on a page only; position only, never opacity; only under prefers-reduced-motion: no-preference."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "2px solid var(--focus); outline-offset: 3px",
+        "purpose": "Every link and control; sign-black in light, yellow in dark."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Placard, red route",
+      "kind": "card",
+      "refersTo": "placard-red",
+      "description": "Route sign for a section or public destination; panel below holds the content.",
+      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-red\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">NOTAS</span><span class=\"ds-placard-dest\">Sábana de notas en línea</span></h2></div><div class=\"ds-placard-panel\"><p>Los docentes registran y publican las notas de sus grupos.</p></div></section>",
+      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-red{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
+    },
+    {
+      "name": "Placard, admin route",
+      "kind": "card",
+      "refersTo": "placard-green",
+      "description": "Green placard for the administration route only.",
+      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-green\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">ADMIN</span><span class=\"ds-placard-dest\">Docentes y periodos académicos</span></h2></div><div class=\"ds-placard-panel\"><p>Desde aquí invitarás docentes y crearás los periodos académicos.</p></div></section>",
+      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-green{background:var(--enamel-green,#177a3f);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
+    },
+    {
+      "name": "Placard, blank (no route)",
+      "kind": "card",
+      "refersTo": "placard-blank",
+      "description": "Unlit sign: sign-black plate with yellow lettering, for the empty state.",
+      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-blank\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">SIN RUTA</span><span class=\"ds-placard-dest\">No estás inscrito en ningún grupo</span></h2></div><div class=\"ds-placard-panel\"><p>Cuando un docente cargue la lista de clase con tu correo, el grupo aparece aquí.</p></div></section>",
+      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-blank{background:#151515;color:var(--enamel-yellow,#f5c518)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled square action inside a placard panel; hovers to Route Red.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Entrar</a>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;height:48px;padding:0 24px;border:1px solid var(--rule-strong,#151515);border-radius:0;background:var(--ink,#151515);color:var(--ground,#fff);font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:1rem;text-decoration:none} .ds-btn-primary:hover{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-btn-primary:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
+    },
+    {
+      "name": "Google Sign-in Button",
+      "kind": "button",
+      "refersTo": "button-google",
+      "description": "Off-palette on purpose: follows Google's sign-in branding in light and dark.",
+      "html": "<button class=\"ds-btn-google\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"#EA4335\" d=\"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z\"/><path fill=\"#4285F4\" d=\"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z\"/><path fill=\"#FBBC05\" d=\"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z\"/><path fill=\"#34A853\" d=\"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z\"/></svg>Entrar con Google</button>",
+      "css": ".ds-btn-google{display:flex;width:100%;height:48px;align-items:center;justify-content:center;gap:12px;padding:0 16px;border:1px solid #747775;border-radius:0;background:#fff;color:#1f1f1f;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:1rem;cursor:pointer} .ds-btn-google:hover{background:#f2f2f2} .ds-btn-google:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px} @media (prefers-color-scheme:dark){.ds-btn-google{border-color:#8e918f;background:#131314;color:#e3e3e3}.ds-btn-google:hover{background:#1f1f20}}"
+    },
+    {
+      "name": "Livery Header",
+      "kind": "nav",
+      "refersTo": "livery-band",
+      "description": "Yellow livery band with the Bungee wordmark, 44px actions, and the blue-over-green pinstripe.",
+      "html": "<header class=\"ds-header\"><div class=\"ds-header-band\"><a class=\"ds-wordmark\" href=\"#\">GradesManager</a><a class=\"ds-header-action\" href=\"#\">Entrar</a></div><div class=\"ds-pinstripe\" aria-hidden=\"true\"></div></header>",
+      "css": ".ds-header-band{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;padding:0 16px;background:var(--enamel-yellow,#f5c518);color:var(--on-yellow,#151515);border-bottom:1px solid #151515} .ds-wordmark{font-family:Bungee,'Archivo Variable',sans-serif;font-size:1.25rem;color:inherit;text-decoration:none} .ds-header-action{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin:0 -8px;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem;font-weight:600;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:0.2em} .ds-header-action:focus-visible,.ds-wordmark:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px} .ds-pinstripe{height:6px;background:linear-gradient(var(--enamel-blue,#1d4fa6) 0 3px,var(--enamel-green,#177a3f) 3px 6px)}"
+    },
+    {
+      "name": "Footer Links",
+      "kind": "nav",
+      "description": "Muted legal links above a soft 1px rule.",
+      "html": "<nav class=\"ds-footer\"><a href=\"#\">Inicio</a><a href=\"#\">Política de privacidad</a><a href=\"#\">Términos de uso</a></nav>",
+      "css": ".ds-footer{display:flex;flex-wrap:wrap;gap:8px 24px;border-top:1px solid var(--rule,#d6d6d6);padding-top:20px;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem} .ds-footer a{color:var(--ink-muted,#4a4a4a);text-decoration:none} .ds-footer a:hover{color:var(--ink,#151515)} .ds-footer a:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Letrero de buseta",
+    "overview": "**Creative North Star: \"Letrero de buseta\"**\n\nEvery section of a course is a bus route, and the screen is the painted enamel sign in the windshield. The route code is lettered large in Bungee on a flat enamel plate, the destination runs under it in condensed, tracked Archivo capitals, and a plain panel hangs below the plate carrying the working content. The header is the yellow livery band of the bus itself, with the painted wordmark and a blue-over-green double pinstripe underneath. It refuses the learning-platform default of white cards with a blue progress bar.\n\nThe system is operate-mode and phone-first: one column, full-width placards stacked with even gaps, small text kept legible, every tap target at least 44px. Colour is enamel paint, so it is flat, saturated and constant: placards keep their enamel colours in both themes, and only the ground, ink and rules flip between light and dark. Both themes are mandatory on every screen; the light theme is never optional. Depth comes from 1px rules and colour blocks, never from shadows or rounding.\n\nUI copy is Spanish (Colombia), plain and direct.",
+    "keyCharacteristics": [
+      "Enamel placards: Bungee route lettering on a flat colour plate, destination line under it, panel hanging below.",
+      "Yellow livery band header with a 6px blue-over-green pinstripe.",
+      "Square corners, no shadows, 1px rules everywhere.",
+      "Light and dark themes for every screen; enamel colours identical in both.",
+      "One authored motion: the first placard on a page drops 8px into place."
+    ],
+    "rules": [
+      {
+        "name": "The Enamel Holds Rule",
+        "body": "Placard plates and the livery band keep the same paint in light and dark. Only ground, panel, ink and rules flip.",
+        "section": "colors"
+      },
+      {
+        "name": "The Route Colour Rule",
+        "body": "A placard's colour says what kind of route it is: red for a section or public destination, green for administration, blue for what's next, blank (sign-black with yellow lettering) for \"no route\". Never choose a tone for decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reserved Blue Rule",
+        "body": "Blue as a content signal means only \"what's next for you\". The pinstripe is the one place blue appears as livery.",
+        "section": "colors"
+      },
+      {
+        "name": "The Painted Letters Rule",
+        "body": "Bungee appears only where the bus is painted: placard route codes and the wordmark. Everything that is read, including page headings, is Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numerals are tabular across the whole document (`font-variant-numeric: tabular-nums` on the root).",
+        "section": "typography"
+      },
+      {
+        "name": "The 44px Rule",
+        "body": "Every tap target in the header (\"Entrar\", \"Salir\") is at least 44px tall, padded 8px horizontally with a matching negative margin so the visible alignment does not shift. Buttons are 48px tall.",
+        "section": "layout"
+      },
+      {
+        "name": "The Painted Metal Rule",
+        "body": "Nothing floats. If two surfaces need separating, draw a 1px rule or change the paint.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do design and check every screen in both light and dark themes; light is mandatory, never a fallback.",
+      "Do put a screen's subject on a placard: route code in Bungee, destination in condensed capitals, working content in the panel below.",
+      "Do pick placard tone by route meaning: red section or public destination, green administration, blue only for what's next, blank for no route.",
+      "Do keep enamel paints identical in both themes and flip only ground, panel, ink and rules.",
+      "Do keep every tap target at least 44px tall and buttons at 48px.",
+      "Do give the drop-in entrance to the first placard of a page only, inside the reduced-motion guard.",
+      "Do write all UI copy in Spanish (Colombia)."
+    ],
+    "donts": [
+      "Don't round corners or add shadows; separation is a 1px rule or a change of paint.",
+      "Don't use Bungee for anything but placard route codes and the wordmark.",
+      "Don't use blue as a content signal for anything except \"what's next for you\" (the livery pinstripe is the only other blue).",
+      "Don't put a kicker or eyebrow label above headings; the placard's destination line already sits under its route, inside the same heading.",
+      "Don't add soft gradients; the pinstripe's hard-stop bands are the only gradient.",
+      "Don't fade content in or add motion beyond the one placard drop.",
+      "Don't bring Google's colours into anything other than the Google sign-in button."
+    ]
+  }
+}

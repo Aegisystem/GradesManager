@@ -28,7 +28,7 @@ export default function Entrar({ loaderData }: Route.ComponentProps) {
             es tu correo institucional.
           </p>
           {loaderData.failed && (
-            <p role="alert" className="font-semibold text-enamel-red dark:text-[#ff8a80]">
+            <p role="alert" className="font-semibold text-alert">
               Google no completó el inicio de sesión. Intenta de nuevo; si se repite, prueba con otra
               cuenta.
             </p>

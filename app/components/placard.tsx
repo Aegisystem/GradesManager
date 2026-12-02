@@ -13,7 +13,7 @@ const TONES: Record<Tone, string> = {
   red: "bg-enamel-red text-on-enamel",
   green: "bg-enamel-green text-on-enamel",
   blue: "bg-enamel-blue text-on-enamel",
-  blank: "bg-[#151515] text-enamel-yellow",
+  blank: "bg-sign-black text-enamel-yellow",
 };
 
 export function Placard({

@@ -18,6 +18,8 @@
   --enamel-green: #177a3f;
   --on-enamel: #ffffff;
   --on-yellow: #151515;
+  --sign-black: #151515;
+  --alert: #b3200f;
   --focus: #151515;
   color-scheme: light;
 }
@@ -30,6 +32,7 @@
     --ink-muted: #bdbdb8;
     --rule: #3a3b3e;
     --rule-strong: #f2f2f0;
+    --alert: #ff8a80;
     --focus: #f5c518;
     color-scheme: dark;
   }
@@ -50,6 +53,8 @@
   --color-enamel-green: var(--enamel-green);
   --color-on-enamel: var(--on-enamel);
   --color-on-yellow: var(--on-yellow);
+  --color-sign-black: var(--sign-black);
+  --color-alert: var(--alert);
   --radius-*: initial;
   --shadow-*: initial;
 }
