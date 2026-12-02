@@ -79,9 +79,12 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                   <p>
                     Periodo {s.termCode} · {s.students} estudiantes · lo dictas tú
                   </p>
-                  <p>
+                  <p className="flex flex-wrap gap-x-6">
                     <Link to={`/grupos/${s.id}`} className={LINK}>
-                      Ver lista de clase
+                      Lista de clase
+                    </Link>
+                    <Link to={`/grupos/${s.id}/plan`} className={LINK}>
+                      Plan de evaluación
                     </Link>
                   </p>
                 </Placard>
