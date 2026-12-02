@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 
 /** A labelled input with its error under it. 48px tall, 1px rule, no radius. */
 export function Field({
@@ -64,16 +64,29 @@ export function SecondaryButton({ className = "", ...props }: ButtonProps) {
   );
 }
 
-/** A one-line result of the last action, announced to screen readers. */
-export function Notice({ tone, children }: { tone: "ok" | "error"; children: ReactNode }) {
+/**
+ * The result of the last action. The live region is always in the page, so
+ * screen readers announce the message when it appears.
+ */
+export function Notice({ tone = "ok", children }: { tone?: "ok" | "error"; children?: ReactNode }) {
   return (
-    <p
-      role={tone === "error" ? "alert" : "status"}
-      className={`border px-4 py-3 text-sm font-semibold ${
-        tone === "error" ? "border-alert text-alert" : "border-enamel-green text-ink"
-      }`}
-    >
-      {children}
-    </p>
+    <div aria-live="polite" aria-atomic="true">
+      {children && (
+        <p
+          className={`border px-4 py-3 text-sm font-semibold ${
+            tone === "error" ? "border-alert text-alert" : "border-enamel-green text-ink"
+          }`}
+        >
+          {children}
+        </p>
+      )}
+    </div>
   );
+}
+
+/** After a submit that came back with errors, moves focus to the first invalid field. */
+export function useFocusFirstInvalid(form: RefObject<HTMLFormElement | null>, result: unknown) {
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [form, result]);
 }

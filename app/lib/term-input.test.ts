@@ -28,6 +28,23 @@ describe("parseTermInput", () => {
     if (!result.ok) expect(result.errors.endsOn).toBeDefined();
   });
 
+  it("accepts only semester A or B", () => {
+    const result = parseTermInput({ code: "2027C", startsOn: "2027-02-01", endsOn: "2027-06-05" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.code).toBeDefined();
+  });
+
+  it("requires the code's year to be the year the term starts", () => {
+    const result = parseTermInput({ code: "2026A", startsOn: "2027-02-01", endsOn: "2027-06-05" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.code).toBeDefined();
+  });
+
+  it("rejects years outside a sensible range", () => {
+    const result = parseTermInput({ code: "0001A", startsOn: "0001-02-01", endsOn: "0001-06-05" });
+    expect(result.ok).toBe(false);
+  });
+
   it("rejects a term longer than a year", () => {
     const result = parseTermInput({ code: "2027A", startsOn: "2027-01-01", endsOn: "2028-02-01" });
     expect(result.ok).toBe(false);

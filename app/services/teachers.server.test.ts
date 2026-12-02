@@ -55,7 +55,7 @@ describe("setTeacherActive", () => {
   it("removes teacher access without deleting the teacher", async () => {
     await inviteTeacher(db, admin, "docente@example.edu");
     const [row] = await listTeachers(db, admin);
-    await setTeacherActive(db, admin, row.id, false);
+    expect(await setTeacherActive(db, admin, row.id, false)).toEqual({ ok: true });
     expect(await isActiveTeacher(db, "docente@example.edu")).toBe(false);
     const [after] = await listTeachers(db, admin);
     expect(after.email).toBe("docente@example.edu");
@@ -67,6 +67,15 @@ describe("setTeacherActive", () => {
     const [row] = await listTeachers(db, admin);
     await expect(setTeacherActive(db, teacherActor, row.id, false)).rejects.toBeInstanceOf(Forbidden);
     expect(await isActiveTeacher(db, "docente@example.edu")).toBe(true);
+  });
+});
+
+describe("setTeacherActive with an unknown id", () => {
+  it("reports that the teacher was not found", async () => {
+    expect(await setTeacherActive(db, admin, "missing", false)).toEqual({
+      ok: false,
+      error: "No encontramos ese docente.",
+    });
   });
 });
 

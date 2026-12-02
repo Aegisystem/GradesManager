@@ -3,11 +3,11 @@ import { useEffect, useRef } from "react";
 import { Form, useNavigation } from "react-router";
 
 import type { Route } from "./+types/admin.periodos";
-import { Field, Notice, PrimaryButton } from "~/components/form";
+import { Field, Notice, PrimaryButton, useFocusFirstInvalid } from "~/components/form";
 import { getDb } from "~/db/client";
 import { formatCalendarDate } from "~/lib/dates";
 import type { TermErrors } from "~/lib/term-input";
-import { createTerm, listTerms, updateTerm } from "~/services/terms.server";
+import { createTerm, listTermsForAdmin, updateTerm } from "~/services/terms.server";
 import { requireAllowed } from "~/session.server";
 
 export function meta({}: Route.MetaArgs) {
@@ -15,8 +15,8 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAllowed(request, "manageTerms");
-  const terms = await listTerms(getDb(env.DB));
+  const { actor } = await requireAllowed(request, "manageTerms");
+  const terms = await listTermsForAdmin(getDb(env.DB), actor);
   return {
     terms: terms.map((t) => ({
       ...t,
@@ -97,6 +97,7 @@ export default function Periodos({ loaderData, actionData }: Route.ComponentProp
   useEffect(() => {
     if (createResult?.ok) createRef.current?.reset();
   }, [createResult]);
+  useFocusFirstInvalid(createRef, createResult);
 
   return (
     <div className="space-y-8">
@@ -111,7 +112,7 @@ export default function Periodos({ loaderData, actionData }: Route.ComponentProp
             {saving && !navigation.formData?.get("termId") ? "Creando…" : "Crear periodo"}
           </PrimaryButton>
         </Form>
-        {createResult?.ok && <Notice tone="ok">{createResult.message}</Notice>}
+        <Notice>{createResult?.ok ? createResult.message : undefined}</Notice>
       </section>
 
       <section className="space-y-3">
@@ -120,43 +121,58 @@ export default function Periodos({ loaderData, actionData }: Route.ComponentProp
           <p className="text-ink-muted">Todavía no hay periodos. Crea el primero arriba.</p>
         ) : (
           <ul className="border-t border-rule">
-            {loaderData.terms.map((t) => {
-              const result = actionData && actionData.termId === t.id ? actionData : undefined;
-              return (
-                <li key={t.id} className="border-b border-rule py-3">
-                  <details open={result !== undefined && !result.ok}>
-                    <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3">
-                      <span>
-                        <span className="font-sign text-xl">{t.code}</span>
-                        <span className="ml-3 text-ink-muted">
-                          {t.startsLabel} – {t.endsLabel}
-                        </span>
-                      </span>
-                      <span className="text-sm font-semibold underline">Editar</span>
-                    </summary>
-                    <Form method="post" className="mt-3 space-y-4" noValidate>
-                      <input type="hidden" name="termId" value={t.id} />
-                      <TermFields
-                        idPrefix={t.id}
-                        defaults={t}
-                        errors={result && !result.ok ? result.errors : undefined}
-                      />
-                      <PrimaryButton type="submit" disabled={saving}>
-                        Guardar cambios
-                      </PrimaryButton>
-                    </Form>
-                  </details>
-                  {result?.ok && (
-                    <div className="mt-2">
-                      <Notice tone="ok">{result.message}</Notice>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {loaderData.terms.map((t) => (
+              <TermRow
+                key={t.id}
+                term={t}
+                result={actionData && actionData.termId === t.id ? actionData : undefined}
+                saving={saving && navigation.formData?.get("termId") === t.id}
+              />
+            ))}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+function TermRow({
+  term,
+  result,
+  saving,
+}: {
+  term: { id: string; code: string; startsOn: string; endsOn: string; startsLabel: string; endsLabel: string };
+  result: ActionData | undefined;
+  saving: boolean;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstInvalid(formRef, result);
+  return (
+    <li className="border-b border-rule py-3">
+      <details open={result !== undefined && !result.ok}>
+        <summary
+          aria-label={`Editar el periodo ${term.code}, del ${term.startsLabel} al ${term.endsLabel}`}
+          className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3"
+        >
+          <span>
+            <span className="font-sign text-xl">{term.code}</span>
+            <span className="ml-3 text-ink-muted">
+              {term.startsLabel} – {term.endsLabel}
+            </span>
+          </span>
+          <span className="text-sm font-semibold underline">Editar</span>
+        </summary>
+        <Form ref={formRef} method="post" className="mt-3 space-y-4" noValidate>
+          <input type="hidden" name="termId" value={term.id} />
+          <TermFields idPrefix={term.id} defaults={term} errors={result && !result.ok ? result.errors : undefined} />
+          <PrimaryButton type="submit" disabled={saving}>
+            {saving ? "Guardando…" : "Guardar cambios"}
+          </PrimaryButton>
+        </Form>
+      </details>
+      <div className="mt-2">
+        <Notice>{result?.ok ? result.message : undefined}</Notice>
+      </div>
+    </li>
   );
 }

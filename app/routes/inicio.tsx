@@ -55,12 +55,12 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
             </Placard>
           )}
 
-          {sections.length === 0 && (
+          {sections.length === 0 && !canAdminister && !isTeacher && (
             <Placard
               tone="blank"
               route="SIN RUTA"
               destination="No estás inscrito en ningún grupo"
-              enter={!canAdminister && !isTeacher}
+              enter
             >
               <p>
                 Cuando un docente cargue la lista de clase de su grupo con tu correo, el grupo aparece

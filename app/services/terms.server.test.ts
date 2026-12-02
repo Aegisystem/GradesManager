@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
-import { createTerm, listTerms, updateTerm } from "./terms.server";
+import { createTerm, listTerms, listTermsForAdmin, updateTerm } from "./terms.server";
 
 const admin: Actor = { isAdmin: true, isTeacher: false };
 const teacherActor: Actor = { isAdmin: false, isTeacher: true };
@@ -62,6 +62,19 @@ describe("updateTerm", () => {
     await createTerm(db, admin, input);
     const [row] = await listTerms(db);
     await expect(updateTerm(db, teacherActor, row.id, input)).rejects.toBeInstanceOf(Forbidden);
+  });
+});
+
+describe("updateTerm with an unknown id", () => {
+  it("reports that the term was not found", async () => {
+    const result = await updateTerm(db, admin, "missing", input);
+    expect(result).toEqual({ ok: false, errors: { code: "No encontramos ese periodo." } });
+  });
+});
+
+describe("listTermsForAdmin", () => {
+  it("is forbidden to anyone but an admin", async () => {
+    await expect(listTermsForAdmin(db, teacherActor)).rejects.toBeInstanceOf(Forbidden);
   });
 });
 

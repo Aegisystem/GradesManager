@@ -46,14 +46,26 @@ export async function inviteTeacher(db: Db, actor: Actor, rawEmail: string): Pro
     await db.update(teacher).set({ deactivatedAt: null }).where(eq(teacher.id, existing.id));
     return { ok: true, status: "reactivated" };
   }
-  await db.insert(teacher).values({ id: crypto.randomUUID(), email, invitedAt: new Date() });
-  return { ok: true, status: "invited" };
+  const inserted = await db
+    .insert(teacher)
+    .values({ id: crypto.randomUUID(), email, invitedAt: new Date() })
+    .onConflictDoNothing()
+    .returning({ id: teacher.id });
+  // Another admin invited the same email in the same instant.
+  return { ok: true, status: inserted.length > 0 ? "invited" : "already-active" };
 }
 
-export async function setTeacherActive(db: Db, actor: Actor, teacherId: string, active: boolean) {
+export async function setTeacherActive(
+  db: Db,
+  actor: Actor,
+  teacherId: string,
+  active: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   assertCan(actor, "manageTeachers");
-  await db
+  const updated = await db
     .update(teacher)
     .set({ deactivatedAt: active ? null : new Date() })
-    .where(eq(teacher.id, teacherId));
+    .where(eq(teacher.id, teacherId))
+    .returning({ id: teacher.id });
+  return updated.length > 0 ? { ok: true } : { ok: false, error: "No encontramos ese docente." };
 }
