@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { activity, enrollment } from "~/db/schema";
+import { activity, criterionGrade, enrollment } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
@@ -86,9 +86,9 @@ describe("getGradingSheet", () => {
 describe("saveGradeRow", () => {
   it("stores criterion values and returns the exact activity grade", async () => {
     // Theory 2,25/10 → 1.125; practice 2 → 1.125·0.25 + 2·0.75 = 1.78125
-    const saved = ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.teorico]: "2,25", [criteria.practico]: "2" } }, "u1"));
-    expect(saved.row.grade).toEqual({ state: "graded", fixed: "1.78" });
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.teorico]: "2,25", [criteria.practico]: "2" } }, "u1"));
     const sheet = await getGradingSheet(ctx, activityId);
+    expect(sheet.rows[0].grade).toEqual({ state: "graded", fixed: "1.78" });
     expect(sheet.rows[0].values).toEqual({ [criteria.teorico]: 225, [criteria.practico]: 200 });
   });
 
@@ -106,11 +106,43 @@ describe("saveGradeRow", () => {
     expect((await getGradingSheet(ctx, activityId)).rows[0].grade.state).toBe("pending");
   });
 
-  it("sets every criterion to 0 when the student did not submit", async () => {
-    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "5" }, notSubmitted: true }, "u1"));
-    const row = (await getGradingSheet(ctx, activityId)).rows[1];
-    expect(row.values).toEqual({ [criteria.teorico]: 0, [criteria.practico]: 0 });
+  it("makes the grade 0 when the student did not submit, and keeps the grades for when the mark is removed", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "5" } }, "u1"));
+    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "valor viejo inválido" }, notSubmitted: true }, "u1"));
+    let row = (await getGradingSheet(ctx, activityId)).rows[1];
     expect(row.grade).toEqual({ state: "graded", fixed: "0.00", reason: "not-submitted" });
+    expect(row.values[criteria.practico]).toBe(500);
+    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "5" }, notSubmitted: false }, "u1"));
+    row = (await getGradingSheet(ctx, activityId)).rows[1];
+    expect(row.grade).toEqual({ state: "graded", fixed: "3.75" });
+  });
+
+  it("leaves criteria that were not sent untouched and records who graded", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.teorico]: "10", [criteria.practico]: "5" } }, "u1"));
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "4" } }, "u2"));
+    const row = (await getGradingSheet(ctx, activityId)).rows[0];
+    expect(row.values).toEqual({ [criteria.teorico]: 1000, [criteria.practico]: 400 });
+    const stored = await db.select().from(criterionGrade).where(eq(criterionGrade.enrollmentId, rows.ana));
+    expect(Object.fromEntries(stored.map((g) => [g.criterionId, g.gradedBy]))).toEqual({ [criteria.teorico]: "u1", [criteria.practico]: "u2" });
+  });
+
+  it("rejects feedback longer than 2000 characters", async () => {
+    const result = await saveGradeRow(ctx, activityId, rows.ana, { ...blank, feedback: "x".repeat(2001) }, "u1");
+    expect(result).toMatchObject({ ok: false });
+  });
+
+  it("ignores Late when the activity does not require on-time delivery", async () => {
+    const cats = (await plan.getPlan(ctx)).periods[0].categories;
+    ok(await plan.updateActivity(ctx, activityId, { categoryId: cats[0].id, name: "Parcial 2", briefUrl: "", requiresOnTime: false }));
+    ok(await saveGradeRow(ctx, activityId, rows.carla, { ...blank, values: { [criteria.practico]: "4" }, late: true }, "u1"));
+    expect((await getGradingSheet(ctx, activityId)).rows[2].late).toBe(false);
+  });
+
+  it("blocks changing how a criterion is graded once it has grades", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.teorico]: "8" } }, "u1"));
+    expect(await plan.updateCriterion(ctx, criteria.teorico, { name: "Teórico", weight: "25", kind: "points", maxPoints: "5" })).toMatchObject({ ok: false, field: "maxPoints" });
+    expect(await plan.updateCriterion(ctx, criteria.teorico, { name: "Teórico", weight: "25", kind: "scale", maxPoints: "" })).toMatchObject({ ok: false, field: "kind" });
+    ok(await plan.updateCriterion(ctx, criteria.teorico, { name: "Teoría", weight: "30", kind: "points", maxPoints: "10" }));
   });
 
   it("gives 0 to a late submission only when on-time delivery is required", async () => {

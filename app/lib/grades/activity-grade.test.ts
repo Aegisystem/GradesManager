@@ -64,6 +64,30 @@ describe("activityGrade", () => {
     expect(allowed.state === "graded" && allowed.grade.toFixed(2)).toBe("5.00");
   });
 
+  it("gives Not Submitted precedence over Late", () => {
+    expect(grade(PARCIAL, { practico: 500 }, { notSubmitted: true, late: true })).toMatchObject({ reason: "not-submitted" });
+  });
+
+  it("is 0 for a late submission even with nothing graded", () => {
+    expect(grade(PARCIAL, {}, { late: true })).toMatchObject({ state: "graded", reason: "late" });
+  });
+
+  it("is Pending for an activity with no criteria", () => {
+    expect(grade([], {})).toEqual({ state: "pending" });
+  });
+
+  it("uses the weights as given when a draft rubric does not add up to 100%", () => {
+    const g = grade([{ id: "a", weight: 5000, kind: "scale", maxPoints: null }], { a: 500 });
+    expect(g.state === "graded" && g.grade.toFixed(2)).toBe("2.50");
+  });
+
+  it("refuses values outside the criterion's range and points criteria without a total", () => {
+    expect(() => grade(PARCIAL, { practico: 501 })).toThrow(RangeError);
+    expect(() => grade(PARCIAL, { teorico: 1001 })).toThrow(RangeError);
+    expect(() => grade(PARCIAL, { practico: -1 })).toThrow(RangeError);
+    expect(() => grade([{ id: "p", weight: 10000, kind: "points", maxPoints: null }], { p: 100 })).toThrow(RangeError);
+  });
+
   it("rounds 2.995 up, not down", () => {
     // 2.99·0.5 + 3.00·0.5 = 2.995 exactly.
     const half = [

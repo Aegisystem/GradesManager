@@ -18,6 +18,15 @@ describe("Ratio", () => {
     expect(Ratio.zero().toFixed(2)).toBe("0.00");
   });
 
+  it("handles signs, zero and division by zero", () => {
+    expect(Ratio.of(1, -2).toString()).toBe("-1/2");
+    expect(Ratio.of(-5, 1000).toFixed(2)).toBe("-0.01");
+    expect(Ratio.of(-4, 1000).toFixed(2)).toBe("0.00");
+    expect(Ratio.of(7, 2).toFixed(0)).toBe("4");
+    expect(() => Ratio.of(1, 0)).toThrow(RangeError);
+    expect(() => Ratio.of(1).div(Ratio.zero())).toThrow(RangeError);
+  });
+
   it("compares", () => {
     expect(Ratio.of(3, 1).compare(Ratio.of(299, 100))).toBe(1);
     expect(Ratio.of(3, 1).compare(Ratio.of(300, 100))).toBe(0);

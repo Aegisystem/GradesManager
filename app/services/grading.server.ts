@@ -102,9 +102,7 @@ export type RowInput = {
   feedback: string;
 };
 
-export type SaveResult =
-  | { ok: true; row: { enrollmentId: string; grade: RowGrade } }
-  | { ok: false; errors: Record<string, string> };
+export type SaveResult = { ok: true } | { ok: false; errors: Record<string, string> };
 
 export async function saveGradeRow(
   ctx: GradingContext,
@@ -127,7 +125,8 @@ export async function saveGradeRow(
   const byId = new Map(act.criteria.map((c) => [c.id, c]));
   const errors: Record<string, string> = {};
   const parsed = new Map<string, number | null>();
-  for (const [criterionId, raw] of Object.entries(input.values)) {
+  // Not Submitted makes the grade 0 without touching the criteria, so removing the mark brings them back.
+  for (const [criterionId, raw] of input.notSubmitted ? [] : Object.entries(input.values)) {
     const spec = byId.get(criterionId);
     if (!spec) {
       errors.row = "Llegó una nota para un criterio que no es de esta actividad.";
@@ -137,12 +136,11 @@ export async function saveGradeRow(
     if (value.ok) parsed.set(criterionId, value.value);
     else errors[criterionId] = value.error;
   }
-  const feedback = input.feedback.replace(/\s+$/g, "").replace(/^\s+/g, "");
+  const feedback = input.feedback.length > FEEDBACK_MAX * 2 ? input.feedback : input.feedback.trim();
   if (feedback.length > FEEDBACK_MAX) errors.feedback = `La observación puede tener máximo ${FEEDBACK_MAX} caracteres.`;
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-
-  // Not submitted sets every criterion to 0 (CONTEXT.md).
-  if (input.notSubmitted) for (const c of act.criteria) parsed.set(c.id, 0);
+  // Late only matters on activities that require on-time delivery.
+  const late = act.requiresOnTime && input.late;
 
   const now = new Date();
   const toSet = [...parsed].filter(([, v]) => v !== null) as [string, number][];
@@ -169,7 +167,7 @@ export async function saveGradeRow(
       .values({
         activityId,
         enrollmentId,
-        late: input.late,
+        late,
         notSubmitted: input.notSubmitted,
         feedback: feedback || null,
         updatedBy: graderId,
@@ -177,11 +175,8 @@ export async function saveGradeRow(
       })
       .onConflictDoUpdate({
         target: [activityMark.activityId, activityMark.enrollmentId],
-        set: { late: input.late, notSubmitted: input.notSubmitted, feedback: feedback || null, updatedBy: graderId, updatedAt: now },
+        set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, updatedBy: graderId, updatedAt: now },
       }),
   ]);
-
-  const sheet = await getGradingSheet(ctx, activityId);
-  const row = sheet.rows.find((r) => r.enrollmentId === enrollmentId)!;
-  return { ok: true, row: { enrollmentId, grade: row.grade } };
+  return { ok: true };
 }

@@ -29,11 +29,13 @@ export type ActivityGrade =
 const FIVE = Ratio.of(5);
 const FULL = Ratio.of(10_000);
 
-/** A criterion's value on the 0–5 scale. */
+/** A criterion's value on the 0–5 scale. Values outside the criterion's range are a bug upstream. */
 function criterionGrade(spec: CriterionSpec, value: number): Ratio {
+  const max = spec.kind === "scale" ? 500 : spec.maxPoints;
+  if (!max) throw new RangeError(`Criterion ${spec.id} is graded by points but has no total`);
+  if (!Number.isInteger(value) || value < 0 || value > max) throw new RangeError(`Value ${value} out of range for ${spec.id}`);
   if (spec.kind === "scale") return Ratio.of(value, 100);
-  if (!spec.maxPoints) return Ratio.zero();
-  return Ratio.of(value, spec.maxPoints).mul(FIVE);
+  return Ratio.of(value, max).mul(FIVE);
 }
 
 export function activityGrade(input: ActivityInput): ActivityGrade {

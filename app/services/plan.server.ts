@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNotNull, max } from "drizzle-orm";
 
 import type { Db } from "~/db/client";
-import { activity, category, criterion, gradingPeriod, section, term } from "~/db/schema";
+import { activity, category, criterion, criterionGrade, gradingPeriod, section, term } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { parseBriefUrl, parseMaxPoints, parseName, parseOptionalDate, parseWeight } from "~/lib/plan/plan-input";
 import { checkWeights } from "~/lib/plan/weights";
@@ -99,7 +99,7 @@ function activityOf(ctx: PlanContext, id: string) {
 /** A criterion of this section, and of `activityId` when given (the page it is edited from). */
 function criterionOf(ctx: PlanContext, id: string, activityId?: string) {
   return ctx.db
-    .select({ id: criterion.id, publishedAt: activity.publishedAt })
+    .select({ id: criterion.id, publishedAt: activity.publishedAt, kind: criterion.kind, maxPoints: criterion.maxPoints })
     .from(criterion)
     .innerJoin(activity, eq(activity.id, criterion.activityId))
     .where(
@@ -417,6 +417,16 @@ export async function updateCriterion(
   if (target.publishedAt) return fail(PUBLISHED);
   const checked = checkCriterion(input);
   if (!checked.ok) return checked;
+  if (checked.kind !== target.kind || checked.maxPoints !== target.maxPoints) {
+    // Grades are stored on the criterion's own scale; changing it would rescale them silently.
+    const graded = await ctx.db.select({ id: criterionGrade.criterionId }).from(criterionGrade).where(eq(criterionGrade.criterionId, id)).get();
+    if (graded) {
+      return fail(
+        "Este criterio ya tiene notas. Cambiar cómo se califica alteraría esas notas; crea otro criterio si lo necesitas.",
+        checked.kind !== target.kind ? "kind" : "maxPoints",
+      );
+    }
+  }
   await ctx.db
     .update(criterion)
     .set({ name: checked.name, weight: checked.weight, kind: checked.kind, maxPoints: checked.maxPoints })

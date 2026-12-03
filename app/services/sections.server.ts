@@ -22,7 +22,6 @@ export function isUniqueViolation(error: unknown): boolean {
   return /UNIQUE/i.test(String(error)) || /UNIQUE/i.test(String(cause));
 }
 
-
 function enrollmentRows(sectionId: string, students: ImportBlock["students"], now: Date) {
   return students.map((s, position) => ({
     id: crypto.randomUUID(),
@@ -220,4 +219,14 @@ export async function getSectionRoster(db: Db, actor: Actor, person: Person, sec
     .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt)))
     .orderBy(asc(enrollment.position));
   return { section: info, students };
+}
+
+/** The section's title data, for pages whose access was already checked. */
+export function getSectionHeader(db: Db, sectionId: string) {
+  return db
+    .select(summaryColumns)
+    .from(section)
+    .innerJoin(term, eq(term.id, section.termId))
+    .where(eq(section.id, sectionId))
+    .get();
 }
