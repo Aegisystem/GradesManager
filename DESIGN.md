@@ -177,7 +177,7 @@ The code exposes roles, not paints: `ground`, `panel`, `ink`, `ink-muted`, `rule
 ### Named Rules
 **The Enamel Holds Rule.** Placard plates and the livery band keep the same paint in light and dark. Only ground, panel, ink and rules flip.
 
-**The Route Colour Rule.** A placard's colour says what kind of route it is: red for a section or public destination, green for administration, blue for what's next, blank (sign-black with yellow lettering) for "no route". Never choose a tone for decoration.
+**The Route Colour Rule.** A placard's colour says what kind of route it is: red for a section or public destination, green for administration, blue for what's next, blank (sign-black with yellow lettering) for "no route". Never choose a tone for decoration. An action taken inside a section route keeps the section's red, even when it is destructive: the "PUBLICAR" confirmation is a red placard because publishing happens on a section, and the danger is carried by the copy and an Alert-bordered statement, never by a new plate colour.
 
 **The Reserved Blue Rule.** Blue as a content signal means only "what's next for you". The pinstripe is the one place blue appears as livery.
 
@@ -193,6 +193,8 @@ The code exposes roles, not paints: `ground`, `panel`, `ink`, `ink-muted`, `rule
 - **Wordmark** (Bungee 400, 1.125rem on phones, 1.25rem from 640px): "GradesManager" in the livery band, links home.
 - **Headline** (Archivo 800, 1.5rem on phones and 1.875rem from 640px, width 90%): the page heading outside placards ("Tus grupos", legal page titles).
 - **Destination** (Archivo 800, 0.95rem, uppercase, 0.04em tracking, width 85%): the line under the route. Route and destination share one heading element.
+- **Period heading** (Archivo 800, 1.25rem on phones and 1.5rem from 640px, width 90%): the "Corte N" heading above each route on the student grades page; the headline's voice one step down.
+- **Grade figure** (Archivo 800, 1.75rem, line-height 1, width 90%): a published grade at a route stop, right-aligned. Pending stops show "Pendiente" in muted ink at body weight 600 instead of a figure.
 - **Title** (Archivo 700, 1.25rem): legal section headings.
 - **Body** (Archivo 400, 1rem; 1.125rem for the home lede): panel copy, capped at 60ch on home and 70ch on legal pages (legal body at line-height 1.625).
 - **Label** (Archivo 600, 0.875rem): header actions, footer links, consent line, button text sits at 1rem 600.
@@ -217,8 +219,10 @@ Flat. There are no shadows anywhere: the Tailwind shadow and radius scales are c
 ### Named Rules
 **The Painted Metal Rule.** Nothing floats. If two surfaces need separating, draw a 1px rule or change the paint.
 
+The one surface that sits above the page is the modal confirmation for an irreversible action (the native dialog behind "Publicar notas…"). It is still a placard with no shadow: the page behind is covered by a flat black scrim at 60% opacity (`rgb(0 0 0 / 0.6)`), so the separation is a change of paint, not a lift.
+
 ### Motion
-One authored motion: the first placard on a page drops in from 8px above and settles (420ms, cubic-bezier(0.16, 1, 0.3, 1)). It moves position only and is visible from the first frame, never faded in. It runs only under `prefers-reduced-motion: no-preference`. Only one placard per page gets it. Hover changes are instant colour swaps.
+One authored motion: the first placard on a page drops in from 8px above and settles (420ms, cubic-bezier(0.16, 1, 0.3, 1)). It moves position only and is visible from the first frame, never faded in. It runs only under `prefers-reduced-motion: no-preference`. Only one placard per page gets it. Hover changes are instant colour swaps, and so is the route dimming on the student grades page: when one stop is open, the others swap to muted ink with no transition.
 
 ## Shapes
 
@@ -232,6 +236,24 @@ The route sign. A section outlined by a 1px strong rule, made of a plate and an 
 - **Tones:** red (section or public destination), green (administration), blue (what's next, reserved), blank (sign-black plate, yellow lettering: an unlit sign that is not a section route — the "SIN RUTA" empty state and the teacher's "DOCENTE" sign for loading class lists). Tone colours are identical in both themes.
 - **Panel:** panel-colour background, ink text, 1px strong rule above, 16px padding (20px sides from 640px), blocks 12px apart. Holds explanation, actions, and forms.
 - **Entrance:** the drop-in motion, on the first placard of a page only.
+
+### Route (signature, student grades)
+A grading period drawn as a bus route, one stop per published activity, under a "Corte N" period heading.
+- **Line:** a 1px strong-rule vertical line that runs from the centre of the first stop to the centre of the last stop. A route with a single stop has no line.
+- **Stop:** an 11px square with a 1px ink border, sitting on the line, its centre 27.5px below the top of its row. Filled with ink when the activity is graded; hollow (ground fill) when it is pending. Fixed size: stops never scale with the grade.
+- **Row:** activity name in bold, category and an underlined "Ver detalle" / "Ocultar detalle" in 0.875rem below it, the grade figure right-aligned. Rows are at least 64px tall and divided by soft 1px rules; 20px left padding (24px from 640px) clears the line.
+- **Detail:** each stop is a native disclosure that opens in place to the rubric (criterion, weight, value in a list of soft-ruled rows), the teacher's observation, the brief link and the publication date. All stops share one disclosure group, so only one is open at a time.
+- **Dimming:** while a stop is open, every other stop on the page, its square and its text, steps back to muted ink. Instant swap, no fade.
+
+### Publish bar and confirmation
+The teacher's way to release an activity's grades, at the foot of the grading grid. A panel-filled box with a 1px strong-rule border, the same 48rem column as the content.
+- **Unpublished:** a bold "Sin publicar" title over a muted one-line explanation, with the primary "Publicar notas…" button on the right (wrapping below on phones). The ellipsis says a confirmation follows.
+- **Blocked:** when the plan or the rubric does not add up to 100 %, the button is withheld and a strip below a soft 1px rule carries the reason in Alert, weight 600, 0.875rem, with an underlined link to the screen that fixes it.
+- **Published:** the bar is replaced by a Notice ("Publicada. …") that takes focus after publishing.
+- **Confirmation:** a native modal dialog, at most 34rem wide with 1rem clearance on each side, over the black 60% scrim. Its content is a red placard: route "PUBLICAR", destination the activity name, the panel holding what students will see, the pending count, and the irreversibility statement. That statement is the only bold block, set inside a 1px Alert border with 12px by 8px padding. Actions sit at the end, right-aligned from 640px and stacked on phones with the primary first: a 48px secondary "Cancelar", which takes focus when the dialog opens, and the primary "Sí, publicar".
+
+### Back link
+The way back to the page above, at the top of a page, 16px above the placard. Archivo 600, 0.875rem, underlined, 44px tap target, led by a drawn arrow: a 16px SVG with a 1.75 stroke and square caps in the current text colour, 6px from the label. It is shared by every page that has a parent; the arrow is never a text glyph.
 
 ### Buttons
 - **Shape:** square (0px), 1px strong-rule border, 48px tall.
@@ -264,6 +286,8 @@ The route sign. A section outlined by a 1px strong rule, made of a plate and an 
 - **Do** keep every tap target at least 44px tall and buttons at 48px.
 - **Do** give the drop-in entrance to the first placard of a page only, inside the reduced-motion guard.
 - **Do** write all UI copy in Spanish (Colombia).
+- **Do** confirm an irreversible action in a modal placard of the route's own tone, with the irreversibility statement as the only bold block in a 1px Alert border and the safe choice focused first.
+- **Do** lead a way back with the shared back link and its drawn arrow.
 
 ### Don't:
 - **Don't** round corners or add shadows; separation is a 1px rule or a change of paint.
@@ -271,5 +295,6 @@ The route sign. A section outlined by a 1px strong rule, made of a plate and an 
 - **Don't** use blue as a content signal for anything except "what's next for you" (the livery pinstripe is the only other blue).
 - **Don't** put a kicker or eyebrow label above headings; the placard's destination line already sits under its route, inside the same heading.
 - **Don't** add soft gradients; the pinstripe's hard-stop bands are the only gradient.
-- **Don't** fade content in or add motion beyond the one placard drop.
+- **Don't** fade content in or add motion beyond the one placard drop; state changes such as the route dimming are instant colour swaps.
+- **Don't** use a typed arrow glyph for navigation; arrows are drawn SVG at 1.75 stroke.
 - **Don't** bring Google's colours into anything other than the Google sign-in button.
