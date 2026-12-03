@@ -52,6 +52,11 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
           <p>
             Periodo {section.termCode} · {students.length} estudiantes en la lista de clase
           </p>
+          <p>
+            <Link to={`/grupos/${section.id}/plan`} className="inline-flex min-h-11 items-center font-semibold underline">
+              Plan de evaluación
+            </Link>
+          </p>
         </Placard>
 
         <section className="mt-8 space-y-3" aria-labelledby="lista">

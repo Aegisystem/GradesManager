@@ -1,0 +1,1 @@
+CREATE INDEX `category_period_idx` ON `category` (`grading_period_id`);
