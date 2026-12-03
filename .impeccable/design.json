@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T00:00:00Z",
+  "generatedAt": "2026-12-03T00:00:00Z",
   "title": "Design System: GradesManager",
   "extensions": {
     "colorMeta": {
@@ -279,6 +279,11 @@
         "name": "placard-drop",
         "value": "translateY(-8px) to 0, 420ms cubic-bezier(0.16, 1, 0.3, 1), both",
         "purpose": "First placard on a page only; position only, never opacity; only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "route-dim",
+        "value": "instant colour swap to ink-muted, no transition",
+        "purpose": "Student grades page: while one route stop is open, every other stop steps back to muted ink."
       }
     ],
     "focus": [
@@ -292,6 +297,13 @@
       {
         "name": "sm",
         "value": "640px"
+      }
+    ],
+    "overlays": [
+      {
+        "name": "modal-scrim",
+        "value": "rgb(0 0 0 / 0.6)",
+        "purpose": "Flat scrim behind the modal confirmation placard for irreversible actions; no shadow."
       }
     ]
   },
@@ -350,6 +362,38 @@
       "description": "Muted legal links above a soft 1px rule.",
       "html": "<nav class=\"ds-footer\"><a href=\"#\">Inicio</a><a href=\"#\">Política de privacidad</a><a href=\"#\">Términos de uso</a></nav>",
       "css": ".ds-footer{display:flex;flex-wrap:wrap;gap:8px 24px;border-top:1px solid var(--rule,#d6d6d6);padding-top:20px;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem} .ds-footer a{color:var(--ink-muted,#4a4a4a);text-decoration:none} .ds-footer a:hover{color:var(--ink,#151515)} .ds-footer a:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
+    },
+    {
+      "name": "Route with stops",
+      "kind": "custom",
+      "refersTo": "route-stop",
+      "description": "Student grades: a grading period as a bus route, one 11px square stop per published activity; filled graded, hollow pending; open one and the rest dim.",
+      "html": "<div class=\"ds-route\"><h2 class=\"ds-route-h\">Corte 1</h2><ol class=\"ds-route-ol\"><li class=\"ds-stop ds-dim\"><span class=\"ds-sq ds-sq-on\"></span><div class=\"ds-row\"><span><b>Taller 1</b><small>Taller · <u>Ver detalle</u></small></span><span class=\"ds-grade\">4.2</span></div></li><li class=\"ds-stop\"><span class=\"ds-sq ds-sq-on\"></span><div class=\"ds-row\"><span><b>Parcial 1</b><small>Examen · <u>Ocultar detalle</u></small></span><span class=\"ds-grade\">3.8</span></div></li><li class=\"ds-stop ds-dim\"><span class=\"ds-sq\"></span><div class=\"ds-row\"><span><b>Quiz 2</b><small>Quiz · <u>Ver detalle</u></small></span><span class=\"ds-pend\">Pendiente</span></div></li></ol></div>",
+      "css": ".ds-route{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;color:var(--ink,#151515)} .ds-route-h{margin:0;font-size:1.25rem;font-weight:800;font-stretch:90%} .ds-route-ol{list-style:none;margin:12px 0 0 6px;padding:0} .ds-stop{position:relative;padding-left:20px;--c:var(--ink,#151515);color:var(--c)} .ds-stop.ds-dim{--c:var(--ink-muted,#4a4a4a)} .ds-stop::before{content:'';position:absolute;top:0;bottom:0;left:0;border-left:1px solid var(--rule-strong,#151515)} .ds-stop:first-child::before{top:27.5px} .ds-stop:last-child::before{bottom:auto;height:27.5px} .ds-sq{position:absolute;top:22px;left:-5px;z-index:1;width:11px;height:11px;border:1px solid var(--c);background:var(--ground,#fff)} .ds-sq-on{background:var(--c)} .ds-row{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;padding:12px 0;border-bottom:1px solid var(--rule,#d6d6d6)} .ds-row b{display:block} .ds-row small{display:block;font-size:0.875rem;color:var(--ink-muted,#4a4a4a)} .ds-row u{color:var(--c);font-weight:600} .ds-grade{font-size:1.75rem;line-height:1;font-weight:800;font-stretch:90%} .ds-pend{font-weight:600;color:var(--ink-muted,#4a4a4a)}"
+    },
+    {
+      "name": "Publish bar",
+      "kind": "custom",
+      "refersTo": "publish-bar",
+      "description": "Foot of the grading grid: 'Sin publicar' with the primary 'Publicar notas…'; a blocked strip in Alert when plan or rubric is not 100 %.",
+      "html": "<section class=\"ds-pub\"><div class=\"ds-pub-row\"><div><strong>Sin publicar</strong><p>Solo tú ves estas notas. Los estudiantes las ven cuando publiques.</p></div><button class=\"ds-pub-btn\">Publicar notas…</button></div><p class=\"ds-pub-block\">Para publicar, la rúbrica debe sumar 100 %. <a href=\"#\">Ajustar los criterios</a></p></section>",
+      "css": ".ds-pub{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;border:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515)} .ds-pub-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px} .ds-pub-row p{margin:4px 0 0;font-size:0.875rem;color:var(--ink-muted,#4a4a4a)} .ds-pub-btn{height:48px;padding:0 24px;border:1px solid var(--rule-strong,#151515);border-radius:0;background:var(--ink,#151515);color:var(--ground,#fff);font:inherit;font-weight:600;cursor:pointer} .ds-pub-btn:hover{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-pub-btn:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px} .ds-pub-block{margin:0;border-top:1px solid var(--rule,#d6d6d6);padding:12px 16px;font-size:0.875rem;font-weight:600;color:var(--alert,#b3200f)} .ds-pub-block a{color:inherit}"
+    },
+    {
+      "name": "Publish confirmation",
+      "kind": "custom",
+      "refersTo": "placard-red",
+      "description": "Modal red PUBLICAR placard over a flat 60% black scrim; the irreversibility statement is the only bold block, in a 1px Alert border; Cancelar takes focus.",
+      "html": "<div class=\"ds-scrim\"><section class=\"ds-dlg\"><div class=\"ds-dlg-plate\"><h2 style=\"margin:0\"><span class=\"ds-dlg-route\">PUBLICAR</span><span class=\"ds-dlg-dest\">Taller 1</span></h2></div><div class=\"ds-dlg-panel\"><p>Cada estudiante verá su nota, el detalle por criterio y tu observación. Nadie ve las notas de los demás.</p><p class=\"ds-dlg-warn\">Publicar no se puede deshacer. Después, una nota publicada solo cambia con una modificación con motivo.</p><div class=\"ds-dlg-actions\"><button class=\"ds-dlg-sec\">Cancelar</button><button class=\"ds-dlg-pri\">Sí, publicar</button></div></div></section></div>",
+      "css": ".ds-scrim{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;background:rgb(0 0 0 / 0.6);padding:32px 16px} .ds-dlg{max-width:34rem;margin:auto;border:1px solid var(--rule-strong,#151515);color:var(--ink,#151515)} .ds-dlg-plate{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff);padding:14px 16px 16px} .ds-dlg-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1} .ds-dlg-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-dlg-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);padding:16px} .ds-dlg-panel p{margin:0 0 16px} .ds-dlg-warn{border:1px solid var(--alert,#b3200f);padding:8px 12px;font-weight:600} .ds-dlg-actions{display:flex;justify-content:flex-end;gap:12px} .ds-dlg-actions button{height:48px;padding:0 24px;border:1px solid var(--rule-strong,#151515);border-radius:0;font:inherit;font-weight:600;cursor:pointer} .ds-dlg-sec{background:var(--panel,#fff);color:var(--ink,#151515);font-size:0.875rem} .ds-dlg-pri{background:var(--ink,#151515);color:var(--ground,#fff)} .ds-dlg-pri:hover{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-dlg-actions button:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
+    },
+    {
+      "name": "Back link",
+      "kind": "nav",
+      "refersTo": "back-link",
+      "description": "Shared way back at the top of a page: drawn 1.75-stroke SVG arrow, then the destination, underlined, 44px tap target.",
+      "html": "<p class=\"ds-back-p\"><a class=\"ds-back\" href=\"#\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"square\"><path d=\"M13.5 8H3M7.5 3.5 3 8l4.5 4.5\"/></svg>Tus grupos</a></p>",
+      "css": ".ds-back-p{margin:0 0 16px} .ds-back{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:0.875rem;font-weight:600;color:var(--ink,#151515);text-decoration:underline} .ds-back svg{flex-shrink:0} .ds-back:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
     }
   ],
   "narrative": {
@@ -370,7 +414,7 @@
       },
       {
         "name": "The Route Colour Rule",
-        "body": "A placard's colour says what kind of route it is: red for a section or public destination, green for administration, blue for what's next, blank (sign-black with yellow lettering) for \"no route\". Never choose a tone for decoration.",
+        "body": "A placard's colour says what kind of route it is: red for a section or public destination, green for administration, blue for what's next, blank (sign-black with yellow lettering) for \"no route\". Never choose a tone for decoration. An action taken inside a section route keeps the section's red, even when it is destructive: the \"PUBLICAR\" confirmation is a red placard because publishing happens on a section, and the danger is carried by the copy and an Alert-bordered statement, never by a new plate colour.",
         "section": "colors"
       },
       {
@@ -406,7 +450,9 @@
       "Do keep enamel paints identical in both themes and flip only ground, panel, ink and rules.",
       "Do keep every tap target at least 44px tall and buttons at 48px.",
       "Do give the drop-in entrance to the first placard of a page only, inside the reduced-motion guard.",
-      "Do write all UI copy in Spanish (Colombia)."
+      "Do write all UI copy in Spanish (Colombia).",
+      "Do confirm an irreversible action in a modal placard of the route's own tone, with the irreversibility statement as the only bold block in a 1px Alert border and the safe choice focused first.",
+      "Do lead a way back with the shared back link and its drawn arrow."
     ],
     "donts": [
       "Don't round corners or add shadows; separation is a 1px rule or a change of paint.",
@@ -414,7 +460,8 @@
       "Don't use blue as a content signal for anything except \"what's next for you\" (the livery pinstripe is the only other blue).",
       "Don't put a kicker or eyebrow label above headings; the placard's destination line already sits under its route, inside the same heading.",
       "Don't add soft gradients; the pinstripe's hard-stop bands are the only gradient.",
-      "Don't fade content in or add motion beyond the one placard drop.",
+      "Don't fade content in or add motion beyond the one placard drop; state changes such as the route dimming are instant colour swaps.",
+      "Don't use a typed arrow glyph for navigation; arrows are drawn SVG at 1.75 stroke.",
       "Don't bring Google's colours into anything other than the Google sign-in button."
     ]
   }

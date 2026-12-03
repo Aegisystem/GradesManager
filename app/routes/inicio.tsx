@@ -61,7 +61,12 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                 Periodo {s.termCode}
                 {s.teacherName ? ` · Docente: ${s.teacherName}` : ""}
               </p>
-              <p className="text-ink-muted">Tus notas aparecerán aquí cuando el docente las publique.</p>
+              {s.withdrawn && <p className="font-semibold">Ya no estás en la lista de clase. Tus notas publicadas siguen disponibles.</p>}
+              <p>
+                <Link to={`/grupos/${s.id}/notas`} className={LINK}>
+                  Ver tus notas
+                </Link>
+              </p>
             </Placard>
           ))}
 

@@ -5,7 +5,7 @@ import { activity, criterionGrade, enrollment } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
-import { getGradingSheet, saveGradeRow } from "./grading.server";
+import { getGradingSheet, PUBLISHED_ROW_ERROR, saveGradeRow } from "./grading.server";
 import * as plan from "./plan.server";
 import { importRoster, listMySections } from "./sections.server";
 import { inviteTeacher } from "./teachers.server";
@@ -179,9 +179,32 @@ describe("saveGradeRow", () => {
     await expect(saveGradeRow({ ...ctx, person: OTHER }, activityId, rows.ana, blank, "u1")).rejects.toBeInstanceOf(Forbidden);
   });
 
-  it("refuses grade changes on a published activity until amendments exist", async () => {
+  it("refuses changes to a published grade until amendments exist, even from a save that raced the publish", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "3" } }, "u1"));
     await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
-    expect((await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "4" } }, "u1")).ok).toBe(false);
+    // The check runs inside the write itself, so it holds whenever the publish lands.
+    expect(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "5" } }, "u1")).toEqual({
+      ok: false,
+      errors: { row: PUBLISHED_ROW_ERROR },
+    });
+    expect(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, notSubmitted: true }, "u1")).toMatchObject({ ok: false });
+    const ana = (await getGradingSheet(ctx, activityId)).rows.find((r) => r.enrollmentId === rows.ana)!;
+    expect(ana.grade).toEqual({ state: "graded", fixed: "2.25" });
+    expect(ana.notSubmitted).toBe(false);
+  });
+
+  it("lets a student who is still Pending get a first grade after publishing, then locks it (ADR 0003)", async () => {
+    await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
+    // Feedback alone keeps the row Pending, so it can still be graded afterwards.
+    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, feedback: "Entrega pendiente." }, "u1"));
+    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "4" } }, "u1"));
+    expect(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "5" } }, "u1")).toMatchObject({ ok: false });
+    // Not Submitted is a first grade too.
+    ok(await saveGradeRow(ctx, activityId, rows.carla, { ...blank, notSubmitted: true }, "u1"));
+    expect(await saveGradeRow(ctx, activityId, rows.carla, blank, "u1")).toMatchObject({ ok: false });
+    const sheet = await getGradingSheet(ctx, activityId);
+    expect(sheet.rows.find((r) => r.enrollmentId === rows.bruno)!.grade).toEqual({ state: "graded", fixed: "3.00" });
+    expect(sheet.rows.find((r) => r.enrollmentId === rows.carla)!.grade).toMatchObject({ state: "graded", reason: "not-submitted" });
   });
 });
 

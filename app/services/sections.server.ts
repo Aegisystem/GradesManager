@@ -145,6 +145,8 @@ export type SectionSummary = {
   sectionNumber: string;
   teacherName: string | null;
   students: number;
+  /** For a section the person is enrolled in: they were withdrawn and keep read-only access. */
+  withdrawn?: boolean;
 };
 
 const summaryColumns = {
@@ -173,13 +175,14 @@ export async function listMySections(db: Db, actor: Actor, person: Person, { inc
   const enrolled = includeEnrolled && person.emailVerified
     ? (
         await db
-          .select(summaryColumns)
+          .select({ ...summaryColumns, withdrawnAt: enrollment.withdrawnAt })
           .from(enrollment)
           .innerJoin(section, eq(section.id, enrollment.sectionId))
           .innerJoin(term, eq(term.id, section.termId))
-          .where(and(eq(enrollment.email, email), isNull(enrollment.withdrawnAt)))
+          // Withdrawn students keep read-only access to their grades.
+          .where(eq(enrollment.email, email))
           .orderBy(desc(term.startsOn), asc(section.subjectCode), asc(section.sectionNumber))
-      ).map((s) => ({ ...s, students: 0 }))
+      ).map(({ withdrawnAt, ...s }) => ({ ...s, students: 0, withdrawn: withdrawnAt !== null }))
     : [];
   return { teaching, enrolled };
 }

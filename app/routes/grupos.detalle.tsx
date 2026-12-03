@@ -1,13 +1,14 @@
 import { env } from "cloudflare:workers";
-import { data, Link } from "react-router";
+import { data, Link, redirect } from "react-router";
 
 import type { Route } from "./+types/grupos.detalle";
+import { BackLink } from "~/components/back-link";
 import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { Forbidden } from "~/services/forbidden";
-import { getSectionRoster } from "~/services/sections.server";
+import { getSectionRoster, sectionRoleOf } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -19,12 +20,16 @@ const NOT_FOUND = () => data("No encontramos la página que buscas.", { status: 
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { user, actor } = await requireSignedIn(request);
+  const db = getDb(env.DB);
+  const person = { email: user.email, emailVerified: true };
   let roster: Awaited<ReturnType<typeof getSectionRoster>>;
   try {
-    roster = await getSectionRoster(getDb(env.DB), actor, { email: user.email, emailVerified: true }, params.sectionId);
+    roster = await getSectionRoster(db, actor, person, params.sectionId);
   } catch (error) {
-    if (error instanceof Forbidden) throw NOT_FOUND();
-    throw error;
+    if (!(error instanceof Forbidden)) throw error;
+    // A student who opens the section's address lands on their own grades.
+    if ((await sectionRoleOf(db, person, params.sectionId)) === "student") throw redirect(`/grupos/${params.sectionId}/notas`);
+    throw NOT_FOUND();
   }
   if (!roster) throw NOT_FOUND();
   return { name: user.name || user.email, ...roster };
@@ -36,11 +41,7 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
     <>
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <p className="mb-4">
-          <Link to="/inicio" className="inline-flex min-h-11 items-center text-sm font-semibold underline">
-            ← Tus grupos
-          </Link>
-        </p>
+        <BackLink to="/inicio">Tus grupos</BackLink>
         <Placard
           tone="red"
           route={section.subjectCode}

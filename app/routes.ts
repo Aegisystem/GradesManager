@@ -6,6 +6,7 @@ export default [
   route("inicio", "routes/inicio.tsx"),
   route("grupos/nuevo", "routes/grupos.nuevo.tsx"),
   route("grupos/:sectionId", "routes/grupos.detalle.tsx"),
+  route("grupos/:sectionId/notas", "routes/grupos.notas.tsx"),
   route("grupos/:sectionId/plan", "routes/grupos.plan.tsx"),
   route("grupos/:sectionId/plan/actividades/:activityId", "routes/grupos.plan.actividad.tsx"),
   route("grupos/:sectionId/calificar/:activityId", "routes/grupos.calificar.tsx"),
