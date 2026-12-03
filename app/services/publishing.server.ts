@@ -5,6 +5,7 @@ import { activity, activityMark, criterion, criterionGrade, enrollment } from "~
 import { normalizeEmail } from "~/lib/email";
 import { valueInput } from "~/lib/grades/grade-input";
 import { FULL } from "~/lib/plan/weights";
+import { attendanceStandings } from "./attendance.server";
 import { listBonus } from "./bonus.server";
 import { CLOSED_ERROR, isClosed } from "./closing.server";
 import { assertCan, Forbidden } from "./forbidden";
@@ -160,13 +161,18 @@ export async function getMyGrades(ctx: PlanContext) {
     ),
   );
 
-  const [history, bonus] = await Promise.all([listStudentHistory(ctx.db, ctx.sectionId, me.id), listBonus(ctx.db, ctx.sectionId, me.id)]);
+  const [history, bonus, attendance] = await Promise.all([
+    listStudentHistory(ctx.db, ctx.sectionId, me.id),
+    listBonus(ctx.db, ctx.sectionId, me.id),
+    attendanceStandings(ctx.db, ctx.sectionId, me.id),
+  ]);
   const bonusTotal = bonus.reduce((sum, b) => sum + b.amount, 0);
   return {
     withdrawn: me.withdrawnAt !== null,
     current: currentGrade(plan, publishedIds(plan), exact, bonusTotal),
     activities,
     history,
+    attendance: attendance.of(me.id),
     bonus: bonus.map((b) => ({ id: b.id, amount: b.amount, reason: b.reason, createdAt: b.createdAt })),
   };
 }

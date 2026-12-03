@@ -223,6 +223,11 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                       </td>
                       <td className="px-3 py-2 text-right text-base font-extrabold">
                         <Grade fixed={r.final.grade} incomplete={!r.final.complete} />
+                        {r.attendance.failed && (
+                          <span className="block text-xs font-semibold whitespace-nowrap text-alert">
+                            pierde por inasistencia ({r.attendance.unexcused}/{r.attendance.planned})
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

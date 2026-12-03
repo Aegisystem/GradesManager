@@ -5,6 +5,7 @@ import { activity, activityMark, category, criterion, criterionGrade, enrollment
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { Ratio } from "~/lib/grades/ratio";
 import { neededToPass, sectionGrade, withBonus, type CountedGrades, type PlanShape } from "~/lib/grades/section-grade";
+import { attendanceStandings } from "./attendance.server";
 import { listBonus } from "./bonus.server";
 import { assertCan } from "./forbidden";
 import type { PlanContext } from "./plan.server";
@@ -158,7 +159,7 @@ export async function getGradebook(ctx: PlanContext) {
   const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
   assertCan(ctx.actor, "viewCurrentAndFinalGrades", { role });
   const { db, sectionId } = ctx;
-  const [plan, criteria, students, grades, marks, bonus] = await Promise.all([
+  const [plan, criteria, students, grades, marks, bonus, attendance] = await Promise.all([
     readPlan(db, sectionId),
     criteriaBySection(db, sectionId),
     db
@@ -178,6 +179,7 @@ export async function getGradebook(ctx: PlanContext) {
       .innerJoin(enrollment, eq(enrollment.id, activityMark.enrollmentId))
       .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt))),
     listBonus(db, sectionId),
+    attendanceStandings(db, sectionId),
   ]);
 
   const bonusOf = new Map<string, number>();
@@ -199,6 +201,8 @@ export async function getGradebook(ctx: PlanContext) {
       periods: Object.fromEntries([...all.periods].map(([id, p]) => [id, { grade: p.grade ? p.grade.toFixed(2) : null, complete: p.complete }])),
       current: currentGrade(plan, published, byActivity, bonusOf.get(s.id) ?? 0),
       bonus: bonusOf.get(s.id) ?? 0,
+      // The final grade is still computed; an attendance failure is flagged beside it (CONTEXT.md).
+      attendance: attendance.of(s.id),
       final: { grade: withBonus(all.points, bonusOf.get(s.id) ?? 0).toFixed(2), complete: all.complete },
     };
   });
