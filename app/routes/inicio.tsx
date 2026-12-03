@@ -7,6 +7,7 @@ import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { can } from "~/lib/permissions";
+import { listMyAssisting } from "~/services/assistants.server";
 import { listMySections } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
@@ -17,7 +18,9 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, actor } = await requireSignedIn(request);
   // Only verified emails get a session (sign-in rejects the rest).
-  const sections = await listMySections(getDb(env.DB), actor, { email: user.email, emailVerified: true });
+  const db = getDb(env.DB);
+  const person = { email: user.email, emailVerified: true };
+  const [sections, assisting] = await Promise.all([listMySections(db, actor, person), listMyAssisting(db, person)]);
   return {
     name: user.name || user.email,
     email: user.email,
@@ -25,14 +28,15 @@ export async function loader({ request }: Route.LoaderArgs) {
     isTeacher: actor.isTeacher,
     teaching: sections.teaching,
     enrolled: sections.enrolled,
+    assisting,
   };
 }
 
 const LINK = "inline-flex min-h-11 items-center font-semibold underline";
 
 export default function Inicio({ loaderData }: Route.ComponentProps) {
-  const { name, email, canAdminister, isTeacher, teaching, enrolled } = loaderData;
-  const nothing = !canAdminister && !isTeacher && enrolled.length === 0;
+  const { name, email, canAdminister, isTeacher, teaching, enrolled, assisting } = loaderData;
+  const nothing = !canAdminister && !isTeacher && enrolled.length === 0 && assisting.length === 0;
   // Only the first placard on the page drops in.
   let first = true;
   const enter = () => {
@@ -67,6 +71,30 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                   Ver tus notas
                 </Link>
               </p>
+            </Placard>
+          ))}
+
+          {assisting.map((s) => (
+            <Placard
+              key={`monitor-${s.id}`}
+              tone="red"
+              route={s.subjectCode}
+              suffix={`GR ${s.sectionNumber}`}
+              destination={s.subjectName}
+              enter={enter()}
+            >
+              <p>Periodo {s.termCode} · eres monitor</p>
+              {s.activities.length === 0 ? (
+                <p className="text-ink-muted">No tienes actividades por calificar en este grupo.</p>
+              ) : (
+                <p className="flex flex-wrap gap-x-6">
+                  {s.activities.map((a) => (
+                    <Link key={a.id} to={`/grupos/${s.id}/calificar/${a.id}`} className={LINK}>
+                      Calificar {a.name}
+                    </Link>
+                  ))}
+                </p>
+              )}
             </Placard>
           ))}
 

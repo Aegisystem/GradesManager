@@ -502,7 +502,11 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
     <>
       <SiteHeader signedInName={loaderData.name} wide />
       <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}/plan/actividades/${activity.id}`}>{activity.name}</BackLink>
+        {sheet.mayEditPlan ? (
+          <BackLink to={`/grupos/${section.id}/plan/actividades/${activity.id}`}>{activity.name}</BackLink>
+        ) : (
+          <BackLink to="/inicio">Tus grupos</BackLink>
+        )}
         <div className="max-w-3xl">
           <Placard
             tone="red"

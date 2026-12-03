@@ -9,6 +9,7 @@ import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
 import { can } from "~/lib/permissions";
 import { parseReason } from "~/lib/reason";
 import { assertCan, Forbidden } from "./forbidden";
+import { isAssigned } from "./assistants.server";
 import { CLOSED_ERROR, isClosed } from "./closing.server";
 import { recordEntryIf, type GradeSnapshot } from "./history.server";
 import type { PlanContext } from "./plan.server";
@@ -39,10 +40,16 @@ async function loadActivity(ctx: GradingContext, activityId: string) {
     .get();
   if (!found) throw new Forbidden("gradeActivity");
   const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
-  // Teaching assistants are assigned activities in a later slice; until then none is assigned.
-  assertCan(ctx.actor, "gradeActivity", { role, assignedToActivity: false, published: found.publishedAt !== null });
+  // A teaching assistant grades only the activities assigned to them, and only before publishing.
+  const assignedToActivity = role === "teachingAssistant" && (await isAssigned(ctx.db, ctx.person.email, ctx.sectionId, activityId));
+  assertCan(ctx.actor, "gradeActivity", { role, assignedToActivity, published: found.publishedAt !== null });
   const criteria = await criteriaOf(ctx.db, activityId);
-  return { ...found, criteria, mayPublish: can(ctx.actor, "publishGrades", { role }) };
+  return {
+    ...found,
+    criteria,
+    mayPublish: can(ctx.actor, "publishGrades", { role }),
+    mayEditPlan: can(ctx.actor, "editEvaluationPlan", { role }),
+  };
 }
 
 /** An activity's rubric in order. Callers check access first. */
@@ -119,6 +126,8 @@ export async function getGradingSheet(ctx: GradingContext, activityId: string) {
     },
     /** Whether this person may publish (teachers and admins; never teaching assistants). */
     mayPublish: act.mayPublish,
+    /** Teaching assistants cannot open the plan, so their way back is home. */
+    mayEditPlan: act.mayEditPlan,
     rows,
   };
 }
