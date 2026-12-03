@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { font-family: Archivo, system-ui, sans-serif; color: #151515; background: #fff; }
+  .bar { background: #F5C518; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid #151515; }
+  .brand { font-family: Bungee, sans-serif; font-size: 20px; letter-spacing: .5px; }
+  .who { font-size: 13px; display: flex; gap: 12px; align-items: center; }
+  .who a { color: #151515; font-weight: 600; }
+  .stripe { height: 6px; background: linear-gradient(#1D4FA6 0 3px, #1E8A4A 3px 6px); }
+  main { padding: 18px; }
+  .kicker { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #555; }
+  .placard { margin-top: 8px; background: #D62718; color: #fff; padding: 14px 16px 16px; border: 1px solid #151515; }
+  .route { font-family: Bungee, sans-serif; font-size: 30px; line-height: 1; }
+  .route small { font-size: 18px; }
+  .dest { margin-top: 6px; font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; }
+  .term { font-size: 12px; margin-top: 2px; }
+  .stops { position: relative; margin: 22px 6px 6px; height: 46px; }
+  .line { position: absolute; top: 9px; left: 0; right: 0; height: 4px; background: #151515; }
+  .line i { position: absolute; left: 0; top: 0; bottom: 0; width: 46%; background: #1D4FA6; }
+  .stop { position: absolute; top: 0; width: 22px; height: 22px; background: #fff; border: 4px solid #151515; transform: translateX(-50%); }
+  .stop.done { background: #151515; }
+  .stop.now { background: #1D4FA6; border-color: #1D4FA6; }
+  .stop span { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; }
+  .score { display: flex; align-items: baseline; gap: 10px; margin-top: 18px; }
+  .score b { font-family: Bungee, sans-serif; font-size: 56px; line-height: 1; }
+  .score p { font-size: 13px; color: #444; max-width: 170px; }
+  .need { margin-top: 10px; font-size: 14px; }
+  .next { margin-top: 14px; display: flex; gap: 10px; align-items: center; border: 1px solid #1D4FA6; padding: 10px 12px; }
+  .next em { font-style: normal; font-family: Bungee, sans-serif; font-size: 12px; color: #fff; background: #1D4FA6; padding: 4px 6px; }
+  .next div { font-size: 14px; font-weight: 600; }
+  .next div span { display: block; font-weight: 400; font-size: 12px; color: #555; }
+  h2 { margin-top: 20px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #555; }
+  ul { list-style: none; margin-top: 6px; }
+  li { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #DDD; font-size: 15px; }
+  li b { font-variant-numeric: tabular-nums; font-size: 16px; }
+  .tag { font-size: 11px; font-weight: 600; color: #D62718; margin-left: 6px; }
+  .pend { color: #5E5E5E; font-size: 13px; }
+  .abs { margin-top: 14px; font-size: 13px; color: #444; }
+  .abs b { color: #151515; }
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">GradesManager</div>
+    <div class="who">Ana Pérez <a href="#">Salir</a></div>
+  </header>
+  <div class="stripe"></div>
+  <main>
+    <div class="kicker">Tus grupos · 2027A</div>
+    <section class="placard">
+      <div class="route">22A57 <small>· GR 01</small></div>
+      <div class="dest">Ingeniería de Software</div>
+      <div class="term">Docente: Carlos Ruiz · datos de ejemplo</div>
+    </section>
+    <div class="stops">
+      <div class="line"><i></i></div>
+      <div class="stop done" style="left:0"><span>Corte 1 · 30%</span></div>
+      <div class="stop now" style="left:46%"><span>Corte 2 · 30%</span></div>
+      <div class="stop" style="left:100%"><span>Corte 3 · 40%</span></div>
+    </div>
+    <div class="score"><b>3.84</b><p>Acumulado sobre el 46% de la nota ya publicado</p></div>
+    <p class="need">Para aprobar necesitas <b>2.35</b> en promedio en lo que falta.</p>
+    <div class="next"><em>Próxima</em><div>Parcial 3 · Calidad del software<span>Semana 11 · vale 10%</span></div></div>
+    <h2>Actividades publicadas</h2>
+    <ul>
+      <li>Taller 4 · Diagrama de clases <b>4.50</b></li>
+      <li><span>Avance 1 del proyecto<span class="tag">Modificada</span></span><b>3.90</b></li>
+      <li>Parcial 2 · Modelado <b>3.20</b></li>
+      <li>Taller 5 · Riesgos <span class="pend">Pendiente</span></li>
+    </ul>
+    <p class="abs">Inasistencias: <b>2 de 9</b> permitidas</p>
+  </main>
+</body>
+</html>

@@ -8,3 +8,5 @@ export const appInfo = sqliteTable("app_info", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export * from "./auth-schema";

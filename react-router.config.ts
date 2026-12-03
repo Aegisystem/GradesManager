@@ -1,7 +1,8 @@
 import type { Config } from "@react-router/dev/config";
 
 export default {
-  // Config options...
-  // Server-side render by default, to enable SPA mode set this to `false`
   ssr: true,
+  // Legal pages are built as static HTML so they load even if the Worker's
+  // database is down (Google checks them when verifying the OAuth app).
+  prerender: ["/privacidad", "/terminos"],
 } satisfies Config;

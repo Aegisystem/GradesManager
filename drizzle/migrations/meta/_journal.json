@@ -15,6 +15,13 @@
       "when": 1796192488309,
       "tag": "0001_seed_app_status",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796195417402,
+      "tag": "0002_auth_tables",
+      "breakpoints": true
     }
   ]
 }

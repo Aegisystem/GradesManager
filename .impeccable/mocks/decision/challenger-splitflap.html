@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Versión clara: tablero blanco, aletas grafito, filas en tinta. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { font-family: "Barlow Condensed", system-ui, sans-serif; background: #D5D8DC; color: #16181B; }
+  .frame { margin: 10px; height: 824px; background: #F7F7F5; border: 1px solid #8C9298; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-bottom: 1px solid #C9CCCF; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+  .bar b { font-size: 20px; letter-spacing: .1em; }
+  .bar a { color: #16181B; margin-left: 10px; }
+  .sec { padding: 14px; border-bottom: 1px solid #C9CCCF; }
+  .sec small { display: block; font-size: 13px; color: #5F656B; letter-spacing: .1em; text-transform: uppercase; }
+  .sec h1 { font-size: 26px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .flaps { display: flex; gap: 5px; margin-top: 12px; }
+  .flap { position: relative; width: 48px; height: 68px; background: #24272B; display: grid; place-items: center; font-size: 52px; font-weight: 700; color: #FAFAFA; }
+  .flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #F7F7F5; }
+  .dot { width: 18px; }
+  .cap { margin-top: 8px; font-size: 15px; color: #3C4146; }
+  .cap b { color: #7A4A00; }
+  table { width: 100%; border-collapse: collapse; font-size: 18px; text-transform: uppercase; letter-spacing: .05em; }
+  th { text-align: left; font-size: 12px; color: #5F656B; font-weight: 500; padding: 10px 14px 6px; border-bottom: 1px solid #C9CCCF; }
+  td { padding: 11px 14px; border-bottom: 1px solid #E1E3E5; }
+  td.n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .st { font-size: 13px; color: #5F656B; }
+  .next td { background: #F2A900; font-weight: 700; color: #16181B; }
+  .next .st { color: #16181B; }
+  .mod { color: #B3261E; }
+  .foot { padding: 12px 14px; font-size: 15px; color: #3C4146; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="bar"><b>GradesManager</b><span>Ana Pérez<a href="#">Salir</a></span></div>
+    <div class="sec">
+      <small>22A57 · Gr 01 · 2027A · datos de ejemplo</small>
+      <h1>Ingeniería de Software</h1>
+      <div class="flaps"><div class="flap">3</div><div class="flap dot">.</div><div class="flap">8</div><div class="flap">4</div></div>
+      <p class="cap">Acumulado sobre el 46% publicado · necesitas <b>2.35</b> para aprobar</p>
+    </div>
+    <table>
+      <tr><th>Actividad</th><th>Estado</th><th style="text-align:right">Nota</th></tr>
+      <tr class="next"><td>Parcial 3</td><td class="st">Próxima · sem 11</td><td class="n">—</td></tr>
+      <tr><td>Taller 4</td><td class="st">Publicada</td><td class="n">4.50</td></tr>
+      <tr><td>Avance 1</td><td class="st mod">Modificada</td><td class="n">3.90</td></tr>
+      <tr><td>Parcial 2</td><td class="st">Publicada</td><td class="n">3.20</td></tr>
+      <tr><td>Taller 5</td><td class="st">Pendiente</td><td class="n">—</td></tr>
+    </table>
+    <p class="foot">Inasistencias 2 de 9 permitidas</p>
+  </div>
+</body>
+</html>

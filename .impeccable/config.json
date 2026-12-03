@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          ".impeccable/mocks/decision/model-pick.html"
+        ],
+        "createdAt": "2026-12-02T06:58:01.733Z",
+        "reason": "assistant decision: Arial is the literal material of the 'Cartelera de facultad' direction (grade lists printed from Excel and pinned to the board); decision sketch only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/assigned.html"
+        ],
+        "createdAt": "2026-12-02T14:42:49.732Z",
+        "reason": "assistant decision: spent decision-round sketch that intentionally uses its candidate world's fonts; not app UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/model-pick.html"
+        ],
+        "createdAt": "2026-12-02T14:42:49.748Z",
+        "reason": "assistant decision: spent decision-round sketch that intentionally uses its candidate world's fonts; not app UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/challenger-splitflap.html"
+        ],
+        "createdAt": "2026-12-02T14:42:49.761Z",
+        "reason": "assistant decision: spent decision-round sketch that intentionally uses its candidate world's fonts; not app UI"
+      }
+    ]
+  }
+}

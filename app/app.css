@@ -1,10 +1,107 @@
 @import "tailwindcss" source(".");
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
+/*
+ * Letrero de buseta: enamel bus livery. Placards keep their enamel colours
+ * in both themes; ground, ink and rules flip. Direction contract:
+ * .impeccable/surfaces/app-routes-inicio-tsx.md
+ */
+:root {
+  --ground: #ffffff;
+  --panel: #ffffff;
+  --ink: #151515;
+  --ink-muted: #4a4a4a;
+  --rule: #d6d6d6;
+  --rule-strong: #151515;
+  --enamel-yellow: #f5c518;
+  --enamel-red: #d62718;
+  --enamel-blue: #1d4fa6;
+  --enamel-green: #177a3f;
+  --on-enamel: #ffffff;
+  --on-yellow: #151515;
+  --sign-black: #151515;
+  --alert: #b3200f;
+  --focus: #151515;
+  color-scheme: light;
+}
 
-  @media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #17181a;
+    --panel: #202124;
+    --ink: #f2f2f0;
+    --ink-muted: #bdbdb8;
+    --rule: #3a3b3e;
+    --rule-strong: #f2f2f0;
+    --alert: #ff8a80;
+    --focus: #f5c518;
     color-scheme: dark;
+  }
+}
+
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sign: "Bungee", "Archivo Variable", sans-serif;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-enamel-yellow: var(--enamel-yellow);
+  --color-enamel-red: var(--enamel-red);
+  --color-enamel-blue: var(--enamel-blue);
+  --color-enamel-green: var(--enamel-green);
+  --color-on-enamel: var(--on-enamel);
+  --color-on-yellow: var(--on-yellow);
+  --color-sign-black: var(--sign-black);
+  --color-alert: var(--alert);
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--enamel-red);
+  scrollbar-color: var(--ink-muted) var(--ground);
+}
+
+::selection {
+  background: var(--enamel-yellow);
+  color: var(--on-yellow);
+}
+
+:where(a) {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Double pinstripe under the yellow band, as painted on the bus. */
+.livery-stripe {
+  height: 6px;
+  background: linear-gradient(var(--enamel-blue) 0 3px, var(--enamel-green) 3px 6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .placard-enter {
+    animation: placard-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* The placard drops into the windshield frame and settles. Visible from frame one. */
+@keyframes placard-in {
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: translateY(0);
   }
 }

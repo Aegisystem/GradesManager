@@ -31,6 +31,16 @@ npm test
 2. `npm run db:generate` writes a SQL migration to `drizzle/migrations/`. For data changes, use `npx drizzle-kit generate --custom --name <name>` and write the SQL by hand.
 3. `npm run db:migrate:local` applies it locally. Production gets it on deploy.
 
+## Secrets
+
+Set with `npx wrangler secret put <NAME>` (production) and in `.dev.vars` (local, never committed):
+
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: the Google OAuth client.
+- `BETTER_AUTH_SECRET`: signs session cookies. Any long random string.
+- `ADMIN_EMAILS`: admin emails separated by commas or spaces (not semicolons). Admins must have a Google-verified email.
+
+Locally, `.dev.vars` also sets `BETTER_AUTH_URL=http://localhost:5173`.
+
 ## Deploy
 
 Every push to `main` runs typecheck and tests, applies D1 migrations and deploys, using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.

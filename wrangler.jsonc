@@ -21,6 +21,19 @@
 			"migrations_dir": "drizzle/migrations"
 		}
 	],
+	"vars": {
+		// Overridden in .dev.vars for local development (http://localhost:5173).
+		"BETTER_AUTH_URL": "https://grades.aegisystem.xyz"
+	},
+	// Set with `wrangler secret put <NAME>`; locally in .dev.vars (see README).
+	"secrets": {
+		"required": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "BETTER_AUTH_SECRET", "ADMIN_EMAILS"]
+	},
+	// Prerendered pages live at <route>/index.html; serve them at /<route>
+	// without a trailing-slash redirect (the URLs given to Google).
+	"assets": {
+		"html_handling": "drop-trailing-slash"
+	},
 	"observability": {
 		"enabled": true
 	},
