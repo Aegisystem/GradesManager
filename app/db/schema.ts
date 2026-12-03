@@ -128,6 +128,8 @@ export const activity = sqliteTable(
     requiresOnTime: integer("requires_on_time", { mode: "boolean" }).notNull().default(true),
     position: integer("position").notNull(),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    // The user who published; History (issue #13) shows it.
+    publishedBy: text("published_by"),
   },
   (t) => [index("activity_section_idx").on(t.sectionId), index("activity_category_idx").on(t.categoryId)],
 );
@@ -179,6 +181,8 @@ export const activityMark = sqliteTable(
     late: integer("late", { mode: "boolean" }).notNull().default(false),
     notSubmitted: integer("not_submitted", { mode: "boolean" }).notNull().default(false),
     feedback: text("feedback"),
+    // A fresh random id on every save; a save's criterion writes follow only if its own revision is in place.
+    revision: text("revision"),
     updatedBy: text("updated_by").notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },

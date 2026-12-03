@@ -1,9 +1,12 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
+import type { Db } from "~/db/client";
 import { activity, activityMark, criterion, criterionGrade, enrollment } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { parseCriterionValue } from "~/lib/grades/grade-input";
+import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
+import { can } from "~/lib/permissions";
 import { assertCan, Forbidden } from "./forbidden";
 import type { PlanContext } from "./plan.server";
 import { sectionRoleOf } from "./sections.server";
@@ -20,6 +23,8 @@ export type RowGrade =
 
 const FEEDBACK_MAX = 2000;
 
+export { PUBLISHED_ROW_ERROR };
+
 async function loadActivity(ctx: GradingContext, activityId: string) {
   const found = await ctx.db
     .select({ id: activity.id, name: activity.name, requiresOnTime: activity.requiresOnTime, publishedAt: activity.publishedAt })
@@ -30,15 +35,21 @@ async function loadActivity(ctx: GradingContext, activityId: string) {
   const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
   // Teaching assistants are assigned activities in a later slice; until then none is assigned.
   assertCan(ctx.actor, "gradeActivity", { role, assignedToActivity: false, published: found.publishedAt !== null });
-  const criteria: (CriterionSpec & { name: string })[] = await ctx.db
+  const criteria = await criteriaOf(ctx.db, activityId);
+  return { ...found, criteria, mayPublish: can(ctx.actor, "publishGrades", { role }) };
+}
+
+/** An activity's rubric in order. Callers check access first. */
+export function criteriaOf(db: Db, activityId: string): Promise<(CriterionSpec & { name: string })[]> {
+  return db
     .select({ id: criterion.id, name: criterion.name, weight: criterion.weight, kind: criterion.kind, maxPoints: criterion.maxPoints })
     .from(criterion)
     .where(eq(criterion.activityId, activityId))
     .orderBy(asc(criterion.position));
-  return { ...found, criteria };
 }
 
-function gradeOf(
+/** One student's grade on one activity, as shown everywhere (the teacher's sheet and the student's view). */
+export function rowGrade(
   criteria: CriterionSpec[],
   values: Record<string, number | null>,
   mark: { late: boolean; notSubmitted: boolean },
@@ -50,23 +61,27 @@ function gradeOf(
   return result.reason ? { state: "graded", fixed, reason: result.reason } : { state: "graded", fixed };
 }
 
-export async function getGradingSheet(ctx: GradingContext, activityId: string) {
-  const act = await loadActivity(ctx, activityId);
+/** Every active student's row on one activity, in roster order. Callers check access first. */
+export async function readRows(
+  db: Db,
+  sectionId: string,
+  act: { id: string; requiresOnTime: boolean; criteria: CriterionSpec[] },
+) {
   const [students, grades, marks] = await Promise.all([
-    ctx.db
+    db
       .select({ id: enrollment.id, code: enrollment.studentCode, name: enrollment.name })
       .from(enrollment)
-      .where(and(eq(enrollment.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
+      .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt)))
       .orderBy(asc(enrollment.position)),
-    ctx.db
+    db
       .select({ enrollmentId: criterionGrade.enrollmentId, criterionId: criterionGrade.criterionId, value: criterionGrade.value })
       .from(criterionGrade)
       .innerJoin(criterion, eq(criterion.id, criterionGrade.criterionId))
-      .where(eq(criterion.activityId, activityId)),
-    ctx.db.select().from(activityMark).where(eq(activityMark.activityId, activityId)),
+      .where(eq(criterion.activityId, act.id)),
+    db.select().from(activityMark).where(eq(activityMark.activityId, act.id)),
   ]);
 
-  const rows = students.map((s) => {
+  return students.map((s) => {
     const values: Record<string, number | null> = Object.fromEntries(act.criteria.map((c) => [c.id, null]));
     for (const g of grades) if (g.enrollmentId === s.id) values[g.criterionId] = g.value;
     const mark = marks.find((m) => m.enrollmentId === s.id);
@@ -78,10 +93,14 @@ export async function getGradingSheet(ctx: GradingContext, activityId: string) {
       values,
       ...flags,
       feedback: mark?.feedback ?? "",
-      grade: gradeOf(act.criteria, values, flags, act.requiresOnTime),
+      grade: rowGrade(act.criteria, values, flags, act.requiresOnTime),
     };
   });
+}
 
+export async function getGradingSheet(ctx: GradingContext, activityId: string) {
+  const act = await loadActivity(ctx, activityId);
+  const rows = await readRows(ctx.db, ctx.sectionId, act);
   return {
     activity: {
       id: act.id,
@@ -90,6 +109,8 @@ export async function getGradingSheet(ctx: GradingContext, activityId: string) {
       published: act.publishedAt !== null,
       criteria: act.criteria,
     },
+    /** Whether this person may publish (teachers and admins; never teaching assistants). */
+    mayPublish: act.mayPublish,
     rows,
   };
 }
@@ -112,9 +133,6 @@ export async function saveGradeRow(
   graderId: string,
 ): Promise<SaveResult> {
   const act = await loadActivity(ctx, activityId);
-  if (act.publishedAt) {
-    return { ok: false, errors: { row: "Esta actividad ya está publicada. Las modificaciones con motivo llegan en una próxima versión." } };
-  }
   const student = await ctx.db
     .select({ id: enrollment.id })
     .from(enrollment)
@@ -143,13 +161,50 @@ export async function saveGradeRow(
   const late = act.requiresOnTime && input.late;
 
   const now = new Date();
+  const revision = crypto.randomUUID();
   const toSet = [...parsed].filter(([, v]) => v !== null) as [string, number][];
   const toClear = [...parsed].filter(([, v]) => v === null).map(([id]) => id);
-  await runAll(ctx.db, [
+
+  // The row may be written while the activity is unpublished, or while this student is still Pending in it:
+  // their first grade after publishing is not an Amendment (ADR 0003). The check runs inside the batch, so a
+  // publish that lands between reading and writing cannot be overtaken. Anything else goes through amendments.
+  const writable = sql`(
+    exists (select 1 from ${activity} where ${activity.id} = ${activityId} and ${activity.publishedAt} is null)
+    or (
+      not exists (
+        select 1 from ${criterionGrade} inner join ${criterion} on ${criterion.id} = ${criterionGrade.criterionId}
+        where ${criterion.activityId} = ${activityId} and ${criterionGrade.enrollmentId} = ${enrollmentId}
+      )
+      and not exists (
+        select 1 from ${activityMark} inner join ${activity} on ${activity.id} = ${activityMark.activityId}
+        where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
+          and (${activityMark.notSubmitted} = 1 or (${activityMark.late} = 1 and ${activity.requiresOnTime} = 1))
+      )
+    )
+  )`;
+  // The mark is written first, and only when the row is writable. The criteria then follow only if this
+  // save's revision is the one on the mark, so the whole row is written or none of it.
+  const claimed = sql`exists (
+    select 1 from ${activityMark}
+    where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
+      and ${activityMark.revision} = ${revision}
+  )`;
+
+  const changes = await runAll(ctx.db, [
+    ctx.db
+      .insert(activityMark)
+      .select(
+        // Columns in table order: activity, enrollment, late, not submitted, feedback, revision, author, time.
+        sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${revision}, ${graderId}, ${now.getTime()} where ${writable}`,
+      )
+      .onConflictDoUpdate({
+        target: [activityMark.activityId, activityMark.enrollmentId],
+        set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, revision, updatedBy: graderId, updatedAt: now },
+      }),
     ...toSet.map(([criterionId, value]) =>
       ctx.db
         .insert(criterionGrade)
-        .values({ enrollmentId, criterionId, value, gradedBy: graderId, updatedAt: now })
+        .select(sql`select ${enrollmentId}, ${criterionId}, ${value}, ${graderId}, ${now.getTime()} where ${claimed}`)
         .onConflictDoUpdate({
           target: [criterionGrade.enrollmentId, criterionGrade.criterionId],
           set: { value, gradedBy: graderId, updatedAt: now },
@@ -159,24 +214,10 @@ export async function saveGradeRow(
       ? [
           ctx.db
             .delete(criterionGrade)
-            .where(and(eq(criterionGrade.enrollmentId, enrollmentId), inArray(criterionGrade.criterionId, toClear))),
+            .where(and(eq(criterionGrade.enrollmentId, enrollmentId), inArray(criterionGrade.criterionId, toClear), claimed)),
         ]
       : []),
-    ctx.db
-      .insert(activityMark)
-      .values({
-        activityId,
-        enrollmentId,
-        late,
-        notSubmitted: input.notSubmitted,
-        feedback: feedback || null,
-        updatedBy: graderId,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: [activityMark.activityId, activityMark.enrollmentId],
-        set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, updatedBy: graderId, updatedAt: now },
-      }),
   ]);
+  if (changes[0] === 0) return { ok: false, errors: { row: PUBLISHED_ROW_ERROR } };
   return { ok: true };
 }

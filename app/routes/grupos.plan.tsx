@@ -4,6 +4,7 @@ import { data, Form, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.plan";
 import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } from "~/components/form";
+import { BackLink } from "~/components/back-link";
 import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
@@ -153,11 +154,7 @@ export default function PlanDeEvaluacion({ loaderData, actionData }: Route.Compo
     <>
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <p className="mb-4">
-          <Link to={`/grupos/${section.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
-            ← {section.subjectCode} · Gr {section.sectionNumber}
-          </Link>
-        </p>
+        <BackLink to={`/grupos/${section.id}`}>{section.subjectCode} · Gr {section.sectionNumber}</BackLink>
         <Placard
           tone="red"
           route={section.subjectCode}
@@ -347,6 +344,7 @@ function CategoryBlock({
                       ? `Rúbrica de ${a.criteria.length} ${a.criteria.length === 1 ? "criterio" : "criterios"}`
                       : `Rúbrica suma ${formatPercent(a.rubricTotal)}`}
                   {a.requiresOnTime ? " · exige entrega a tiempo" : ""}
+                  {a.published ? " · publicada" : ""}
                 </span>
               </li>
             ))}

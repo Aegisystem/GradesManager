@@ -1,0 +1,198 @@
+import { env } from "cloudflare:workers";
+import { data } from "react-router";
+
+import type { Route } from "./+types/grupos.notas";
+import { BackLink } from "~/components/back-link";
+import { Placard } from "~/components/placard";
+import { SiteFooter } from "~/components/site-footer";
+import { SiteHeader } from "~/components/site-header";
+import { getDb } from "~/db/client";
+import { formatDay } from "~/lib/dates";
+import { formatGrade } from "~/lib/grades/grade-input";
+import { formatPercent } from "~/lib/plan/weights";
+import { Forbidden } from "~/services/forbidden";
+import { getMyGrades } from "~/services/publishing.server";
+import { getSectionHeader } from "~/services/sections.server";
+import { requireSignedIn } from "~/session.server";
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const s = loaderData?.section;
+  return [{ title: s ? `Tus notas · ${s.subjectCode} Gr ${s.sectionNumber} · GradesManager` : "Tus notas · GradesManager" }];
+}
+
+const NOT_FOUND = () => data("No encontramos la página que buscas.", { status: 404 });
+
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { user, actor } = await requireSignedIn(request);
+  const db = getDb(env.DB);
+  try {
+    // getMyGrades checks that this person is on the section's roster; only published activities come back.
+    const mine = await getMyGrades({ db, actor, person: { email: user.email, emailVerified: true }, sectionId: params.sectionId });
+    const section = await getSectionHeader(db, params.sectionId);
+    if (!section) throw NOT_FOUND();
+    return {
+      name: user.name || user.email,
+      section,
+      withdrawn: mine.withdrawn,
+      // Dates are formatted here so the server and the browser render the same text.
+      activities: mine.activities.map(({ publishedAt, ...a }) => ({ ...a, publishedOn: publishedAt ? formatDay(publishedAt) : null })),
+    };
+  } catch (error) {
+    if (error instanceof Forbidden) throw NOT_FOUND();
+    throw error;
+  }
+}
+
+type Activity = Route.ComponentProps["loaderData"]["activities"][number];
+
+export default function TusNotas({ loaderData }: Route.ComponentProps) {
+  const { section, activities, withdrawn } = loaderData;
+  // Activities arrive ordered by period, so consecutive runs form each period's route.
+  const periods: { id: string; name: string; activities: Activity[] }[] = [];
+  for (const a of activities) {
+    const last = periods.at(-1);
+    if (last?.id === a.periodId) last.activities.push(a);
+    else periods.push({ id: a.periodId, name: a.period, activities: [a] });
+  }
+
+  return (
+    <>
+      <SiteHeader signedInName={loaderData.name} />
+      <main className="route mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
+        <BackLink to="/inicio">Tus grupos</BackLink>
+        <Placard
+          tone="red"
+          route={section.subjectCode}
+          suffix={`GR ${section.sectionNumber}`}
+          destination={section.subjectName}
+          headingLevel={1}
+          enter
+        >
+          <p>
+            Periodo {section.termCode}
+            {section.teacherName ? ` · Docente: ${section.teacherName}` : ""}
+          </p>
+          {withdrawn && (
+            <p className="font-semibold">Ya no estás en la lista de clase de este grupo. Tus notas publicadas siguen aquí.</p>
+          )}
+          {activities.length === 0 ? (
+            <p>
+              Tu docente aún no ha publicado notas en este grupo. Cuando publique una actividad, aparece aquí con tu nota,
+              el detalle por criterio y su observación.
+            </p>
+          ) : (
+            <p className="text-ink-muted">Solo tú ves estas notas. Toca una actividad para ver cómo se calculó.</p>
+          )}
+        </Placard>
+
+        {periods.map((period) => (
+          <section key={period.id} aria-labelledby={`corte-${period.id}`} className="mt-10">
+            <h2 id={`corte-${period.id}`} className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
+              {period.name}
+            </h2>
+            {/* The route: a straight line from the first stop to the last, one fixed-size stop per published activity. */}
+            <ol className="mt-3 ml-1.5">
+              {period.activities.map((a) => (
+                <Stop key={a.id} activity={a} />
+              ))}
+            </ol>
+          </section>
+        ))}
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+// The stop sits 22px down and is 11px square, so the line meets its centre 27.5px down.
+const LINE =
+  "before:absolute before:inset-y-0 before:left-0 before:border-l before:border-rule-strong first:before:top-[27.5px] last:before:bottom-auto last:before:h-[27.5px] only:before:hidden";
+
+function Stop({ activity: a }: { activity: Activity }) {
+  const graded = a.grade.state === "graded";
+  const reason = a.grade.state === "graded" ? a.grade.reason : undefined;
+  return (
+    <li className={`route-stop relative pl-5 text-ink sm:pl-6 ${LINE}`}>
+      {/* A filled stop is graded; a hollow one is still pending. */}
+      <span
+        aria-hidden="true"
+        className={`absolute top-[22px] -left-[5px] z-10 size-[11px] border border-ink ${graded ? "bg-ink" : "bg-ground"}`}
+      />
+      {/* One stop open at a time: the rest of the route steps back (app.css, .route). */}
+      <details name="paradas" className="group border-b border-rule">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <span className="block font-bold">{a.name}</span>
+            <span className="block text-sm text-ink-muted">
+              {a.category} ·{" "}
+              <span className="font-semibold text-ink underline group-open:hidden">Ver detalle</span>
+              <span className="hidden font-semibold text-ink underline group-open:inline">Ocultar detalle</span>
+            </span>
+          </span>
+          <span className="shrink-0 text-right">
+            {a.grade.state === "graded" ? (
+              <span className="block text-[1.75rem] leading-none font-extrabold [font-stretch:90%]">
+                {formatGrade(a.grade.fixed)}
+              </span>
+            ) : (
+              <span className="block font-semibold text-ink-muted">Pendiente</span>
+            )}
+            {reason && (
+              <span className="mt-1 block text-xs font-semibold text-ink-muted">
+                {reason === "late" ? "Entrega tarde" : "No entregó"}
+              </span>
+            )}
+          </span>
+        </summary>
+
+        <div className="space-y-4 pb-5">
+          {reason === "not-submitted" && <p className="font-semibold">No entregaste esta actividad, así que tu nota es 0.</p>}
+          {reason === "late" && (
+            <p className="font-semibold">Esta actividad exige entrega a tiempo y la entregaste tarde, así que tu nota es 0.</p>
+          )}
+          {!graded && <p>Tu docente aún no te ha puesto nota en esta actividad.</p>}
+
+          <div>
+            <h3 className="text-sm font-semibold">Rúbrica</h3>
+            <dl className="mt-1 border-t border-rule">
+              {a.criteria.map((c) => (
+                <div key={c.id} className="flex items-baseline justify-between gap-4 border-b border-rule py-2">
+                  <dt className="min-w-0">
+                    {c.name} <span className="text-sm text-ink-muted">· {formatPercent(c.weight)}</span>
+                  </dt>
+                  <dd className="shrink-0 font-semibold">
+                    {/* An empty criterion counts as 0 once anything is graded (ADR 0003). */}
+                    {c.empty && <span className="mr-1.5 text-sm font-normal text-ink-muted">sin nota ·</span>}
+                    {c.shown}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {a.feedback && (
+            <div>
+              <h3 className="text-sm font-semibold">Observación del docente</h3>
+              <p className="mt-1 whitespace-pre-line">{a.feedback}</p>
+            </div>
+          )}
+
+          <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            {a.briefUrl && (
+              <a
+                href={a.briefUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
+                Abrir el enunciado
+                <span className="sr-only"> (se abre en otra pestaña)</span>
+              </a>
+            )}
+            {a.publishedOn && <span className="text-sm text-ink-muted">Publicada el {a.publishedOn}</span>}
+          </p>
+        </div>
+      </details>
+    </li>
+  );
+}

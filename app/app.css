@@ -90,6 +90,14 @@ html {
   background: linear-gradient(var(--enamel-blue) 0 3px, var(--enamel-green) 3px 6px);
 }
 
+/*
+ * A student's route (grupos/:id/notas): while one stop is open, the other
+ * stops step back to muted ink. An instant colour swap, never a fade.
+ */
+.route:has(details[open]) .route-stop:not(:has(details[open])) {
+  --color-ink: var(--ink-muted);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .placard-enter {
     animation: placard-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;

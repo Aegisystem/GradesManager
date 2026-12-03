@@ -1,10 +1,10 @@
-import { and, asc, count, eq, isNotNull, max } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, max, sum } from "drizzle-orm";
 
 import type { Db } from "~/db/client";
 import { activity, category, criterion, criterionGrade, gradingPeriod, section, term } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { parseBriefUrl, parseMaxPoints, parseName, parseOptionalDate, parseWeight } from "~/lib/plan/plan-input";
-import { checkWeights } from "~/lib/plan/weights";
+import { checkWeights, FULL } from "~/lib/plan/weights";
 import { assertCan, Forbidden } from "./forbidden";
 import { isUniqueViolation, sectionRoleOf } from "./sections.server";
 
@@ -191,6 +191,12 @@ export async function getPlan(ctx: PlanContext) {
   });
 
   return { section: header, periods: shapedPeriods, total: total.total, complete: total.complete };
+}
+
+/** Whether the section's category weights add up to 100 %, in one read. Callers check access first. */
+export async function isPlanComplete(db: Db, sectionId: string) {
+  const [row] = await db.select({ total: sum(category.weight) }).from(category).where(eq(category.sectionId, sectionId));
+  return Number(row?.total ?? 0) === FULL;
 }
 
 // ---- Grading periods ----

@@ -3,15 +3,20 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { data, Link, useBeforeUnload, useBlocker, useFetcher, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import type { Route } from "./+types/grupos.calificar";
+import { BackLink } from "~/components/back-link";
+import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
 import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { activityGrade } from "~/lib/grades/activity-grade";
 import { formatGrade, parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
+import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
 import { getGradingSheet, saveGradeRow } from "~/services/grading.server";
+import { isPlanComplete } from "~/services/plan.server";
+import { publishActivity } from "~/services/publishing.server";
 import { getSectionHeader } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
@@ -31,26 +36,41 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   try {
     // getGradingSheet checks access; the header is a single read after that.
     const sheet = await getGradingSheet(ctx, params.activityId);
-    const section = await getSectionHeader(ctx.db, params.sectionId);
+    const [section, planComplete] = await Promise.all([
+      getSectionHeader(ctx.db, params.sectionId),
+      // Only someone who can still publish needs to know whether the plan allows it.
+      sheet.mayPublish && !sheet.activity.published ? isPlanComplete(ctx.db, params.sectionId) : true,
+    ]);
     if (!section) throw NOT_FOUND();
-    return { name: user.name || user.email, section, sheet };
+    return { name: user.name || user.email, section, sheet, planComplete };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
     throw error;
   }
 }
 
-// Each row keeps its own state; saving a row must not reload the whole sheet.
-export function shouldRevalidate({ formMethod, formAction, currentUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+// Each row keeps its own state; saving a row must not reload the whole sheet. Publishing does reload it, to lock it.
+export function shouldRevalidate({ formMethod, formAction, formData, currentUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (formData?.get("intent") === "publish") return true;
   if (formMethod?.toUpperCase() === "POST" && formAction === currentUrl.pathname) return false;
   return defaultShouldRevalidate;
 }
 
-type ActionResult = { ok: true; enrollmentId: string } | { ok: false; enrollmentId: string; errors: Record<string, string> };
+type GradeResult = { ok: true; enrollmentId: string } | { ok: false; enrollmentId: string; errors: Record<string, string> };
+type PublishOutcome = { intent: "publish"; ok: true; pending: number } | { intent: "publish"; ok: false; error: string };
 
-export async function action({ request, params }: Route.ActionArgs): Promise<ActionResult> {
+export async function action({ request, params }: Route.ActionArgs): Promise<GradeResult | PublishOutcome> {
   const { user, ctx } = await context(request, params.sectionId);
   const form = await request.formData();
+  if (form.get("intent") === "publish") {
+    try {
+      return { intent: "publish", ...(await publishActivity(ctx, params.activityId, user.id)) };
+    } catch (error) {
+      if (error instanceof Forbidden) throw NOT_FOUND();
+      console.error("publishActivity failed", error);
+      return { intent: "publish", ok: false, error: "No se pudo publicar. Intenta de nuevo en un momento." };
+    }
+  }
   const enrollmentId = String(form.get("enrollmentId") ?? "");
   let values: Record<string, string> = {};
   try {
@@ -84,6 +104,19 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
 }
 
 type Sheet = Awaited<ReturnType<typeof getGradingSheet>>;
+
+function toggled(set: ReadonlySet<string>, id: string, on: boolean): ReadonlySet<string> {
+  if (set.has(id) === on) return set;
+  const next = new Set(set);
+  if (on) next.add(id);
+  else next.delete(id);
+  return next;
+}
+
+/** "1 de 30 estudiantes sigue pendiente." / "3 de 30 estudiantes siguen pendientes." */
+function pendingLine(pending: number, total: number) {
+  return `${pending} de ${total} ${total === 1 ? "estudiante" : "estudiantes"} ${pending === 1 ? "sigue pendiente" : "siguen pendientes"}.`;
+}
 type Row = Sheet["rows"][number];
 type Criterion = Sheet["activity"]["criteria"][number];
 
@@ -104,24 +137,28 @@ function moveVertically(event: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
+type RowStatus = "saving" | "unsaved" | null;
+
 function GradeRow({
   activityId,
   row,
   criteria,
   requiresOnTime,
-  locked,
+  published,
   announce,
-  onDirtyChange,
+  onStatusChange,
+  onPendingChange,
 }: {
   activityId: string;
   row: Row;
   criteria: Criterion[];
   requiresOnTime: boolean;
-  locked: boolean;
+  published: boolean;
   announce: (message: string) => void;
-  onDirtyChange: (enrollmentId: string, dirty: boolean) => void;
+  onStatusChange: (enrollmentId: string, status: RowStatus) => void;
+  onPendingChange: (enrollmentId: string, pending: boolean) => void;
 }) {
-  const fetcher = useFetcher<typeof action>({ key: `grade-${activityId}-${row.enrollmentId}` });
+  const fetcher = useFetcher<GradeResult>({ key: `grade-${activityId}-${row.enrollmentId}` });
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(criteria.map((c) => [c.id, valueInput(row.values[c.id] ?? null)])),
   );
@@ -134,8 +171,14 @@ function GradeRow({
   const sentVersion = useRef(0);
   const rowRef = useRef<HTMLTableRowElement>(null);
   const dirty = version !== savedVersion;
+  // After publishing, only a student who is still Pending can get a grade (their first one, ADR 0003).
+  const [pendingOnServer, setPendingOnServer] = useState(row.grade.state === "pending");
+  const sentPending = useRef(pendingOnServer);
+  const locked = published && !pendingOnServer;
 
-  useEffect(() => onDirtyChange(row.enrollmentId, dirty || fetcher.state !== "idle"), [dirty, fetcher.state, onDirtyChange, row.enrollmentId]);
+  const rowStatus: RowStatus = fetcher.state !== "idle" ? "saving" : dirty ? "unsaved" : null;
+  useEffect(() => onStatusChange(row.enrollmentId, rowStatus), [rowStatus, onStatusChange, row.enrollmentId]);
+  useEffect(() => () => onStatusChange(row.enrollmentId, null), [onStatusChange, row.enrollmentId]);
 
   // Live grade with the same engine as the server.
   const parsed = criteria.map((c) => [c.id, parseCriterionValue(values[c.id] ?? "", c)] as const);
@@ -155,6 +198,10 @@ function GradeRow({
     });
     if (result.state === "graded") shown = formatGrade(result.grade.toFixed(2));
   }
+  // A row with an invalid cell has no grade yet either.
+  const pendingHere = shown === "Pendiente" || hasInvalid;
+  useEffect(() => onPendingChange(row.enrollmentId, pendingHere), [pendingHere, onPendingChange, row.enrollmentId]);
+  useEffect(() => () => onPendingChange(row.enrollmentId, false), [onPendingChange, row.enrollmentId]);
 
   const result = fetcher.state === "idle" ? fetcher.data : undefined;
   const serverErrors = result && !result.ok ? result.errors : {};
@@ -172,6 +219,14 @@ function GradeRow({
       return;
     }
     sentVersion.current = version + (flags ? 1 : 0);
+    const nextGrade = activityGrade({
+      criteria,
+      values: Object.fromEntries(parsed.map(([id, p]) => [id, p.ok ? p.value : null])),
+      late: requiresOnTime && (flags?.late ?? late),
+      notSubmitted: nextNotSubmitted,
+      requiresOnTime,
+    });
+    sentPending.current = nextGrade.state === "pending";
     fetcher.submit(
       {
         enrollmentId: row.enrollmentId,
@@ -188,8 +243,10 @@ function GradeRow({
     if (!result) return;
     if (result.ok) {
       setSavedVersion(sentVersion.current);
+      setPendingOnServer(sentPending.current);
       announce(`${row.name}: guardado.`);
     } else {
+      if (result.errors.row === PUBLISHED_ROW_ERROR) setPendingOnServer(false);
       announce(result.errors.row ? `${row.name}: ${result.errors.row}` : `${row.name}: no se guardó. Revisa las celdas marcadas.`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,36 +364,39 @@ function GradeRow({
 }
 
 export default function Calificar({ loaderData }: Route.ComponentProps) {
-  const { section, sheet } = loaderData;
+  const { section, sheet, planComplete } = loaderData;
   const { activity } = sheet;
   const [message, setMessage] = useState("");
+  // Rows with a save in flight, and rows with edits the server has not confirmed (failed, invalid or not yet sent).
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [unsaved, setUnsaved] = useState<ReadonlySet<string>>(new Set());
-  const locked = activity.published;
-  const pending = sheet.rows.filter((r) => r.grade.state === "pending").length;
+  // Live, so the count follows the teacher's edits without reloading the sheet.
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(
+    () => new Set(sheet.rows.filter((r) => r.grade.state === "pending").map((r) => r.enrollmentId)),
+  );
+  const published = activity.published;
+  const pending = pendingIds.size;
+  const busyRows = saving.size + unsaved.size;
   const rubricTotal = activity.criteria.reduce((sum, c) => sum + c.weight, 0);
 
   // A repeated message must still be announced: toggle an invisible character.
   const announce = useCallback((text: string) => setMessage((prev) => (prev === text ? `${text}​` : text)), []);
-  const onDirtyChange = useCallback((id: string, dirty: boolean) => {
-    setUnsaved((prev) => {
-      if (prev.has(id) === dirty) return prev;
-      const next = new Set(prev);
-      if (dirty) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+  const onStatusChange = useCallback((id: string, status: RowStatus) => {
+    setSaving((prev) => toggled(prev, id, status === "saving"));
+    setUnsaved((prev) => toggled(prev, id, status === "unsaved"));
   }, []);
+  const onPendingChange = useCallback((id: string, isPending: boolean) => setPendingIds((prev) => toggled(prev, id, isPending)), []);
 
   // Never lose a row: warn before closing the tab or leaving the page with unsaved rows.
   useBeforeUnload(
     useCallback(
       (event: BeforeUnloadEvent) => {
-        if (unsaved.size > 0) event.preventDefault();
+        if (busyRows > 0) event.preventDefault();
       },
-      [unsaved],
+      [busyRows],
     ),
   );
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => unsaved.size > 0 && currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => busyRows > 0 && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     if (window.confirm("Hay filas sin guardar. ¿Salir de todos modos?")) blocker.proceed();
@@ -347,14 +407,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
     <>
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <p className="mb-4">
-          <Link
-            to={`/grupos/${section.id}/plan/actividades/${activity.id}`}
-            className="inline-flex min-h-11 items-center text-sm font-semibold underline"
-          >
-            ← {activity.name}
-          </Link>
-        </p>
+        <BackLink to={`/grupos/${section.id}/plan/actividades/${activity.id}`}>{activity.name}</BackLink>
         <div className="max-w-3xl">
           <Placard
             tone="red"
@@ -379,15 +432,30 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
               {activity.requiresOnTime ? " Esta actividad exige entrega a tiempo: una entrega tarde vale 0." : ""}
             </p>
             <p className="text-sm font-semibold">
-              {pending === 0 ? "Todos los estudiantes tienen nota." : `${pending} de ${sheet.rows.length} estudiantes siguen pendientes.`}
+              {pending === 0 ? "Todos los estudiantes tienen nota." : pendingLine(pending, sheet.rows.length)}
             </p>
-            {locked && (
-              <p className="font-semibold text-alert">
-                Esta actividad ya está publicada. Las modificaciones con motivo llegan en una próxima versión.
+            {published && (
+              <p className="font-semibold">
+                Esta actividad ya está publicada.{pending > 0 ? " Aún puedes calificar a quienes siguen pendientes." : ""} Cambiar
+                una nota publicada requiere una modificación con motivo, que llega en una próxima versión.
               </p>
             )}
           </Placard>
         </div>
+
+        {sheet.mayPublish && activity.criteria.length > 0 && (
+          <PublishBar
+            sectionId={section.id}
+            activity={activity}
+            planComplete={planComplete}
+            rubricComplete={rubricTotal === 10000}
+            pending={pending}
+            total={sheet.rows.length}
+            saving={saving.size}
+            unsavedNames={sheet.rows.filter((r) => unsaved.has(r.enrollmentId)).map((r) => r.name)}
+            announce={announce}
+          />
+        )}
 
         {activity.criteria.length === 0 ? (
           <p className="mt-8 font-semibold text-alert">
@@ -398,7 +466,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
             .
           </p>
         ) : (
-          <div className="mt-8 overflow-x-auto border border-rule-strong" role="region" aria-label={`Notas de ${activity.name}`} tabIndex={0}>
+          <div className="relative mt-8 overflow-x-auto border border-rule-strong" role="region" aria-label={`Notas de ${activity.name}`} tabIndex={0}>
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-rule-strong bg-panel text-left">
@@ -440,9 +508,10 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
                     row={row}
                     criteria={activity.criteria}
                     requiresOnTime={activity.requiresOnTime}
-                    locked={locked}
+                    published={published}
                     announce={announce}
-                    onDirtyChange={onDirtyChange}
+                    onStatusChange={onStatusChange}
+                    onPendingChange={onPendingChange}
                   />
                 ))}
               </tbody>
@@ -455,5 +524,159 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+/**
+ * Publishing: a bar above the sheet and a confirmation dialog that states
+ * the live Pending count. There is no unpublish.
+ */
+function PublishBar({
+  sectionId,
+  activity,
+  planComplete,
+  rubricComplete,
+  pending,
+  total,
+  saving,
+  unsavedNames,
+  announce,
+}: {
+  sectionId: string;
+  activity: Sheet["activity"];
+  planComplete: boolean;
+  rubricComplete: boolean;
+  pending: number;
+  total: number;
+  saving: number;
+  unsavedNames: string[];
+  announce: (message: string) => void;
+}) {
+  const fetcher = useFetcher<PublishOutcome>({ key: `publish-${activity.id}` });
+  const dialog = useRef<HTMLDialogElement>(null);
+  const notice = useRef<HTMLDivElement>(null);
+  const [errorShown, setErrorShown] = useState(false);
+  const busy = fetcher.state !== "idle";
+  const outcome = fetcher.state === "idle" ? fetcher.data : undefined;
+
+  useEffect(() => {
+    if (!outcome) return;
+    if (outcome.ok) {
+      dialog.current?.close();
+      announce(
+        outcome.pending === 0
+          ? `Publicaste ${activity.name}.`
+          : `Publicaste ${activity.name}. ${outcome.pending} ${outcome.pending === 1 ? "estudiante sigue pendiente" : "estudiantes siguen pendientes"}.`,
+      );
+    } else {
+      setErrorShown(true);
+      announce(outcome.error);
+    }
+  }, [outcome, activity.name, announce]);
+
+  // The dialog goes away with the reload that locks the sheet; keep focus on the result instead of losing it.
+  const justPublished = activity.published && outcome?.ok === true;
+  useEffect(() => {
+    if (justPublished) notice.current?.focus();
+  }, [justPublished]);
+
+  if (activity.published) {
+    return (
+      <div ref={notice} tabIndex={-1} className="mt-6 max-w-3xl">
+        <Notice>Publicada. Los estudiantes ya ven sus notas de {activity.name}.</Notice>
+      </div>
+    );
+  }
+
+  const blocker = !planComplete ? "plan" : !rubricComplete ? "rubric" : null;
+  const waiting = saving > 0 || unsavedNames.length > 0;
+
+  return (
+    <section aria-labelledby="publicar" className="mt-6 max-w-3xl border border-rule-strong bg-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+        <div className="space-y-1">
+          <h2 id="publicar" className="font-bold">
+            Sin publicar
+          </h2>
+          <p className="text-sm text-ink-muted">Solo tú ves estas notas. Los estudiantes las ven cuando publiques.</p>
+        </div>
+        {blocker === null && (
+          <PrimaryButton
+            type="button"
+            onClick={() => {
+              setErrorShown(false);
+              dialog.current?.showModal();
+            }}
+          >
+            Publicar notas…
+          </PrimaryButton>
+        )}
+      </div>
+      {blocker !== null && (
+        <p className="border-t border-rule px-4 py-3 text-sm font-semibold text-alert sm:px-5">
+          {blocker === "plan" ? "Para publicar, el plan de evaluación debe sumar 100 %. " : "Para publicar, la rúbrica debe sumar 100 %. "}
+          <Link
+            to={blocker === "plan" ? `/grupos/${sectionId}/plan` : `/grupos/${sectionId}/plan/actividades/${activity.id}`}
+            className="underline"
+          >
+            {blocker === "plan" ? "Ajustar los pesos del plan" : "Ajustar los criterios"}
+          </Link>
+        </p>
+      )}
+
+      {/* Publishing cannot be undone, so it gets a modal confirmation with protected focus. */}
+      <dialog
+        ref={dialog}
+        aria-label={`Publicar ${activity.name}`}
+        className="m-auto w-[min(34rem,calc(100%-2rem))] bg-transparent p-0 text-ink backdrop:bg-black/60"
+      >
+        <Placard tone="red" route="PUBLICAR" destination={activity.name}>
+          <fetcher.Form method="post" className="space-y-4">
+            <input type="hidden" name="intent" value="publish" />
+            <p>Cada estudiante verá su nota, el detalle por criterio y tu observación. Nadie ve las notas de los demás.</p>
+            <p>
+              {pending === 0 ? (
+                "Todos los estudiantes tienen nota."
+              ) : (
+                <>
+                  <span className="font-semibold">
+                    {pending} de {total}
+                  </span>{" "}
+                  {total === 1 ? "estudiante" : "estudiantes"} {pending === 1 ? "sigue pendiente y verá" : "siguen pendientes y verán"}{" "}
+                  «Pendiente» hasta que {pending === 1 ? "le" : "les"} pongas nota. Puedes hacerlo también después de publicar.
+                </>
+              )}
+            </p>
+            <p className="border border-alert px-3 py-2 font-semibold">
+              Publicar no se puede deshacer. Después, una nota publicada solo cambia con una modificación con motivo.
+            </p>
+            {saving > 0 && (
+              <p className="text-sm font-semibold" role="status">
+                Guardando {saving} {saving === 1 ? "fila" : "filas"}…
+              </p>
+            )}
+            {unsavedNames.length > 0 && (
+              <p className="text-sm font-semibold text-alert" role="status">
+                Sin guardar: {unsavedNames.join(", ")}. Corrige las celdas marcadas o vuelve a la fila y sal de ella para
+                guardarla.
+              </p>
+            )}
+            {errorShown && outcome && !outcome.ok && (
+              <p className="text-sm font-semibold text-alert" role="alert">
+                {outcome.error}
+              </p>
+            )}
+            <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+              <SecondaryButton type="button" autoFocus onClick={() => dialog.current?.close()} className="h-12">
+                Cancelar
+              </SecondaryButton>
+              <PrimaryButton type="submit" disabled={busy || waiting}>
+                {busy ? "Publicando…" : "Sí, publicar"}
+              </PrimaryButton>
+            </div>
+          </fetcher.Form>
+        </Placard>
+      </dialog>
+    </section>
   );
 }
