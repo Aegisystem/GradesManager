@@ -48,6 +48,8 @@ export const section = sqliteTable(
     teacherName: text("teacher_name"),
     // Closed after final grades are reported: read-only until reopened with a reason (CONTEXT.md: Closed).
     closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+    // Weekdays the section meets, 1 (Monday) to 7 (Sunday), as JSON; null until the teacher sets it.
+    schedule: text("schedule", { mode: "json" }).$type<number[]>(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -268,4 +270,43 @@ export const assistantActivity = sqliteTable(
       .references(() => activity.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.assistantId, t.activityId] })],
+);
+
+/**
+ * One class of a section on a date (CONTEXT.md: Session). Planned ones come
+ * from the schedule; extra ones the teacher adds. A cancelled session does
+ * not count as planned. Once attendance is taken (takenAt) a schedule change
+ * never touches it.
+ */
+export const classSession = sqliteTable(
+  "class_session",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id),
+    date: text("date").notNull(),
+    kind: text("kind", { enum: ["planned", "extra"] }).notNull(),
+    cancelledAt: integer("cancelled_at", { mode: "timestamp_ms" }),
+    takenAt: integer("taken_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [uniqueIndex("class_session_section_date_idx").on(t.sectionId, t.date)],
+);
+
+/** A student's absence from a session (CONTEXT.md: Absence, Excused Absence). */
+export const absence = sqliteTable(
+  "absence",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => classSession.id),
+    enrollmentId: text("enrollment_id")
+      .notNull()
+      .references(() => enrollment.id),
+    excused: integer("excused", { mode: "boolean" }).notNull().default(false),
+    recordedBy: text("recorded_by").notNull(),
+    recordedAt: integer("recorded_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.enrollmentId] }), index("absence_enrollment_idx").on(t.enrollmentId)],
 );
