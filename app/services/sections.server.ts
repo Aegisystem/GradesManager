@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
+import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
 import { enrollment, section, teacher, term } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
@@ -19,14 +20,6 @@ const D1_MAX_PARAMS = 100;
 export function isUniqueViolation(error: unknown): boolean {
   const cause = (error as { cause?: unknown } | null)?.cause;
   return /UNIQUE/i.test(String(error)) || /UNIQUE/i.test(String(cause));
-}
-
-/** Runs statements atomically on D1 (batch); one by one on the SQLite used in tests. */
-async function runAll(db: Db, statements: { run: () => unknown }[]): Promise<void> {
-  if (statements.length === 0) return;
-  const batch = (db as { batch?: (s: unknown[]) => Promise<unknown> }).batch;
-  if (batch) await batch.call(db, statements);
-  else for (const statement of statements) await statement.run();
 }
 
 function enrollmentRows(sectionId: string, students: ImportBlock["students"], now: Date) {
@@ -226,4 +219,14 @@ export async function getSectionRoster(db: Db, actor: Actor, person: Person, sec
     .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt)))
     .orderBy(asc(enrollment.position));
   return { section: info, students };
+}
+
+/** The section's title data, for pages whose access was already checked. */
+export function getSectionHeader(db: Db, sectionId: string) {
+  return db
+    .select(summaryColumns)
+    .from(section)
+    .innerJoin(term, eq(term.id, section.termId))
+    .where(eq(section.id, sectionId))
+    .get();
 }

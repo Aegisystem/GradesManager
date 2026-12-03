@@ -207,6 +207,18 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
           ) : (
             <p className="text-ink-muted">Esta actividad aún no tiene enlace al enunciado.</p>
           )}
+          <p>
+            {activity.criteria.length > 0 ? (
+              <Link
+                to={`/grupos/${section.id}/calificar/${activity.id}`}
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
+                Calificar esta actividad
+              </Link>
+            ) : (
+              <span className="text-ink-muted">Para calificar, agrega al menos un criterio a la rúbrica.</span>
+            )}
+          </p>
         </Placard>
 
         <section className="mt-8 space-y-4" aria-labelledby="datos">

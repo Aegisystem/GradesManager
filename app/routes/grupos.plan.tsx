@@ -331,6 +331,15 @@ function CategoryBlock({
                 >
                   {a.name}
                 </Link>
+                {a.criteria.length > 0 && (
+                  <Link
+                    to={`/grupos/${sectionId}/calificar/${a.id}`}
+                    className="inline-flex min-h-11 items-center text-sm font-semibold underline"
+                    aria-label={`Calificar ${a.name}`}
+                  >
+                    Calificar
+                  </Link>
+                )}
                 <span className={`text-sm ${a.rubricComplete ? "text-ink-muted" : "font-semibold text-alert"}`}>
                   {a.criteria.length === 0
                     ? "Sin rúbrica"

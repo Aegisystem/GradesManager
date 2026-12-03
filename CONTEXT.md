@@ -139,7 +139,7 @@ _UI_: Pendiente
 _Avoid_: Blank, empty, ungraded
 
 **Not Submitted**:
-A mark that sets all of a student's criteria on an activity to 0.
+A mark that makes a student's grade on an activity 0, whatever its criteria say. The criteria keep their values, so removing the mark restores the grade.
 _UI_: No entregó
 _Avoid_: Missing, zero, absent
 
