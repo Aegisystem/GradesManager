@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T00:00:00Z",
+  "generatedAt": "2026-12-03T12:00:00Z",
   "title": "Design System: GradesManager",
   "extensions": {
     "colorMeta": {
@@ -218,7 +218,7 @@
     "typographyMeta": {
       "route": {
         "displayName": "Route",
-        "purpose": "Placard route codes only, in Bungee."
+        "purpose": "Placard route codes only, in Bungee; a route may be a number, such as the needed average on the next-stop placard."
       },
       "wordmark": {
         "displayName": "Wordmark",
@@ -297,6 +297,11 @@
       {
         "name": "sm",
         "value": "640px"
+      },
+      {
+        "name": "wide-column",
+        "value": "72rem (max-w-6xl)",
+        "note": "Not a breakpoint: the container width for wide-table pages (grading grid, gradebook); header, main and footer widen together. Every other page keeps 48rem."
       }
     ],
     "overlays": [
@@ -323,6 +328,14 @@
       "description": "Green placard for the administration route only.",
       "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-green\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">ADMIN</span><span class=\"ds-placard-dest\">Docentes y periodos académicos</span></h2></div><div class=\"ds-placard-panel\"><p>Desde aquí invitarás docentes y crearás los periodos académicos.</p></div></section>",
       "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-green{background:var(--enamel-green,#177a3f);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
+    },
+    {
+      "name": "Placard, next stop (blue)",
+      "kind": "card",
+      "refersTo": "placard-blue",
+      "description": "The one blue content placard: the student's needed average painted as the route, under the section placard, only while a pass is still possible and pending.",
+      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-blue\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">1,13</span><span class=\"ds-placard-dest\">Para pasar: promedio en el 60&nbsp;% que falta</span></h2></div><div class=\"ds-placard-panel\"><p>Si sacas 1,13 o más en cada actividad que falta, tu definitiva llega al menos a 3,00. Es un promedio según el peso de cada actividad.</p></div></section>",
+      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-blue{background:var(--enamel-blue,#1d4fa6);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
     },
     {
       "name": "Placard, blank (no route)",
@@ -394,6 +407,22 @@
       "description": "Shared way back at the top of a page: drawn 1.75-stroke SVG arrow, then the destination, underlined, 44px tap target.",
       "html": "<p class=\"ds-back-p\"><a class=\"ds-back\" href=\"#\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"square\"><path d=\"M13.5 8H3M7.5 3.5 3 8l4.5 4.5\"/></svg>Tus grupos</a></p>",
       "css": ".ds-back-p{margin:0 0 16px} .ds-back{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:0.875rem;font-weight:600;color:var(--ink,#151515);text-decoration:underline} .ds-back svg{flex-shrink:0} .ds-back:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
+    },
+    {
+      "name": "Acumulado row",
+      "kind": "custom",
+      "refersTo": "placard-panel",
+      "description": "Student grades: the accumulated grade at the top of the section placard's panel, with at most one plain standing line under it.",
+      "html": "<div class=\"ds-acc\"><p class=\"ds-acc-row\"><span class=\"ds-acc-l\">Acumulado</span><span class=\"ds-acc-g\">2,46</span><span class=\"ds-acc-m\">de 5,00 · 40&nbsp;% evaluado</span></p><p class=\"ds-acc-s\">Ya alcanzaste 3,00 con lo evaluado.</p></div>",
+      "css": ".ds-acc{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#151515);background:var(--panel,#fff);padding:16px} .ds-acc p{margin:0} .ds-acc-row{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:4px} .ds-acc-l{font-weight:600} .ds-acc-g{font-size:1.75rem;line-height:1;font-weight:800;font-stretch:90%} .ds-acc-m{color:var(--ink-muted,#4a4a4a)} .ds-acc-s{margin-top:12px !important;font-weight:600}"
+    },
+    {
+      "name": "Gradebook table",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Teacher's Sábana: three header rows (period, category, activity), strong rules at period edges and soft at category edges, sticky name column with its own 1px edge and no shadow, a fixed 0.6em marker slot so decimals align.",
+      "html": "<div class=\"ds-gb-wrap\"><table class=\"ds-gb\"><thead><tr><th rowspan=\"3\" class=\"ds-gb-name\">Estudiante</th><th colspan=\"4\" class=\"ds-gb-pe ds-gb-period\">Corte 1 · 30&nbsp;%</th><th rowspan=\"3\" class=\"ds-gb-pe ds-gb-r\">Acumulado</th><th rowspan=\"3\" class=\"ds-gb-r\">Definitiva</th></tr><tr><th colspan=\"3\" class=\"ds-gb-pe\">Talleres · 50&nbsp;%</th><th rowspan=\"2\" class=\"ds-gb-ce ds-gb-r\">Corte 1</th></tr><tr class=\"ds-gb-last\"><th class=\"ds-gb-pe ds-gb-act\"><a href=\"#\">Taller 1</a></th><th class=\"ds-gb-act\"><a href=\"#\">Taller 2</a><span class=\"ds-gb-mut\">sin publicar</span></th><th class=\"ds-gb-act\">Talleres</th></tr></thead><tbody><tr><th class=\"ds-gb-name\"><span>Ana Pérez</span><small>2000000001</small></th><td class=\"ds-gb-pe\">4,20<i class=\"ds-gb-m\"></i></td><td><span class=\"ds-gb-mut\">—</span><i class=\"ds-gb-m\"></i></td><td class=\"ds-gb-cat\">2,10<i class=\"ds-gb-m\">*</i></td><td class=\"ds-gb-ce ds-gb-per\">1,05<i class=\"ds-gb-m\">*</i></td><td class=\"ds-gb-pe ds-gb-per\">0,32<small>10&nbsp;% evaluado</small></td><td class=\"ds-gb-fin\">0,32<i class=\"ds-gb-m\">*</i></td></tr></tbody></table></div><p class=\"ds-gb-legend\">— sin nota · * faltan notas: lo que falta cuenta como 0 en el componente, el corte y la definitiva.</p>",
+      "css": ".ds-gb-wrap{position:relative;overflow-x:auto;border:1px solid var(--rule-strong,#151515);font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#151515)} .ds-gb{width:100%;border-collapse:collapse;font-size:0.875rem} .ds-gb thead{background:var(--panel,#fff);text-align:left;vertical-align:bottom} .ds-gb thead tr{border-bottom:1px solid var(--rule,#d6d6d6)} .ds-gb thead tr.ds-gb-last{border-bottom-color:var(--rule-strong,#151515)} .ds-gb th,.ds-gb td{padding:8px;font-weight:600} .ds-gb td{text-align:right;font-weight:400;white-space:nowrap} .ds-gb-period{font-weight:800 !important;font-stretch:90%} .ds-gb-act{font-size:0.75rem;text-align:right;max-width:8rem} .ds-gb-act a{color:inherit;text-decoration:underline} .ds-gb-mut{display:block;color:var(--ink-muted,#4a4a4a);font-weight:400} td .ds-gb-mut{display:inline} .ds-gb-r{text-align:right;padding:8px 12px !important} .ds-gb-pe{border-left:1px solid var(--rule-strong,#151515)} .ds-gb-ce{border-left:1px solid var(--rule,#d6d6d6)} .ds-gb-name{position:sticky;left:0;z-index:1;background:var(--panel,#fff);padding:8px 12px !important;text-align:left;min-width:12rem} .ds-gb-name::after{content:'';position:absolute;top:0;bottom:0;right:0;border-right:1px solid var(--rule-strong,#151515)} .ds-gb-name span,.ds-gb-name small{display:block} .ds-gb small{display:block;font-size:0.75rem;font-weight:400;color:var(--ink-muted,#4a4a4a)} .ds-gb-m{display:inline-block;width:0.6em;text-align:left;font-style:normal} .ds-gb-cat{font-weight:600 !important} .ds-gb-per{font-weight:700 !important} .ds-gb-fin{font-weight:800 !important;font-size:1rem;padding:8px 12px !important} .ds-gb-legend{margin:12px 0 0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem;color:var(--ink-muted,#4a4a4a)}"
     }
   ],
   "narrative": {
@@ -424,13 +453,18 @@
       },
       {
         "name": "The Painted Letters Rule",
-        "body": "Bungee appears only where the bus is painted: placard route codes and the wordmark. Everything that is read, including page headings, is Archivo.",
+        "body": "Bungee appears only where the bus is painted: placard route codes and the wordmark. A figure painted as a placard's route (the needed average on the next-stop placard) is a route number and counts as painted; the same figure anywhere else is Archivo. Everything that is read, including page headings, grade figures and table cells, is Archivo.",
         "section": "typography"
       },
       {
         "name": "The Tabular Rule",
         "body": "Numerals are tabular across the whole document (`font-variant-numeric: tabular-nums` on the root).",
         "section": "typography"
+      },
+      {
+        "name": "The Wide Page Exception",
+        "body": "Pages whose subject is a table wider than a phone, the grading grid and the gradebook, widen to 72rem (1152px, `max-w-6xl`): the header band, the main column and the footer all switch to the wide column together, so everything on the page shares one left edge. On a wide page the placard and the publish bar still cap at 48rem, aligned to that left edge; only the table runs the full width, scrolling sideways inside its own 1px strong-rule frame. Every other page keeps the 48rem column.",
+        "section": "layout"
       },
       {
         "name": "The 44px Rule",
@@ -452,13 +486,16 @@
       "Do give the drop-in entrance to the first placard of a page only, inside the reduced-motion guard.",
       "Do write all UI copy in Spanish (Colombia).",
       "Do confirm an irreversible action in a modal placard of the route's own tone, with the irreversibility statement as the only bold block in a 1px Alert border and the safe choice focused first.",
-      "Do lead a way back with the shared back link and its drawn arrow."
+      "Do lead a way back with the shared back link and its drawn arrow.",
+      "Do widen a page to the 72rem column only when its subject is a wide table, and widen header, main and footer together so they share one left edge.",
+      "Do reserve the same trailing marker slot in every grade cell of a table, so decimals align."
     ],
     "donts": [
       "Don't round corners or add shadows; separation is a 1px rule or a change of paint.",
-      "Don't use Bungee for anything but placard route codes and the wordmark.",
+      "Don't use Bungee for anything but placard route codes and the wordmark; a figure painted as a placard's route is a route code, the same figure in a panel or a table is Archivo.",
       "Don't use blue as a content signal for anything except \"what's next for you\" (the livery pinstripe is the only other blue).",
       "Don't put a kicker or eyebrow label above headings; the placard's destination line already sits under its route, inside the same heading.",
+      "Don't separate a sticky column with a shadow; it draws its own 1px strong edge.",
       "Don't add soft gradients; the pinstripe's hard-stop bands are the only gradient.",
       "Don't fade content in or add motion beyond the one placard drop; state changes such as the route dimming are instant colour swaps.",
       "Don't use a typed arrow glyph for navigation; arrows are drawn SVG at 1.75 stroke.",
