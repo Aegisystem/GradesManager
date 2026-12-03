@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { data, Link, redirect } from "react-router";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.detalle";
 import { BackLink } from "~/components/back-link";
@@ -7,7 +7,10 @@ import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
+import { Field, Notice, SecondaryButton } from "~/components/form";
+import { duplicateSection } from "~/services/duplicate.server";
 import { Forbidden } from "~/services/forbidden";
+import { listTerms } from "~/services/terms.server";
 import { getSectionRoster, sectionRoleOf } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
@@ -32,11 +35,29 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     throw NOT_FOUND();
   }
   if (!roster) throw NOT_FOUND();
-  return { name: user.name || user.email, ...roster };
+  return { name: user.name || user.email, ...roster, termCodes: (await listTerms(db)).map((t) => t.code) };
 }
 
-export default function Grupo({ loaderData }: Route.ComponentProps) {
-  const { section, students } = loaderData;
+export async function action({ request, params }: Route.ActionArgs) {
+  const { user, actor } = await requireSignedIn(request);
+  const form = await request.formData();
+  try {
+    const result = await duplicateSection(getDb(env.DB), actor, { email: user.email, emailVerified: true }, params.sectionId, {
+      termCode: form.get("termCode"),
+      sectionNumber: form.get("sectionNumber"),
+    });
+    if (result.ok) throw redirect(`/grupos/${result.id}/plan`);
+    return result;
+  } catch (error) {
+    if (error instanceof Forbidden) throw NOT_FOUND();
+    throw error;
+  }
+}
+
+export default function Grupo({ loaderData, actionData }: Route.ComponentProps) {
+  const { section, students, termCodes } = loaderData;
+  const duplicating = useNavigation().formData !== undefined;
+  const failed = actionData && !actionData.ok ? actionData : undefined;
   return (
     <>
       <SiteHeader signedInName={loaderData.name} />
@@ -97,6 +118,45 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
               </tbody>
             </table>
           </div>
+        </section>
+        <section className="mt-10 space-y-3 border-t border-rule-strong pt-6" aria-labelledby="duplicar">
+          <h2 id="duplicar" className="text-xl font-bold">
+            Duplicar este grupo
+          </h2>
+          <p className="text-sm text-ink-muted">
+            Crea un grupo nuevo con una copia del plan de evaluación, las actividades, las rúbricas y los enunciados. No se
+            copian estudiantes, notas ni historial, y los dos grupos quedan independientes.
+          </p>
+          <Form method="post" noValidate className="grid gap-3 sm:grid-cols-[10rem_10rem_auto] sm:items-start">
+            <div className="space-y-1.5">
+              <label htmlFor="dup-term" className="block text-sm font-semibold">
+                Periodo
+              </label>
+              <select
+                id="dup-term"
+                name="termCode"
+                defaultValue={section.termCode}
+                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+              >
+                {termCodes.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Field
+              id="dup-number"
+              label="Número de grupo"
+              name="sectionNumber"
+              placeholder="02"
+              error={failed?.field === "sectionNumber" ? failed.error : undefined}
+            />
+            <SecondaryButton type="submit" disabled={duplicating} className="h-12 sm:mt-7">
+              {duplicating ? "Duplicando…" : `Duplicar ${section.subjectCode}`}
+            </SecondaryButton>
+          </Form>
+          <Notice tone="error">{failed && failed.field !== "sectionNumber" ? failed.error : undefined}</Notice>
         </section>
       </main>
       <SiteFooter />
