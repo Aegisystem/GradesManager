@@ -5,14 +5,14 @@ import { GoogleSignInButton } from "~/components/google-sign-in-button";
 import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
-import { getSignedIn } from "~/session.server";
+import { hasSession } from "~/session.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Entrar · GradesManager" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  if (await getSignedIn(request)) throw redirect("/inicio");
+  if (await hasSession(request)) throw redirect("/inicio");
   const failed = new URL(request.url).searchParams.has("error");
   return { failed };
 }

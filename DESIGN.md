@@ -247,6 +247,10 @@ The route sign. A section outlined by a 1px strong rule, made of a plate and an 
 ### Inline text
 - **Links in copy:** ink colour, 1px underline offset 0.2em.
 - **Errors:** an alert paragraph in weight 600, in the Alert colour (#b3200f light, #ff8a80 dark).
+- **Fields:** label above (0.875rem, 600), input 48px tall, 1px strong-rule border, panel fill, no radius; the error sits under the input in Alert colour and the input border turns Alert. Placeholders use muted ink.
+- **Secondary button:** 44px tall, 1px strong-rule border, panel fill, 0.875rem 600. For reversible actions (Desactivar, Reactivar).
+- **Notice:** one line after an action, 1px border (Route Green for success, Alert for errors), weight 600, announced with role status or alert.
+- **Tabs:** standard links in a row over a 1px strong rule; the current tab is a panel-filled box joined to the rule, the others are muted text. 44px tall.
 - **Lists:** disc bullets with Route Red markers, 24px indent.
 - **Selection:** yellow highlight with sign-black text. Text caret is Route Red.
 

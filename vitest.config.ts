@@ -6,4 +6,7 @@ export default defineConfig({
   test: {
     include: ["app/**/*.test.ts", "workers/**/*.test.ts"],
   },
+  resolve: {
+    alias: { "~": new URL("./app", import.meta.url).pathname },
+  },
 });

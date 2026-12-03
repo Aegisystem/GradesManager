@@ -4,7 +4,7 @@ import type { Route } from "./+types/home";
 import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
-import { getSignedIn } from "~/session.server";
+import { hasSession } from "~/session.server";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -19,7 +19,7 @@ export function meta({}: Route.MetaArgs) {
 
 // Without a session cookie this never touches the database.
 export async function loader({ request }: Route.LoaderArgs) {
-  if (await getSignedIn(request)) throw redirect("/inicio");
+  if (await hasSession(request)) throw redirect("/inicio");
   return null;
 }
 
