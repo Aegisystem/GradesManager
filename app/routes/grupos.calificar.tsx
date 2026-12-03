@@ -14,7 +14,7 @@ import { formatGrade, parseCriterionValue, valueInput } from "~/lib/grades/grade
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
-import { getGradingSheet, saveGradeRow } from "~/services/grading.server";
+import { clearOverride, getGradingSheet, saveGradeRow, saveTeamRow } from "~/services/grading.server";
 import { isPlanComplete } from "~/services/plan.server";
 import { publishActivity } from "~/services/publishing.server";
 import { getSectionHeader } from "~/services/sections.server";
@@ -51,17 +51,51 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 // Each row keeps its own state; saving a row must not reload the whole sheet. Publishing does reload it, to lock it.
 export function shouldRevalidate({ formMethod, formAction, formData, currentUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
-  if (formData?.get("intent") === "publish") return true;
+  const intent = formData?.get("intent");
+  // Publishing locks the sheet; a team grade or a cleared Override changes several rows: reload.
+  if (intent === "publish" || intent === "team" || intent === "clear-override") return true;
   if (formMethod?.toUpperCase() === "POST" && formAction === currentUrl.pathname) return false;
   return defaultShouldRevalidate;
 }
 
 type GradeResult = { ok: true; enrollmentId: string } | { ok: false; enrollmentId: string; errors: Record<string, string> };
 type PublishOutcome = { intent: "publish"; ok: true; pending: number } | { intent: "publish"; ok: false; error: string };
+type TeamOutcome = { intent: "team"; ok: true; skipped: string[] } | { intent: "team"; ok: false; errors: Record<string, string> };
 
-export async function action({ request, params }: Route.ActionArgs): Promise<GradeResult | PublishOutcome> {
+export async function action({ request, params }: Route.ActionArgs): Promise<GradeResult | PublishOutcome | TeamOutcome> {
   const { user, ctx } = await context(request, params.sectionId);
   const form = await request.formData();
+  if (form.get("intent") === "team" || form.get("intent") === "clear-override") {
+    try {
+      if (form.get("intent") === "clear-override") {
+        await clearOverride(ctx, params.activityId, String(form.get("enrollmentId") ?? ""));
+        return { intent: "team", ok: true, skipped: [] };
+      }
+      let values: Record<string, string> = {};
+      try {
+        values = JSON.parse(String(form.get("values") ?? "{}"));
+      } catch {
+        return { intent: "team", ok: false, errors: { row: "No pudimos leer las notas enviadas." } };
+      }
+      const result = await saveTeamRow(
+        ctx,
+        params.activityId,
+        String(form.get("teamId") ?? ""),
+        {
+          values,
+          late: form.get("late") === "true",
+          notSubmitted: form.get("notSubmitted") === "true",
+          feedback: String(form.get("feedback") ?? ""),
+          reason: form.has("reason") ? String(form.get("reason")) : undefined,
+        },
+        user.id,
+      );
+      return result.ok ? { intent: "team", ok: true, skipped: result.skipped } : { intent: "team", ok: false, errors: result.errors };
+    } catch (error) {
+      if (error instanceof Forbidden) throw NOT_FOUND();
+      throw error;
+    }
+  }
   if (form.get("intent") === "publish") {
     try {
       return { intent: "publish", ...(await publishActivity(ctx, params.activityId, user.id)) };
@@ -308,6 +342,7 @@ function GradeRow({
       <th scope="row" className={`sticky left-0 z-10 min-w-48 bg-panel px-3 py-2 text-left font-semibold ${STICKY_EDGE}`}>
         <span className="block">{row.name}</span>
         <span className="block text-xs font-normal text-ink-muted">{row.code}</span>
+        {row.override && <OverrideBadge enrollmentId={row.enrollmentId} name={row.name} disabled={locked} />}
       </th>
       {criteria.map((c) => {
         const error = invalid[c.id] ?? serverErrors[c.id];
@@ -561,6 +596,10 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
           />
         )}
 
+        {activity.byTeam && activity.criteria.length > 0 && !sheet.closed && (
+          <TeamPanel teams={sheet.teams} rows={sheet.rows} criteria={activity.criteria} requiresOnTime={activity.requiresOnTime} published={activity.published} />
+        )}
+
         {activity.criteria.length === 0 ? (
           <p className="mt-8 font-semibold text-alert">
             Esta actividad no tiene rúbrica. Agrega al menos un criterio en{" "}
@@ -607,7 +646,8 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
               <tbody>
                 {sheet.rows.map((row) => (
                   <GradeRow
-                    key={row.enrollmentId}
+                    // Remount when the server's row changes (a team grade reached it), never on local edits.
+                    key={`${row.enrollmentId}:${JSON.stringify([row.values, row.late, row.notSubmitted, row.feedback, row.override])}`}
                     activityId={activity.id}
                     row={row}
                     criteria={activity.criteria}
@@ -783,5 +823,134 @@ function PublishBar({
         </Placard>
       </dialog>
     </section>
+  );
+}
+
+function OverrideBadge({ enrollmentId, name, disabled }: { enrollmentId: string; name: string; disabled: boolean }) {
+  const fetcher = useFetcher();
+  return (
+    <span className="mt-1 block text-xs font-semibold text-ink-muted">
+      Ajuste individual
+      {!disabled && (
+        <fetcher.Form method="post" className="inline">
+          <input type="hidden" name="intent" value="clear-override" />
+          <input type="hidden" name="enrollmentId" value={enrollmentId} />
+          <button type="submit" className="ml-1 cursor-pointer underline" aria-label={`Volver a la nota del equipo para ${name}`}>
+            · usar la del equipo
+          </button>
+        </fetcher.Form>
+      )}
+    </span>
+  );
+}
+
+/** Team activities: grade each team once; the grade is copied to every member without an Override. */
+function TeamPanel({
+  teams,
+  rows,
+  criteria,
+  requiresOnTime,
+  published,
+}: {
+  teams: Sheet["teams"];
+  rows: Row[];
+  criteria: Criterion[];
+  requiresOnTime: boolean;
+  published: boolean;
+}) {
+  return (
+    <section aria-labelledby="equipos" className="mt-6 max-w-3xl space-y-3 border border-rule-strong bg-panel px-4 py-4 sm:px-5">
+      <h2 id="equipos" className="font-bold">
+        Calificar por equipo
+      </h2>
+      <p className="text-sm text-ink-muted">
+        La nota del equipo se copia a cada integrante al guardar. Quien tenga un ajuste individual conserva su nota; cambiar de
+        equipo después no cambia notas ya puestas.
+      </p>
+      {teams.length === 0 && <p className="text-sm font-semibold text-alert">Este grupo aún no tiene equipos. Créalos en «Equipos».</p>}
+      {teams.map((t) => (
+        <TeamForm key={t.id} team={t} members={rows.filter((r) => t.memberIds.includes(r.enrollmentId))} criteria={criteria} requiresOnTime={requiresOnTime} published={published} />
+      ))}
+    </section>
+  );
+}
+
+function TeamForm({
+  team,
+  members,
+  criteria,
+  requiresOnTime,
+  published,
+}: {
+  team: Sheet["teams"][number];
+  members: Row[];
+  criteria: Criterion[];
+  requiresOnTime: boolean;
+  published: boolean;
+}) {
+  const fetcher = useFetcher<TeamOutcome>({ key: `team-${team.id}` });
+  const result = fetcher.state === "idle" ? fetcher.data : undefined;
+  const failed = result && !result.ok ? result.errors : undefined;
+  return (
+    <fetcher.Form
+      method="post"
+      className="space-y-2 border-t border-rule pt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const values = Object.fromEntries(criteria.map((c) => [c.id, String(data.get(`c:${c.id}`) ?? "")]));
+        fetcher.submit(
+          {
+            intent: "team",
+            teamId: team.id,
+            values: JSON.stringify(values),
+            late: String(data.get("late") === "on"),
+            notSubmitted: String(data.get("notSubmitted") === "on"),
+            feedback: String(data.get("feedback") ?? ""),
+            ...(published ? { reason: String(data.get("reason") ?? "") } : {}),
+          },
+          { method: "post" },
+        );
+      }}
+    >
+      <p className="font-semibold">
+        {team.name} <span className="text-sm font-normal text-ink-muted">· {members.map((m) => m.name).join(", ") || "sin integrantes"}</span>
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        {criteria.map((c) => (
+          <label key={c.id} className="space-y-1 text-sm font-semibold">
+            <span className="block">{c.name}</span>
+            <input name={`c:${c.id}`} inputMode="decimal" autoComplete="off" className="h-11 w-20 border border-rule-strong bg-panel px-2 text-right text-ink" />
+          </label>
+        ))}
+        {requiresOnTime && (
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name="late" className="size-5 accent-[var(--ink)]" /> Tarde
+          </label>
+        )}
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" name="notSubmitted" className="size-5 accent-[var(--ink)]" /> No entregó
+        </label>
+      </div>
+      <label className="block space-y-1 text-sm font-semibold">
+        <span className="block">Observación para el equipo</span>
+        <input name="feedback" maxLength={2000} className="h-11 w-full border border-rule-strong bg-panel px-2 text-ink" />
+      </label>
+      {published && (
+        <label className="block space-y-1 text-sm font-semibold">
+          <span className="block">Motivo de la modificación</span>
+          <input name="reason" maxLength={500} className="h-11 w-full border border-rule-strong bg-panel px-2 text-ink" />
+        </label>
+      )}
+      <SecondaryButton type="submit" disabled={fetcher.state !== "idle" || members.length === 0}>
+        {fetcher.state !== "idle" ? "Guardando…" : `Calificar ${team.name}`}
+      </SecondaryButton>
+      {failed && <p className="text-sm font-semibold text-alert">{Object.values(failed)[0]}</p>}
+      {result?.ok && (
+        <p className="text-sm" role="status">
+          Guardado.{result.skipped.length > 0 ? ` Conservan su ajuste individual: ${result.skipped.join(", ")}.` : ""}
+        </p>
+      )}
+    </fetcher.Form>
   );
 }

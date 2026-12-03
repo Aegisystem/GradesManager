@@ -71,6 +71,7 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
             name: form.get("name") ?? "",
             briefUrl: form.get("briefUrl") ?? "",
             requiresOnTime: form.get("requiresOnTime") === "on",
+            byTeam: form.get("byTeam") === "on",
           })
         : intent === "add-criterion"
           ? await plan.addCriterion(ctx, params.activityId, criterionInput())
@@ -279,7 +280,11 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               />
               <span>Exige entrega a tiempo (una entrega tarde vale 0)</span>
             </label>
-            {detailsResult && !detailsResult.ok && (detailsResult.field === "requiresOnTime" || detailsResult.field === undefined) && (
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" name="byTeam" defaultChecked={activity.byTeam} className="size-5 accent-[var(--ink)]" />
+              <span>Se califica por equipos (la nota del equipo se copia a cada integrante)</span>
+            </label>
+            {detailsResult && !detailsResult.ok && (detailsResult.field === "requiresOnTime" || detailsResult.field === "byTeam" || detailsResult.field === undefined) && (
               <p role="alert" className="text-sm font-semibold text-alert">
                 {detailsResult.error}
               </p>
