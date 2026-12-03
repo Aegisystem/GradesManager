@@ -4,6 +4,8 @@ export default [
   index("routes/home.tsx"),
   route("entrar", "routes/entrar.tsx"),
   route("inicio", "routes/inicio.tsx"),
+  route("grupos/nuevo", "routes/grupos.nuevo.tsx"),
+  route("grupos/:sectionId", "routes/grupos.detalle.tsx"),
   route("admin", "routes/admin.tsx", [
     index("routes/admin._index.tsx"),
     route("docentes", "routes/admin.docentes.tsx"),

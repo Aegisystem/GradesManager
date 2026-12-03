@@ -229,7 +229,7 @@ Square corners throughout (0px; the radius scale is removed). Borders are always
 ### Placard (signature)
 The route sign. A section outlined by a 1px strong rule, made of a plate and an optional panel.
 - **Plate:** enamel tone background, padding 14px top, 16px bottom, 16px sides (20px from 640px). Holds the route in Bungee and the destination in condensed capitals, 8px apart, inside one heading (h1 when it is the page's main subject, otherwise h2).
-- **Tones:** red (section or public destination), green (administration), blue (what's next, reserved), blank (sign-black plate, yellow lettering: an unlit sign, used for the "SIN RUTA" empty state). Tone colours are identical in both themes.
+- **Tones:** red (section or public destination), green (administration), blue (what's next, reserved), blank (sign-black plate, yellow lettering: an unlit sign that is not a section route — the "SIN RUTA" empty state and the teacher's "DOCENTE" sign for loading class lists). Tone colours are identical in both themes.
 - **Panel:** panel-colour background, ink text, 1px strong rule above, 16px padding (20px sides from 640px), blocks 12px apart. Holds explanation, actions, and forms.
 - **Entrance:** the drop-in motion, on the first placard of a page only.
 

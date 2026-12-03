@@ -1,10 +1,13 @@
+import { env } from "cloudflare:workers";
 import { Link } from "react-router";
 
 import type { Route } from "./+types/inicio";
 import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
+import { getDb } from "~/db/client";
 import { can } from "~/lib/permissions";
+import { listMySections } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
 
 export function meta({}: Route.MetaArgs) {
@@ -13,18 +16,31 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, actor } = await requireSignedIn(request);
+  // Only verified emails get a session (sign-in rejects the rest).
+  const sections = await listMySections(getDb(env.DB), actor, { email: user.email, emailVerified: true });
   return {
     name: user.name || user.email,
     email: user.email,
     canAdminister: can(actor, "manageTeachers"),
     isTeacher: actor.isTeacher,
-    // Sections arrive with #6 (MATR43 import); until then nobody has one.
-    sections: [] as { id: string }[],
+    teaching: sections.teaching,
+    enrolled: sections.enrolled,
   };
 }
 
+const LINK = "inline-flex min-h-11 items-center font-semibold underline";
+
 export default function Inicio({ loaderData }: Route.ComponentProps) {
-  const { name, email, canAdminister, isTeacher, sections } = loaderData;
+  const { name, email, canAdminister, isTeacher, teaching, enrolled } = loaderData;
+  const nothing = !canAdminister && !isTeacher && enrolled.length === 0;
+  // Only the first placard on the page drops in.
+  let first = true;
+  const enter = () => {
+    const value = first;
+    first = false;
+    return value;
+  };
+
   return (
     <>
       <SiteHeader signedInName={name} />
@@ -32,36 +48,76 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
         <h1 className="text-2xl font-extrabold [font-stretch:90%] sm:text-3xl">Tus grupos</h1>
 
         <div className="mt-6 space-y-6">
+          {enrolled.map((s) => (
+            <Placard
+              key={s.id}
+              tone="red"
+              route={s.subjectCode}
+              suffix={`GR ${s.sectionNumber}`}
+              destination={s.subjectName}
+              enter={enter()}
+            >
+              <p>
+                Periodo {s.termCode}
+                {s.teacherName ? ` · Docente: ${s.teacherName}` : ""}
+              </p>
+              <p className="text-ink-muted">Tus notas aparecerán aquí cuando el docente las publique.</p>
+            </Placard>
+          ))}
+
+          {isTeacher && (
+            <>
+              {teaching.map((s) => (
+                <Placard
+                  key={s.id}
+                  tone="red"
+                  route={s.subjectCode}
+                  suffix={`GR ${s.sectionNumber}`}
+                  destination={s.subjectName}
+                  enter={enter()}
+                >
+                  <p>
+                    Periodo {s.termCode} · {s.students} estudiantes · lo dictas tú
+                  </p>
+                  <p>
+                    <Link to={`/grupos/${s.id}`} className={LINK}>
+                      Ver lista de clase
+                    </Link>
+                  </p>
+                </Placard>
+              ))}
+              <Placard
+                tone="blank"
+                route="DOCENTE"
+                destination={teaching.length === 0 ? "Aún no dictas ningún grupo" : "Cargar más grupos"}
+                enter={enter()}
+              >
+                <p>Crea tus grupos subiendo el reporte MATR43 del sistema académico.</p>
+                <p>
+                  <Link to="/grupos/nuevo" className={LINK}>
+                    Cargar lista de clase (MATR43)
+                  </Link>
+                </p>
+              </Placard>
+            </>
+          )}
+
           {canAdminister && (
-            <Placard tone="green" route="ADMIN" destination="Docentes y periodos académicos" enter>
+            <Placard tone="green" route="ADMIN" destination="Docentes y periodos académicos" enter={enter()}>
               <p>Invita a los docentes y crea los periodos académicos.</p>
-              <p className="flex flex-wrap gap-x-6 gap-y-1 font-semibold">
-                <Link to="/admin/docentes" className="inline-flex min-h-11 items-center underline">
+              <p className="flex flex-wrap gap-x-6 gap-y-1">
+                <Link to="/admin/docentes" className={LINK}>
                   Docentes
                 </Link>
-                <Link to="/admin/periodos" className="inline-flex min-h-11 items-center underline">
+                <Link to="/admin/periodos" className={LINK}>
                   Periodos
                 </Link>
               </p>
             </Placard>
           )}
 
-          {isTeacher && (
-            <Placard tone="red" route="DOCENTE" destination="Aún no dictas ningún grupo" enter={!canAdminister}>
-              <p>
-                En la próxima versión crearás tus grupos cargando la lista de clase (MATR43) del
-                sistema académico.
-              </p>
-            </Placard>
-          )}
-
-          {sections.length === 0 && !canAdminister && !isTeacher && (
-            <Placard
-              tone="blank"
-              route="SIN RUTA"
-              destination="No estás inscrito en ningún grupo"
-              enter
-            >
+          {nothing && (
+            <Placard tone="blank" route="SIN RUTA" destination="No estás inscrito en ningún grupo" enter={enter()}>
               <p>
                 Cuando un docente cargue la lista de clase de su grupo con tu correo, el grupo aparece
                 aquí.
