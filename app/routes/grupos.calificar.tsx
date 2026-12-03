@@ -105,6 +105,9 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Gra
 
 type Sheet = Awaited<ReturnType<typeof getGradingSheet>>;
 
+// The sticky name column keeps its own 1px edge, so scrolled cells never slide under it unruled.
+const STICKY_EDGE = "after:absolute after:inset-y-0 after:right-0 after:border-r after:border-rule-strong";
+
 function toggled(set: ReadonlySet<string>, id: string, on: boolean): ReadonlySet<string> {
   if (set.has(id) === on) return set;
   const next = new Set(set);
@@ -265,7 +268,7 @@ function GradeRow({
         if (dirty && !rowRef.current?.contains(e.relatedTarget as Node | null)) save();
       }}
     >
-      <th scope="row" className="sticky left-0 z-10 min-w-48 bg-panel px-3 py-2 text-left font-semibold">
+      <th scope="row" className={`sticky left-0 z-10 min-w-48 bg-panel px-3 py-2 text-left font-semibold ${STICKY_EDGE}`}>
         <span className="block">{row.name}</span>
         <span className="block text-xs font-normal text-ink-muted">{row.code}</span>
       </th>
@@ -405,7 +408,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
+      <SiteHeader signedInName={loaderData.name} wide />
       <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
         <BackLink to={`/grupos/${section.id}/plan/actividades/${activity.id}`}>{activity.name}</BackLink>
         <div className="max-w-3xl">
@@ -470,7 +473,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-rule-strong bg-panel text-left">
-                  <th scope="col" className="sticky left-0 z-10 bg-panel px-3 py-2 font-semibold">
+                  <th scope="col" className={`sticky left-0 z-10 bg-panel px-3 py-2 font-semibold ${STICKY_EDGE}`}>
                     Estudiante
                   </th>
                   {activity.criteria.map((c) => (
@@ -522,7 +525,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
           {message}
         </p>
       </main>
-      <SiteFooter />
+      <SiteFooter wide />
     </>
   );
 }

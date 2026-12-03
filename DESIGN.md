@@ -157,7 +157,7 @@ Four enamel paints on a neutral ground that flips between white and graphite.
 - **Admin Green** (enamel-green): the administration route's placard only; also the lower band of the pinstripe.
 
 ### Tertiary
-- **Next-Stop Blue** (enamel-blue): reserved for "what's next for you". No shipped screen uses a blue placard yet; the only current use is the upper band of the livery pinstripe, which is part of the painted bus, not a content signal.
+- **Next-Stop Blue** (enamel-blue): reserved for "what's next for you". Its one content use is the student's next-stop placard on the grades page, which paints the average still needed to pass; the other blue is the upper band of the livery pinstripe, which is part of the painted bus, not a content signal.
 
 ### Neutral
 - **Sign Black** (sign-black): ink in light theme, the blank (unlit) placard in both themes, the hard rule under the yellow band in both themes, the primary button fill in light theme, the focus ring in light theme.
@@ -189,24 +189,26 @@ The code exposes roles, not paints: `ground`, `panel`, `ink`, `ink-muted`, `rule
 **Character:** Bungee is the sign painter's lettering, blocky and vertical-metric, used only where something is painted on the bus. Archivo does the reading, narrowed with its width axis for headings and destination lines so they feel like signage without becoming a second display face. Numbers are tabular everywhere, because grades line up.
 
 ### Hierarchy
-- **Route** (Bungee 400, clamp(1.75rem, 7vw, 2.5rem), line-height 1): the route code on a placard ("NOTAS", "ENTRAR", "ADMIN", "SIN RUTA"). An optional suffix sits on the same line at 0.6em after a middle dot.
+- **Route** (Bungee 400, clamp(1.75rem, 7vw, 2.5rem), line-height 1): the route code on a placard ("NOTAS", "ENTRAR", "ADMIN", "SIN RUTA"). An optional suffix sits on the same line at 0.6em after a middle dot. A route may be a number, as a bus route is: the next-stop placard paints the needed average ("1,13") as its route.
 - **Wordmark** (Bungee 400, 1.125rem on phones, 1.25rem from 640px): "GradesManager" in the livery band, links home.
 - **Headline** (Archivo 800, 1.5rem on phones and 1.875rem from 640px, width 90%): the page heading outside placards ("Tus grupos", legal page titles).
 - **Destination** (Archivo 800, 0.95rem, uppercase, 0.04em tracking, width 85%): the line under the route. Route and destination share one heading element.
 - **Period heading** (Archivo 800, 1.25rem on phones and 1.5rem from 640px, width 90%): the "Corte N" heading above each route on the student grades page; the headline's voice one step down.
-- **Grade figure** (Archivo 800, 1.75rem, line-height 1, width 90%): a published grade at a route stop, right-aligned. Pending stops show "Pendiente" in muted ink at body weight 600 instead of a figure.
+- **Grade figure** (Archivo 800, 1.75rem, line-height 1, width 90%): a published grade at a route stop, right-aligned, and the accumulated grade in a placard's Acumulado row. Pending stops show "Pendiente" in muted ink at body weight 600 instead of a figure.
 - **Title** (Archivo 700, 1.25rem): legal section headings.
 - **Body** (Archivo 400, 1rem; 1.125rem for the home lede): panel copy, capped at 60ch on home and 70ch on legal pages (legal body at line-height 1.625).
 - **Label** (Archivo 600, 0.875rem): header actions, footer links, consent line, button text sits at 1rem 600.
 
 ### Named Rules
-**The Painted Letters Rule.** Bungee appears only where the bus is painted: placard route codes and the wordmark. Everything that is read, including page headings, is Archivo.
+**The Painted Letters Rule.** Bungee appears only where the bus is painted: placard route codes and the wordmark. A figure painted as a placard's route (the needed average on the next-stop placard) is a route number and counts as painted; the same figure anywhere else is Archivo. Everything that is read, including page headings, grade figures and table cells, is Archivo.
 
 **The Tabular Rule.** Numerals are tabular across the whole document (`font-variant-numeric: tabular-nums` on the root).
 
 ## Layout
 
 A single centred column. Content pages cap at 48rem (768px); the sign-in page narrows to 28rem (448px) so the sign-in placard reads as one object. Page gutters are 16px on phones and 24px from 640px. The header band is 64px tall with its contents on the same 48rem column. Main content starts 40px below the pinstripe on phones and 64px from 640px (32px / 48px on the signed-in home, which leads with a page heading). Placards stack full width with 24px between them; inside a panel, blocks stack 12px apart. The footer sits 64px below the content, separated by a soft 1px rule, links wrapping with 24px horizontal and 8px vertical gaps.
+
+**The Wide Page Exception.** Pages whose subject is a table wider than a phone, the grading grid and the gradebook, widen to 72rem (1152px, `max-w-6xl`): the header band, the main column and the footer all switch to the wide column together, so everything on the page shares one left edge. On a wide page the placard and the publish bar still cap at 48rem, aligned to that left edge; only the table runs the full width, scrolling sideways inside its own 1px strong-rule frame. Every other page keeps the 48rem column.
 
 Breakpoint: one, at 640px (Tailwind `sm`), which widens gutters, placard padding (16px to 20px horizontally) and heading sizes. Nothing reflows into columns.
 
@@ -233,9 +235,21 @@ Square corners throughout (0px; the radius scale is removed). Borders are always
 ### Placard (signature)
 The route sign. A section outlined by a 1px strong rule, made of a plate and an optional panel.
 - **Plate:** enamel tone background, padding 14px top, 16px bottom, 16px sides (20px from 640px). Holds the route in Bungee and the destination in condensed capitals, 8px apart, inside one heading (h1 when it is the page's main subject, otherwise h2).
-- **Tones:** red (section or public destination), green (administration), blue (what's next, reserved), blank (sign-black plate, yellow lettering: an unlit sign that is not a section route — the "SIN RUTA" empty state and the teacher's "DOCENTE" sign for loading class lists). Tone colours are identical in both themes.
+- **Tones:** red (section or public destination), green (administration), blue (what's next for this person), blank (sign-black plate, yellow lettering: an unlit sign that is not a section route — the "SIN RUTA" empty state and the teacher's "DOCENTE" sign for loading class lists). Tone colours are identical in both themes.
 - **Panel:** panel-colour background, ink text, 1px strong rule above, 16px padding (20px sides from 640px), blocks 12px apart. Holds explanation, actions, and forms.
 - **Entrance:** the drop-in motion, on the first placard of a page only.
+
+### Acumulado row (student grades)
+The student's standing, at the top of the red section placard's panel, before the "Solo tú ves estas notas" note.
+- **Row:** one baseline-aligned, wrapping line: "Acumulado" in weight 600, the accumulated grade as a grade figure (Archivo 800, 1.75rem, width 90%), then "de 5,00 · N % evaluado" in muted ink. The percent sign is held to its number with a no-break space. 12px between the three parts.
+- **Standing lines:** at most one plain line under the row, weight 600, no colour or border: "Ya alcanzaste 3,00 con lo evaluado." when the pass is secured, or "Con lo evaluado hasta ahora ya no es posible llegar a 3,00." when it is out of reach. When the plan does not add up to 100 %, a body-weight line says the needed average appears once it does. None of these lines shows for a withdrawn student or before anything is published.
+
+### Next-stop placard (student grades)
+The one shipped blue placard, directly under the section placard (24px gap) and only when the student still needs something to pass.
+- **Route:** the needed average, painted in Bungee as the route ("1,13").
+- **Destination:** "PARA PASAR: PROMEDIO EN EL N % QUE FALTA".
+- **Panel:** one sentence explaining the average is weighted by each remaining activity.
+- **Never** shown in the reached, unreachable or plan-incomplete states, and never for a withdrawn student. It takes no entrance motion; the section placard above it has it.
 
 ### Route (signature, student grades)
 A grading period drawn as a bus route, one stop per published activity, under a "Corte N" period heading.
@@ -251,6 +265,18 @@ The teacher's way to release an activity's grades, at the foot of the grading gr
 - **Blocked:** when the plan or the rubric does not add up to 100 %, the button is withheld and a strip below a soft 1px rule carries the reason in Alert, weight 600, 0.875rem, with an underlined link to the screen that fixes it.
 - **Published:** the bar is replaced by a Notice ("Publicada. …") that takes focus after publishing.
 - **Confirmation:** a native modal dialog, at most 34rem wide with 1rem clearance on each side, over the black 60% scrim. Its content is a red placard: route "PUBLICAR", destination the activity name, the panel holding what students will see, the pending count, and the irreversibility statement. That statement is the only bold block, set inside a 1px Alert border with 12px by 8px padding. Actions sit at the end, right-aligned from 640px and stacked on phones with the primary first: a 48px secondary "Cancelar", which takes focus when the dialog opens, and the primary "Sí, publicar".
+
+### Gradebook table ("Sábana")
+The teacher's whole-section grade sheet, on a wide page under a red placard (destination "SÁBANA DE NOTAS"). It shares its frame and sticky column with the grading grid.
+- **Frame:** a 1px strong-rule border, scrolling sideways inside itself; a focusable region labelled with the section. Table text 0.875rem; cells padded 8px by 8px (12px sides for the name and the two final columns).
+- **Header, three rows on the panel fill, bottom-aligned:** first the period and its weight ("Corte 1 · 30 %") in Archivo 800 at width 90%, the period heading's voice; then each category and its weight in weight 600; then each activity as an underlined link to its grading grid, 0.75rem, with "sin publicar" under it in muted ink at normal weight when it is unpublished. Each category ends in its own grade column, each period in a period-grade column, and the sheet ends with "Acumulado" and "Definitiva". Soft rules between header rows; a strong rule closes the header.
+- **Edges:** a strong 1px vertical rule at every period edge (and before Acumulado), a soft 1px rule at every category edge. Body rows are divided by soft rules.
+- **Weight ladder:** activity cells regular, category cells 600, period cells 700, Acumulado 700 with "N % evaluado" under it in 0.75rem muted ink, Definitiva 800 at 1rem.
+- **Grade cell:** right-aligned, tabular. Every cell reserves a fixed 0.6em trailing slot for the "*" marker (faltan notas, also given to screen readers as text), so decimals align down a column whether or not the marker is present. A muted "—" marks no grade.
+- **Legend:** one 0.875rem muted line under the table, explaining "—" and "*". It shows only when the table does; an empty roster or a plan with no activities shows a muted sentence instead.
+
+### Sticky name column (grading grid and gradebook)
+The student column stays put while grades scroll under it. It is panel-filled and draws its own 1px strong right edge with a pseudo-element pinned to its right side, so scrolled cells never slide under it unruled. It has no shadow: the edge is a rule, as everywhere else. The name sits in weight 600 with the student code under it in 0.75rem muted ink.
 
 ### Back link
 The way back to the page above, at the top of a page, 16px above the placard. Archivo 600, 0.875rem, underlined, 44px tap target, led by a drawn arrow: a 16px SVG with a 1.75 stroke and square caps in the current text colour, 6px from the label. It is shared by every page that has a parent; the arrow is never a text glyph.
@@ -288,12 +314,15 @@ The way back to the page above, at the top of a page, 16px above the placard. Ar
 - **Do** write all UI copy in Spanish (Colombia).
 - **Do** confirm an irreversible action in a modal placard of the route's own tone, with the irreversibility statement as the only bold block in a 1px Alert border and the safe choice focused first.
 - **Do** lead a way back with the shared back link and its drawn arrow.
+- **Do** widen a page to the 72rem column only when its subject is a wide table, and widen header, main and footer together so they share one left edge.
+- **Do** reserve the same trailing marker slot in every grade cell of a table, so decimals align.
 
 ### Don't:
 - **Don't** round corners or add shadows; separation is a 1px rule or a change of paint.
-- **Don't** use Bungee for anything but placard route codes and the wordmark.
+- **Don't** use Bungee for anything but placard route codes and the wordmark; a figure painted as a placard's route is a route code, the same figure in a panel or a table is Archivo.
 - **Don't** use blue as a content signal for anything except "what's next for you" (the livery pinstripe is the only other blue).
 - **Don't** put a kicker or eyebrow label above headings; the placard's destination line already sits under its route, inside the same heading.
+- **Don't** separate a sticky column with a shadow; it draws its own 1px strong edge.
 - **Don't** add soft gradients; the pinstripe's hard-stop bands are the only gradient.
 - **Don't** fade content in or add motion beyond the one placard drop; state changes such as the route dimming are instant colour swaps.
 - **Don't** use a typed arrow glyph for navigation; arrows are drawn SVG at 1.75 stroke.

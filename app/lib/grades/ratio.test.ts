@@ -27,6 +27,15 @@ describe("Ratio", () => {
     expect(() => Ratio.of(1).div(Ratio.zero())).toThrow(RangeError);
   });
 
+  it("subtracts and rounds up for amounts that must be enough", () => {
+    expect(Ratio.of(3).sub(Ratio.of(1, 4)).toString()).toBe("11/4");
+    expect(Ratio.of(2991, 1000).ceilFixed(2)).toBe("3.00");
+    expect(Ratio.of(299, 100).ceilFixed(2)).toBe("2.99");
+    expect(Ratio.of(1, 3).ceilFixed(2)).toBe("0.34");
+    expect(Ratio.of(-1, 3).ceilFixed(2)).toBe("-0.33");
+    expect(Ratio.zero().ceilFixed(2)).toBe("0.00");
+  });
+
   it("compares", () => {
     expect(Ratio.of(3, 1).compare(Ratio.of(299, 100))).toBe(1);
     expect(Ratio.of(3, 1).compare(Ratio.of(300, 100))).toBe(0);

@@ -32,6 +32,10 @@ export class Ratio {
     return Ratio.of(this.num * o.den + o.num * this.den, this.den * o.den);
   }
 
+  sub(o: Ratio): Ratio {
+    return Ratio.of(this.num * o.den - o.num * this.den, this.den * o.den);
+  }
+
   mul(o: Ratio): Ratio {
     return Ratio.of(this.num * o.num, this.den * o.den);
   }
@@ -61,6 +65,15 @@ export class Ratio {
     const fraction = (units % scale).toString().padStart(decimals, "0");
     const text = decimals > 0 ? `${whole}.${fraction}` : `${whole}`;
     return negative && units !== 0n ? `-${text}` : text;
+  }
+
+  /** Rounded up (toward +infinity) to `decimals` places, as "2.99". For amounts that must be enough, like "needed to pass". */
+  ceilFixed(decimals: number): string {
+    const scale = 10n ** BigInt(decimals);
+    const scaled = this.num * scale;
+    let units = scaled / this.den;
+    if (scaled % this.den !== 0n && scaled > 0n) units += 1n;
+    return Ratio.of(units, scale).toFixed(decimals);
   }
 
   toString(): string {

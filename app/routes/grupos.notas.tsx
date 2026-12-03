@@ -34,6 +34,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       name: user.name || user.email,
       section,
       withdrawn: mine.withdrawn,
+      current: mine.current,
       // Dates are formatted here so the server and the browser render the same text.
       activities: mine.activities.map(({ publishedAt, ...a }) => ({ ...a, publishedOn: publishedAt ? formatDay(publishedAt) : null })),
     };
@@ -45,8 +46,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 type Activity = Route.ComponentProps["loaderData"]["activities"][number];
 
+// Keeps "%" on the same line as its number, as formatPercent does.
+const NBSP = "\u00a0";
+
 export default function TusNotas({ loaderData }: Route.ComponentProps) {
-  const { section, activities, withdrawn } = loaderData;
+  const { section, activities, withdrawn, current } = loaderData;
+  // "Needed to pass" is for students still on the roster, once something is published.
+  const showNeeded = activities.length > 0 && !withdrawn;
   // Activities arrive ordered by period, so consecutive runs form each period's route.
   const periods: { id: string; name: string; activities: Activity[] }[] = [];
   for (const a of activities) {
@@ -81,9 +87,40 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
               el detalle por criterio y su observación.
             </p>
           ) : (
-            <p className="text-ink-muted">Solo tú ves estas notas. Toca una actividad para ver cómo se calculó.</p>
+            <>
+              {/* Current Grade: points accumulated toward 5.0 from what is published (ADR 0004). */}
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="font-semibold">Acumulado</span>
+                <span className="text-[1.75rem] leading-none font-extrabold [font-stretch:90%]">{formatGrade(current.points)}</span>
+                <span className="text-ink-muted">de 5,00 · {current.evaluatedPercent}{NBSP}% evaluado</span>
+              </p>
+              {showNeeded && current.needed.state === "reached" && <p className="font-semibold">Ya alcanzaste 3,00 con lo evaluado.</p>}
+              {showNeeded && current.needed.state === "unreachable" && (
+                <p className="font-semibold">Con lo evaluado hasta ahora ya no es posible llegar a 3,00.</p>
+              )}
+              {showNeeded && current.needed.state === "unknown" && (
+                <p>Tu docente está ajustando el plan de evaluación. Lo que necesitas para pasar aparece cuando el plan sume 100{NBSP}%.</p>
+              )}
+              <p className="text-ink-muted">Solo tú ves estas notas. Toca una actividad para ver cómo se calculó.</p>
+            </>
           )}
         </Placard>
+
+        {/* The next stop: the one reserved use of blue, for what is next for this student. */}
+        {showNeeded && current.needed.state === "needs" && (
+          <div className="mt-6">
+            <Placard
+              tone="blue"
+              route={formatGrade(current.needed.average)}
+              destination={`Para pasar: promedio en el ${current.openPercent}${NBSP}% que falta`}
+            >
+              <p>
+                Si sacas {formatGrade(current.needed.average)} o más en cada actividad que falta, tu definitiva llega al menos a
+                3,00. Es un promedio según el peso de cada actividad.
+              </p>
+            </Placard>
+          </div>
+        )}
 
         {periods.map((period) => (
           <section key={period.id} aria-labelledby={`corte-${period.id}`} className="mt-10">

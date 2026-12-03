@@ -1,8 +1,9 @@
 import { Link } from "react-router";
 
-export function SiteFooter() {
+/** `wide` matches the wide pages (grading grid, gradebook). */
+export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
-    <footer className="mx-auto mt-16 max-w-3xl px-4 pb-10 sm:px-6">
+    <footer className={`mx-auto mt-16 ${wide ? "max-w-6xl" : "max-w-3xl"} px-4 pb-10 sm:px-6`}>
       <nav
         aria-label="Enlaces legales"
         className="flex flex-wrap gap-x-6 gap-y-2 border-t border-rule pt-5 text-sm text-ink-muted"

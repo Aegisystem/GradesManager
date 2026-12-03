@@ -169,9 +169,14 @@ _UI_: Definitiva
 _Avoid_: Total, overall grade
 
 **Current Grade**:
-The final grade computed only from activities published so far.
+The points a student has accumulated toward the final grade from activities published so far. Each activity carries an equal share of its category's weight; unpublished and Pending activities are still open (ADR 0004).
 _UI_: Acumulado
 _Avoid_: Partial grade, projection, running grade
+
+**Needed to Pass**:
+The average a student needs on the weight still open for their final grade to reach 3.00. It can be "already reached" or "no longer reachable" when it would exceed 5.0.
+_UI_: Para pasar
+_Avoid_: Target, goal, minimum
 
 ## Attendance
 

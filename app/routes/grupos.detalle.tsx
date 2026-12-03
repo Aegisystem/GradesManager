@@ -51,11 +51,14 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
           enter
         >
           <p>
-            Periodo {section.termCode} · {students.length} estudiantes en la lista de clase
+            Periodo {section.termCode} · {students.length} {students.length === 1 ? "estudiante" : "estudiantes"} en la lista de clase
           </p>
-          <p>
+          <p className="flex flex-wrap gap-x-6">
             <Link to={`/grupos/${section.id}/plan`} className="inline-flex min-h-11 items-center font-semibold underline">
               Plan de evaluación
+            </Link>
+            <Link to={`/grupos/${section.id}/sabana`} className="inline-flex min-h-11 items-center font-semibold underline">
+              Sábana de notas
             </Link>
           </p>
         </Placard>
