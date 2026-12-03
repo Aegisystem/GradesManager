@@ -9,6 +9,7 @@ import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
 import { can } from "~/lib/permissions";
 import { parseReason } from "~/lib/reason";
 import { assertCan, Forbidden } from "./forbidden";
+import { CLOSED_ERROR, isClosed } from "./closing.server";
 import { recordEntryIf, type GradeSnapshot } from "./history.server";
 import type { PlanContext } from "./plan.server";
 import { sectionRoleOf } from "./sections.server";
@@ -105,8 +106,10 @@ export async function readRows(
 
 export async function getGradingSheet(ctx: GradingContext, activityId: string) {
   const act = await loadActivity(ctx, activityId);
-  const rows = await readRows(ctx.db, ctx.sectionId, act);
+  const [rows, closed] = await Promise.all([readRows(ctx.db, ctx.sectionId, act), isClosed(ctx.db, ctx.sectionId)]);
   return {
+    /** A closed section is read-only. */
+    closed,
     activity: {
       id: act.id,
       name: act.name,
@@ -157,6 +160,7 @@ export async function saveGradeRow(
   graderId: string,
 ): Promise<SaveResult> {
   const act = await loadActivity(ctx, activityId);
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, errors: { row: CLOSED_ERROR } };
   const student = await ctx.db
     .select({ id: enrollment.id, name: enrollment.name })
     .from(enrollment)

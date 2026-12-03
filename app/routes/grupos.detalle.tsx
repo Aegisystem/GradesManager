@@ -8,6 +8,7 @@ import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { Field, Notice, SecondaryButton } from "~/components/form";
+import { closeSection, reopenSection } from "~/services/closing.server";
 import { duplicateSection } from "~/services/duplicate.server";
 import { Forbidden } from "~/services/forbidden";
 import { listTerms } from "~/services/terms.server";
@@ -41,13 +42,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   const { user, actor } = await requireSignedIn(request);
   const form = await request.formData();
+  const ctx = { db: getDb(env.DB), actor, person: { email: user.email, emailVerified: true }, sectionId: params.sectionId };
   try {
+    const intent = form.get("intent");
+    if (intent === "close") return { intent, ...(await closeSection(ctx, user.id)) };
+    if (intent === "reopen") return { intent, ...(await reopenSection(ctx, form.get("reason"), user.id)) };
     const result = await duplicateSection(getDb(env.DB), actor, { email: user.email, emailVerified: true }, params.sectionId, {
       termCode: form.get("termCode"),
       sectionNumber: form.get("sectionNumber"),
     });
     if (result.ok) throw redirect(`/grupos/${result.id}/plan`);
-    return result;
+    return { intent: "duplicate", ...result };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
     throw error;
@@ -57,7 +62,9 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function Grupo({ loaderData, actionData }: Route.ComponentProps) {
   const { section, students, termCodes } = loaderData;
   const duplicating = useNavigation().formData !== undefined;
-  const failed = actionData && !actionData.ok ? actionData : undefined;
+  const failed = actionData && !actionData.ok && actionData.intent === "duplicate" ? actionData : undefined;
+  const sectionFailed = actionData && !actionData.ok && actionData.intent !== "duplicate" ? actionData : undefined;
+  const closed = section.closedAt !== null;
   return (
     <>
       <SiteHeader signedInName={loaderData.name} />
@@ -119,6 +126,51 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
             </table>
           </div>
         </section>
+        <section className="mt-10 space-y-3 border-t border-rule-strong pt-6" aria-labelledby="cierre">
+          <h2 id="cierre" className="text-xl font-bold">
+            {closed ? "Grupo cerrado" : "Cerrar el grupo"}
+          </h2>
+          {closed ? (
+            <>
+              <p className="text-sm text-ink-muted">
+                El grupo es de solo lectura: nadie puede cambiar notas, plan ni lista. Tus estudiantes lo siguen viendo.
+                Reabrirlo pide un motivo y queda en el historial.
+              </p>
+              <Form method="post" noValidate className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
+                <input type="hidden" name="intent" value="reopen" />
+                <Field
+                  id="reopen-reason"
+                  label="Motivo para reabrir"
+                  name="reason"
+                  maxLength={500}
+                  error={sectionFailed?.field === "reason" ? sectionFailed.error : undefined}
+                />
+                <SecondaryButton type="submit" className="h-12 sm:mt-7">
+                  Reabrir el grupo
+                </SecondaryButton>
+              </Form>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-ink-muted">
+                Ciérralo cuando hayas reportado las definitivas: queda de solo lectura y tus estudiantes lo siguen viendo.
+                Puedes reabrirlo después con un motivo.
+              </p>
+              <details>
+                <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline">Cerrar el grupo…</summary>
+                <Form method="post" className="mt-2 space-y-3 border border-rule-strong bg-panel p-4">
+                  <input type="hidden" name="intent" value="close" />
+                  <p className="font-semibold">¿Cerrar {section.subjectCode} Gr {section.sectionNumber}? Nadie podrá cambiar notas hasta que lo reabras.</p>
+                  <SecondaryButton type="submit" className="h-12">
+                    Sí, cerrar el grupo
+                  </SecondaryButton>
+                </Form>
+              </details>
+            </>
+          )}
+          <Notice tone="error">{sectionFailed && sectionFailed.field !== "reason" ? sectionFailed.error : undefined}</Notice>
+        </section>
+
         <section className="mt-10 space-y-3 border-t border-rule-strong pt-6" aria-labelledby="duplicar">
           <h2 id="duplicar" className="text-xl font-bold">
             Duplicar este grupo

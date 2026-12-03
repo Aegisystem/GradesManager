@@ -24,7 +24,9 @@ export type GradeSnapshot = {
 export type HistoryDetails =
   | { type: "grade"; activity: string; student: string; before: GradeSnapshot | null; after: GradeSnapshot }
   | { type: "weights"; scope: "plan" | "rubric"; activity?: string; changes: { name: string; before: number; after: number }[] }
-  | { type: "publication"; activity: string; pending: number };
+  | { type: "publication"; activity: string; pending: number }
+  | { type: "section"; action: "closed" | "reopened" }
+  | { type: "bonus"; action: "added" | "removed"; student: string; amount: number };
 
 export type HistoryKind = (typeof historyEntry.$inferInsert)["kind"];
 
@@ -102,7 +104,7 @@ export async function listStudentHistory(db: Db, sectionId: string, enrollmentId
         eq(historyEntry.sectionId, sectionId),
         or(
           eq(historyEntry.enrollmentId, enrollmentId),
-          and(isNull(historyEntry.enrollmentId), inArray(historyEntry.kind, ["plan-change", "reopening"])),
+          and(isNull(historyEntry.enrollmentId), inArray(historyEntry.kind, ["plan-change", "closing", "reopening"])),
         ),
       ),
     )

@@ -6,6 +6,7 @@ import { enrollment, section, teacher, term } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
 import type { Actor, SectionRole } from "~/lib/permissions";
 import type { ImportBlock, RosterEntry } from "~/lib/roster-import";
+import { isClosed } from "./closing.server";
 import { assertCan } from "./forbidden";
 
 export type ImportStatus = "created" | "filled" | "already-has-roster" | "unknown-term" | "owned-by-other" | "not-a-teacher";
@@ -144,6 +145,7 @@ export type SectionSummary = {
   subjectName: string;
   sectionNumber: string;
   teacherName: string | null;
+  closedAt: Date | null;
   students: number;
   /** For a section the person is enrolled in: they were withdrawn and keep read-only access. */
   withdrawn?: boolean;
@@ -156,6 +158,7 @@ const summaryColumns = {
   subjectName: section.subjectName,
   sectionNumber: section.sectionNumber,
   teacherName: section.teacherName,
+  closedAt: section.closedAt,
 };
 
 /** The sections someone teaches (when they are an active teacher) and the ones they are enrolled in. */
@@ -293,9 +296,10 @@ export async function applyRoster(
   sectionId: string,
   students: RosterEntry[],
   signature: string,
-): Promise<{ ok: true; diff: RosterDiff } | { ok: false; diff: RosterDiff }> {
+): Promise<{ ok: true; diff: RosterDiff } | { ok: false; diff: RosterDiff; closed?: true }> {
   const current = await rosterOf(db, actor, person, sectionId);
   const diff = diffOf(current, students);
+  if (await isClosed(db, sectionId)) return { ok: false, diff, closed: true };
   if (diff.signature !== signature) return { ok: false, diff };
   const byCode = new Map(current.map((e) => [e.code, e]));
   const now = new Date();

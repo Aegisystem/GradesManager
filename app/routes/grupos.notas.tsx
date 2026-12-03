@@ -82,6 +82,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
             Periodo {section.termCode}
             {section.teacherName ? ` · Docente: ${section.teacherName}` : ""}
           </p>
+          {section.closedAt && <p className="font-semibold">Tu docente cerró este grupo: estas son tus notas finales.</p>}
           {withdrawn && (
             <p className="font-semibold">Ya no estás en la lista de clase de este grupo. Tus notas publicadas siguen aquí.</p>
           )}

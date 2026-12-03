@@ -8,6 +8,7 @@ import { checkWeights, formatPercent, FULL } from "~/lib/plan/weights";
 import { parseReason } from "~/lib/reason";
 import { runAll } from "~/db/batch";
 import { assertCan, Forbidden } from "./forbidden";
+import { CLOSED_ERROR, isClosed } from "./closing.server";
 import { recordEntry } from "./history.server";
 import { isUniqueViolation, sectionRoleOf } from "./sections.server";
 
@@ -222,6 +223,7 @@ async function nextPosition(db: Db, table: typeof gradingPeriod | typeof categor
 
 export async function addPeriod(ctx: PlanContext, input: { name: unknown }): Promise<Created> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const name = parseName(input.name, "El nombre del corte");
   if (!name.ok) return onField("name")(name);
   await ensureDefaultPeriods(ctx.db, ctx.sectionId);
@@ -240,6 +242,7 @@ export async function addPeriod(ctx: PlanContext, input: { name: unknown }): Pro
 
 export async function updatePeriod(ctx: PlanContext, id: string, input: { name: unknown; reportsOn: unknown }): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   if (!(await periodOf(ctx, id))) return fail(NOT_HERE.period);
   const name = parseName(input.name, "El nombre del corte");
   if (!name.ok) return onField("name")(name);
@@ -251,6 +254,7 @@ export async function updatePeriod(ctx: PlanContext, id: string, input: { name: 
 
 export async function deletePeriod(ctx: PlanContext, id: string): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   if (!(await periodOf(ctx, id))) return fail(NOT_HERE.period);
   const [{ value: used }] = await ctx.db.select({ value: count() }).from(category).where(eq(category.gradingPeriodId, id));
   if (used > 0) return fail("Este corte tiene componentes. Muévelos a otro corte o bórralos primero.");
@@ -278,6 +282,7 @@ async function checkCategory(ctx: PlanContext, input: CategoryInput) {
 
 export async function addCategory(ctx: PlanContext, input: CategoryInput): Promise<Created> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const checked = await checkCategory(ctx, input);
   if (!checked.ok) return checked;
   // After publishing a new category starts at 0 %; giving it weight is a Plan Change.
@@ -297,6 +302,7 @@ export async function addCategory(ctx: PlanContext, input: CategoryInput): Promi
 
 export async function updateCategory(ctx: PlanContext, id: string, input: CategoryInput): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const current = await categoryOf(ctx, id);
   if (!current) return fail(NOT_HERE.category);
   const checked = await checkCategory(ctx, input);
@@ -319,6 +325,7 @@ export async function updateCategory(ctx: PlanContext, id: string, input: Catego
 
 export async function deleteCategory(ctx: PlanContext, id: string): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const found = await categoryOf(ctx, id);
   if (!found) return fail(NOT_HERE.category);
   if (found.weight !== 0 && (await anyPublished(ctx))) return fail(PLAN_CHANGE);
@@ -343,6 +350,7 @@ async function checkActivity(ctx: PlanContext, input: ActivityInput) {
 
 export async function addActivity(ctx: PlanContext, input: ActivityInput): Promise<Created> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const checked = await checkActivity(ctx, input);
   if (!checked.ok) return checked;
   const id = crypto.randomUUID();
@@ -362,6 +370,7 @@ export async function addActivity(ctx: PlanContext, input: ActivityInput): Promi
 
 export async function updateActivity(ctx: PlanContext, id: string, input: ActivityInput): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const current = await activityOf(ctx, id);
   if (!current) return fail(NOT_HERE.activity);
   const checked = await checkActivity(ctx, input);
@@ -383,6 +392,7 @@ export async function updateActivity(ctx: PlanContext, id: string, input: Activi
 
 export async function deleteActivity(ctx: PlanContext, id: string): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const found = await activityOf(ctx, id);
   if (!found) return fail(NOT_HERE.activity);
   if (found.publishedAt) return fail("Esta actividad ya está publicada y no se puede borrar.");
@@ -408,6 +418,7 @@ function checkCriterion(input: CriterionInput) {
 
 export async function addCriterion(ctx: PlanContext, activityId: string, input: CriterionInput): Promise<Created> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const target = await activityOf(ctx, activityId);
   if (!target) return fail(NOT_HERE.activity);
   if (target.publishedAt) return fail(PUBLISHED);
@@ -437,6 +448,7 @@ export async function updateCriterion(
   activityId?: string,
 ): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const target = await criterionOf(ctx, id, activityId);
   if (!target) return fail(NOT_HERE.criterion);
   if (target.publishedAt) return fail(PUBLISHED);
@@ -461,6 +473,7 @@ export async function updateCriterion(
 
 export async function deleteCriterion(ctx: PlanContext, id: string, activityId?: string): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const target = await criterionOf(ctx, id, activityId);
   if (!target) return fail(NOT_HERE.criterion);
   if (target.publishedAt) return fail(PUBLISHED);
@@ -523,6 +536,7 @@ async function reweight(
 /** Sets every category's weight at once; after publishing it is a Plan Change that needs a reason. */
 export async function reweightPlan(ctx: PlanContext, weights: Record<string, unknown>, reason: unknown, authorId: string): Promise<Reweighted> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const rows = await ctx.db
     .select({ id: category.id, name: category.name, weight: category.weight })
     .from(category)
@@ -540,6 +554,7 @@ export async function reweightRubric(
   authorId: string,
 ): Promise<Reweighted> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const target = await activityOf(ctx, activityId);
   if (!target) return fail(NOT_HERE.activity);
   const rows = await ctx.db

@@ -17,7 +17,9 @@ const TITLES: Record<HistoryKind, string> = {
   "first-grade": "Nota puesta después de publicar",
   "plan-change": "Cambio de plan",
   publication: "Publicación",
-  reopening: "Reapertura",
+  closing: "Grupo cerrado",
+  reopening: "Grupo reabierto",
+  bonus: "Puntos ganados",
 };
 
 function gradeText(s: GradeSnapshot | null) {
@@ -34,12 +36,16 @@ export function HistoryEntry({ entry, showStudent = false }: { entry: ShownEntry
       ? d.scope === "rubric"
         ? `Cambio de rúbrica · ${d.activity}`
         : "Cambio de plan"
-      : `${TITLES[entry.kind]} · ${d.activity}`;
+      : d.type === "section"
+        ? TITLES[entry.kind]
+        : d.type === "bonus"
+          ? `${TITLES.bonus}${d.action === "removed" ? " retirados" : ""}`
+          : `${TITLES[entry.kind]} · ${d.activity}`;
   return (
     <li className="space-y-1.5 border-b border-rule py-3 last:border-b-0">
       <p className="font-bold">
         {title}
-        {showStudent && d.type === "grade" && <span className="font-semibold text-ink-muted"> · {d.student}</span>}
+        {showStudent && (d.type === "grade" || d.type === "bonus") && <span className="font-semibold text-ink-muted"> · {d.student}</span>}
       </p>
       <p className="text-sm text-ink-muted">
         {entry.when} · {entry.author}
@@ -79,6 +85,12 @@ export function HistoryEntry({ entry, showStudent = false }: { entry: ShownEntry
           {d.pending === 0
             ? "Todos los estudiantes tenían nota."
             : `${d.pending} ${d.pending === 1 ? "estudiante seguía pendiente" : "estudiantes seguían pendientes"}.`}
+        </p>
+      )}
+      {d.type === "bonus" && (
+        <p>
+          {d.action === "added" ? "+" : "−"}
+          {formatGrade((d.amount / 100).toFixed(2))} en la definitiva
         </p>
       )}
       {entry.reason && (

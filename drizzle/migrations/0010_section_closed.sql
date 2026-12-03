@@ -1,0 +1,1 @@
+ALTER TABLE `section` ADD `closed_at` integer;
