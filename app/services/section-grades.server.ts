@@ -3,6 +3,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Db } from "~/db/client";
 import { activity, activityMark, category, criterion, criterionGrade, enrollment, gradingPeriod } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
+import { valueInput } from "~/lib/grades/grade-input";
 import { Ratio } from "~/lib/grades/ratio";
 import { neededToPass, sectionGrade, withBonus, type CountedGrades, type PlanShape } from "~/lib/grades/section-grade";
 import { attendanceStandings } from "./attendance.server";
@@ -155,7 +156,7 @@ export async function criteriaBySection(db: Db, sectionId: string) {
  * activity, plus category averages, grading-period grades, the Current Grade
  * students see and the Final Grade with everything graded so far.
  */
-export async function getGradebook(ctx: PlanContext) {
+export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
   const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
   assertCan(ctx.actor, "viewCurrentAndFinalGrades", { role });
   const { db, sectionId } = ctx;
@@ -204,6 +205,10 @@ export async function getGradebook(ctx: PlanContext) {
       // The final grade is still computed; an attendance failure is flagged beside it (CONTEXT.md).
       attendance: attendance.of(s.id),
       final: { grade: withBonus(all.points, bonusOf.get(s.id) ?? 0).toFixed(2), complete: all.complete },
+      // For the full export: each criterion's value as entered, by criterion id.
+      ...(detail
+        ? { values: Object.fromEntries([...(records.get(s.id)?.values ?? new Map())].map(([id, v]) => [id, valueInput(v)])) }
+        : {}),
     };
   });
 
@@ -216,7 +221,12 @@ export async function getGradebook(ctx: PlanContext) {
         id: c.id,
         name: c.name,
         weight: c.weight,
-        activities: c.activities.map((a) => ({ id: a.id, name: a.name, published: a.publishedAt !== null })),
+        activities: c.activities.map((a) => ({
+          id: a.id,
+          name: a.name,
+          published: a.publishedAt !== null,
+          ...(detail ? { criteria: (criteria.get(a.id) ?? []).map((cr) => ({ id: cr.id, name: cr.name })) } : {}),
+        })),
       })),
     })),
     /** The plan's total weight in basis points; anything but 10000 makes the final grade meaningless. */
