@@ -1,10 +1,12 @@
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
+import { runAll } from "~/db/batch";
 import { activity, activityMark, criterion, criterionGrade, enrollment } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
 import { valueInput } from "~/lib/grades/grade-input";
 import { FULL } from "~/lib/plan/weights";
 import { assertCan, Forbidden } from "./forbidden";
+import { listStudentHistory, recordEntryIf } from "./history.server";
 import { criteriaOf, readRows, rowGrade } from "./grading.server";
 import { isPlanComplete, type PlanContext } from "./plan.server";
 import { activityGradesOf, currentGrade, publishedIds, readPlan, recordsByStudent } from "./section-grades.server";
@@ -39,13 +41,30 @@ export async function publishActivity(ctx: PlanContext, activityId: string, publ
 
   const rows = await readRows(ctx.db, ctx.sectionId, { id: activityId, requiresOnTime: found.requiresOnTime, criteria });
   const pending = rows.filter((r) => r.grade.state === "pending").length;
-  // Conditional update: two clicks at once publish only once.
-  const published = await ctx.db
-    .update(activity)
-    .set({ publishedAt: new Date(), publishedBy: publisherId })
-    .where(and(eq(activity.id, activityId), isNull(activity.publishedAt)))
-    .returning({ id: activity.id });
-  if (published.length === 0) return { ok: false, error: ALREADY_PUBLISHED };
+  // Conditional update: two clicks at once publish only once. The History entry goes in the same batch,
+  // and only if this publish is the one that took effect.
+  const now = new Date();
+  const name = await ctx.db.select({ name: activity.name }).from(activity).where(eq(activity.id, activityId)).get();
+  const [changed] = await runAll(ctx.db, [
+    ctx.db
+      .update(activity)
+      .set({ publishedAt: now, publishedBy: publisherId })
+      .where(and(eq(activity.id, activityId), isNull(activity.publishedAt))),
+    recordEntryIf(
+      ctx.db,
+      {
+        sectionId: ctx.sectionId,
+        kind: "publication",
+        authorId: publisherId,
+        activityId,
+        createdAt: now,
+        details: { type: "publication", activity: name?.name ?? "", pending },
+      },
+      // changes() is the row count of the previous statement in this batch: only the publish that took effect is recorded.
+      sql`changes() = 1`,
+    ),
+  ]);
+  if (changed === 0) return { ok: false, error: ALREADY_PUBLISHED };
   return { ok: true, pending };
 }
 
@@ -138,5 +157,6 @@ export async function getMyGrades(ctx: PlanContext) {
     ),
   );
 
-  return { withdrawn: me.withdrawnAt !== null, current: currentGrade(plan, publishedIds(plan), exact), activities };
+  const history = await listStudentHistory(ctx.db, ctx.sectionId, me.id);
+  return { withdrawn: me.withdrawnAt !== null, current: currentGrade(plan, publishedIds(plan), exact), activities, history };
 }

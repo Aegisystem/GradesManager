@@ -91,6 +91,7 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Gra
         late: form.get("late") === "true",
         notSubmitted: form.get("notSubmitted") === "true",
         feedback: String(form.get("feedback") ?? ""),
+        reason: form.has("reason") ? String(form.get("reason")) : undefined,
       },
       user.id,
     );
@@ -177,7 +178,14 @@ function GradeRow({
   // After publishing, only a student who is still Pending can get a grade (their first one, ADR 0003).
   const [pendingOnServer, setPendingOnServer] = useState(row.grade.state === "pending");
   const sentPending = useRef(pendingOnServer);
-  const locked = published && !pendingOnServer;
+  // Any other published grade changes only as an Amendment: «Modificar» unlocks the row and asks for the reason.
+  const amendable = published && !pendingOnServer;
+  const [amending, setAmending] = useState(false);
+  const [reason, setReason] = useState("");
+  const locked = amendable && !amending;
+  // The row as the server last confirmed it, so «Cancelar» can put it back.
+  const saved = useRef({ values, late, notSubmitted, feedback });
+  const sent = useRef(saved.current);
 
   const rowStatus: RowStatus = fetcher.state !== "idle" ? "saving" : dirty ? "unsaved" : null;
   useEffect(() => onStatusChange(row.enrollmentId, rowStatus), [rowStatus, onStatusChange, row.enrollmentId]);
@@ -214,8 +222,10 @@ function GradeRow({
     setVersion((v) => v + 1);
   }
 
-  function save(flags?: Partial<{ late: boolean; notSubmitted: boolean }>) {
+  function save(flags?: Partial<{ late: boolean; notSubmitted: boolean }>, withReason?: string) {
     if (locked) return;
+    // While amending, nothing saves on its own: only «Guardar modificación» does, with the reason.
+    if (amending && withReason === undefined) return;
     const nextNotSubmitted = flags?.notSubmitted ?? notSubmitted;
     if (hasInvalid && !nextNotSubmitted) {
       announce(`${row.name}: no se guardó. Corrige las celdas marcadas.`);
@@ -230,6 +240,7 @@ function GradeRow({
       requiresOnTime,
     });
     sentPending.current = nextGrade.state === "pending";
+    sent.current = { values, late: flags?.late ?? late, notSubmitted: nextNotSubmitted, feedback };
     fetcher.submit(
       {
         enrollmentId: row.enrollmentId,
@@ -237,6 +248,7 @@ function GradeRow({
         late: String(flags?.late ?? late),
         notSubmitted: String(nextNotSubmitted),
         feedback,
+        ...(withReason !== undefined ? { reason: withReason } : {}),
       },
       { method: "post" },
     );
@@ -247,10 +259,21 @@ function GradeRow({
     if (result.ok) {
       setSavedVersion(sentVersion.current);
       setPendingOnServer(sentPending.current);
-      announce(`${row.name}: guardado.`);
+      saved.current = sent.current;
+      if (amending) {
+        setAmending(false);
+        setReason("");
+        announce(`${row.name}: modificación guardada.`);
+      } else announce(`${row.name}: guardado.`);
     } else {
       if (result.errors.row === PUBLISHED_ROW_ERROR) setPendingOnServer(false);
-      announce(result.errors.row ? `${row.name}: ${result.errors.row}` : `${row.name}: no se guardó. Revisa las celdas marcadas.`);
+      announce(
+        result.errors.row
+          ? `${row.name}: ${result.errors.row}`
+          : result.errors.reason
+            ? `${row.name}: ${result.errors.reason}`
+            : `${row.name}: no se guardó. Revisa las celdas marcadas.`,
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
@@ -258,6 +281,18 @@ function GradeRow({
   const status =
     fetcher.state !== "idle" ? "Guardando…" : result && !result.ok ? "No se guardó" : dirty ? "Sin guardar" : result?.ok ? "Guardado" : "";
   const feedbackErrorId = `err-${row.enrollmentId}-feedback`;
+  const reasonId = `reason-${row.enrollmentId}`;
+
+  function cancelAmendment() {
+    const back = saved.current;
+    setValues(back.values);
+    setLate(back.late);
+    setNotSubmitted(back.notSubmitted);
+    setFeedback(back.feedback);
+    setVersion(savedVersion);
+    setAmending(false);
+    setReason("");
+  }
 
   return (
     <tr
@@ -265,7 +300,7 @@ function GradeRow({
       className="border-b border-rule align-top last:border-b-0"
       onBlur={(e) => {
         // Save when focus leaves the row, as a spreadsheet would.
-        if (dirty && !rowRef.current?.contains(e.relatedTarget as Node | null)) save();
+        if (dirty && !amending && !rowRef.current?.contains(e.relatedTarget as Node | null)) save();
       }}
     >
       <th scope="row" className={`sticky left-0 z-10 min-w-48 bg-panel px-3 py-2 text-left font-semibold ${STICKY_EDGE}`}>
@@ -359,7 +394,61 @@ function GradeRow({
         )}
       </td>
       <td className="px-3 py-2 text-xs text-ink-muted">
-        {status}
+        {amendable && !amending && (
+          <button
+            type="button"
+            onClick={() => setAmending(true)}
+            className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink underline"
+            aria-label={`Modificar la nota de ${row.name}`}
+          >
+            Modificar
+          </button>
+        )}
+        {amending && (
+          <div className="w-64 space-y-2">
+            <label htmlFor={reasonId} className="block text-sm font-semibold text-ink">
+              Motivo de la modificación
+            </label>
+            <input
+              id={reasonId}
+              value={reason}
+              maxLength={500}
+              autoFocus
+              aria-invalid={serverErrors.reason ? true : undefined}
+              aria-describedby={serverErrors.reason ? `${reasonId}-error` : `${reasonId}-hint`}
+              onChange={(e) => setReason(e.currentTarget.value)}
+              className="h-11 w-full border border-rule-strong bg-panel px-2 text-sm text-ink aria-invalid:border-2 aria-invalid:border-alert"
+            />
+            {serverErrors.reason ? (
+              <span id={`${reasonId}-error`} className="block font-semibold text-alert">
+                {serverErrors.reason}
+              </span>
+            ) : (
+              <span id={`${reasonId}-hint`} className="block">
+                El estudiante verá el cambio, el motivo y quién lo hizo.
+              </span>
+            )}
+            <span className="flex gap-3">
+              <button
+                type="button"
+                disabled={fetcher.state !== "idle"}
+                onClick={() => save(undefined, reason)}
+                className="inline-flex h-11 cursor-pointer items-center border border-rule-strong bg-ink px-3 text-sm font-semibold text-ground hover:bg-enamel-red hover:text-on-enamel disabled:cursor-wait disabled:opacity-70"
+              >
+                Guardar modificación
+              </button>
+              <button
+                type="button"
+                disabled={fetcher.state !== "idle"}
+                onClick={cancelAmendment}
+                className="inline-flex h-11 cursor-pointer items-center text-sm font-semibold text-ink underline"
+              >
+                Cancelar
+              </button>
+            </span>
+          </div>
+        )}
+        {!amending && status}
         {serverErrors.row && <span className="block font-semibold text-alert">{serverErrors.row}</span>}
       </td>
     </tr>
@@ -439,8 +528,8 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
             </p>
             {published && (
               <p className="font-semibold">
-                Esta actividad ya está publicada.{pending > 0 ? " Aún puedes calificar a quienes siguen pendientes." : ""} Cambiar
-                una nota publicada requiere una modificación con motivo, que llega en una próxima versión.
+                Esta actividad ya está publicada.{pending > 0 ? " Aún puedes calificar a quienes siguen pendientes." : ""} Para
+                cambiar una nota publicada, usa «Modificar» en su fila y escribe el motivo.
               </p>
             )}
           </Placard>
