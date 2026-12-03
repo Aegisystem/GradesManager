@@ -15,13 +15,16 @@ export function SessionAwareSiteHeader() {
   return <SiteHeader signedInName={data ? data.user.name || data.user.email : undefined} />;
 }
 
-/** Yellow livery band with the painted wordmark, then the double pinstripe. */
-export function SiteHeader({ signedInName: name }: { signedInName?: string }) {
+/**
+ * Yellow livery band with the painted wordmark, then the double pinstripe.
+ * `wide` matches the wide pages (grading grid, gradebook) so everything shares one left edge.
+ */
+export function SiteHeader({ signedInName: name, wide = false }: { signedInName?: string; wide?: boolean }) {
 
   return (
     <header>
       <div className="border-b border-sign-black bg-enamel-yellow text-on-yellow">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className={`mx-auto flex h-16 ${wide ? "max-w-6xl" : "max-w-3xl"} items-center justify-between gap-4 px-4 sm:px-6`}>
           <Link to={name ? "/inicio" : "/"} className="font-sign text-lg no-underline sm:text-xl">
             GradesManager
           </Link>

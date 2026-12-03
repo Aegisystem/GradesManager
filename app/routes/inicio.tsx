@@ -82,7 +82,7 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                   enter={enter()}
                 >
                   <p>
-                    Periodo {s.termCode} · {s.students} estudiantes · lo dictas tú
+                    Periodo {s.termCode} · {s.students} {s.students === 1 ? "estudiante" : "estudiantes"} · lo dictas tú
                   </p>
                   <p className="flex flex-wrap gap-x-6">
                     <Link to={`/grupos/${s.id}`} className={LINK}>
@@ -90,6 +90,9 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                     </Link>
                     <Link to={`/grupos/${s.id}/plan`} className={LINK}>
                       Plan de evaluación
+                    </Link>
+                    <Link to={`/grupos/${s.id}/sabana`} className={LINK}>
+                      Sábana de notas
                     </Link>
                   </p>
                 </Placard>
