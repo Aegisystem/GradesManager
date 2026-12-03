@@ -91,6 +91,9 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
             <Link to={`/grupos/${section.id}/historial`} className="inline-flex min-h-11 items-center font-semibold underline">
               Historial
             </Link>
+            <Link to={`/grupos/${section.id}/puntos`} className="inline-flex min-h-11 items-center font-semibold underline">
+              Puntos ganados
+            </Link>
           </p>
         </Placard>
 

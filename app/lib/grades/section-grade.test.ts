@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Ratio } from "./ratio";
-import { neededToPass, sectionGrade, type PlanShape } from "./section-grade";
+import { neededToPass, sectionGrade, withBonus, type PlanShape } from "./section-grade";
 
 // Corte 1: Parciales 30 % (two exams), Talleres 20 % (four workshops). Corte 2: Proyecto 50 % (one delivery).
 const plan: PlanShape = {
@@ -127,5 +127,14 @@ describe("neededToPass", () => {
     expect(neededToPass(g(2), Ratio.zero())).toEqual({ state: "unreachable" });
     // Exactly 5.00 needed is still reachable.
     expect(neededToPass(g(1995, 1000), g(1, 5))).toEqual({ state: "needs", average: "5.00" });
+  });
+});
+
+describe("withBonus", () => {
+  it("adds bonus points to the final grade and never goes above 5.0", () => {
+    expect(withBonus(g(42, 10), 30).toFixed(2)).toBe("4.50");
+    expect(withBonus(g(48, 10), 50).toFixed(2)).toBe("5.00");
+    expect(withBonus(g(5), 0).toFixed(2)).toBe("5.00");
+    expect(withBonus(Ratio.zero(), 0).toFixed(2)).toBe("0.00");
   });
 });
