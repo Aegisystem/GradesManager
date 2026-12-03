@@ -77,3 +77,20 @@ export function parseImportRequest(input: unknown): Parsed {
   }
   return { ok: true, blocks };
 }
+
+/** A re-uploaded roster for one existing section: just its students, checked like a block's. */
+export function parseRosterUpdate(input: unknown): { ok: true; students: RosterEntry[] } | { ok: false; error: string } {
+  const raw = typeof input === "object" && input !== null ? (input as { students?: unknown }).students : undefined;
+  if (!Array.isArray(raw) || raw.length === 0) return { ok: false, error: "La lista llegó sin estudiantes." };
+  if (raw.length > MAX_STUDENTS) return { ok: false, error: `La lista tiene más de ${MAX_STUDENTS} estudiantes.` };
+  const students: RosterEntry[] = [];
+  const codes = new Set<string>();
+  for (const s of raw) {
+    const parsed = student(s);
+    if (!parsed) return { ok: false, error: "Un estudiante no tiene código, nombre o correo válidos." };
+    if (codes.has(parsed.code)) return { ok: false, error: `La lista repite el código ${parsed.code}.` };
+    codes.add(parsed.code);
+    students.push(parsed);
+  }
+  return { ok: true, students };
+}

@@ -5,7 +5,7 @@ import type { Db } from "~/db/client";
 import { enrollment, section, teacher, term } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
 import type { Actor, SectionRole } from "~/lib/permissions";
-import type { ImportBlock } from "~/lib/roster-import";
+import type { ImportBlock, RosterEntry } from "~/lib/roster-import";
 import { assertCan } from "./forbidden";
 
 export type ImportStatus = "created" | "filled" | "already-has-roster" | "unknown-term" | "owned-by-other" | "not-a-teacher";
@@ -232,4 +232,95 @@ export function getSectionHeader(db: Db, sectionId: string) {
     .innerJoin(term, eq(term.id, section.termId))
     .where(eq(section.id, sectionId))
     .get();
+}
+
+// ---- Re-uploading a roster (CONTEXT.md: Roster, Withdrawn) ----
+
+export type RosterDiff = {
+  joining: RosterEntry[];
+  /** Students on the roster now who are not in the new file: they become Withdrawn. */
+  leaving: { code: string; name: string }[];
+  /** Withdrawn students who are back in the new file. */
+  restored: { code: string; name: string }[];
+  /** Same code, different name or email: listed, applied only with the rest on confirmation. */
+  changed: { code: string; before: { name: string; email: string }; after: { name: string; email: string } }[];
+  unchanged: number;
+  /** Identifies this exact diff, so a confirmation applies what the teacher saw and nothing else. */
+  signature: string;
+};
+
+async function rosterOf(db: Db, actor: Actor, person: Person, sectionId: string) {
+  assertCan(actor, "manageRoster", { role: await sectionRoleOf(db, person, sectionId) });
+  return db
+    .select({ id: enrollment.id, code: enrollment.studentCode, name: enrollment.name, email: enrollment.email, withdrawnAt: enrollment.withdrawnAt })
+    .from(enrollment)
+    .where(eq(enrollment.sectionId, sectionId));
+}
+
+function diffOf(current: Awaited<ReturnType<typeof rosterOf>>, students: RosterEntry[]): RosterDiff {
+  const byCode = new Map(current.map((e) => [e.code, e]));
+  const incoming = new Set(students.map((s) => s.code));
+  const diff: Omit<RosterDiff, "signature"> = { joining: [], leaving: [], restored: [], changed: [], unchanged: 0 };
+  for (const s of students) {
+    const e = byCode.get(s.code);
+    if (!e) {
+      diff.joining.push(s);
+      continue;
+    }
+    if (e.withdrawnAt) diff.restored.push({ code: s.code, name: s.name });
+    if (e.name !== s.name || e.email !== s.email) {
+      diff.changed.push({ code: s.code, before: { name: e.name, email: e.email }, after: { name: s.name, email: s.email } });
+    } else if (!e.withdrawnAt) diff.unchanged++;
+  }
+  for (const e of current) if (!e.withdrawnAt && !incoming.has(e.code)) diff.leaving.push({ code: e.code, name: e.name });
+  return { ...diff, signature: JSON.stringify([diff.joining, diff.leaving, diff.restored, diff.changed]) };
+}
+
+/** What uploading this roster again would change. Nothing is written. */
+export async function diffRoster(db: Db, actor: Actor, person: Person, sectionId: string, students: RosterEntry[]) {
+  return diffOf(await rosterOf(db, actor, person, sectionId), students);
+}
+
+/**
+ * Applies a re-uploaded roster the teacher has seen as a diff. If the roster
+ * changed since (the signature no longer matches), nothing is written and the
+ * new diff comes back. Leaving students become Withdrawn and keep their grades.
+ */
+export async function applyRoster(
+  db: Db,
+  actor: Actor,
+  person: Person,
+  sectionId: string,
+  students: RosterEntry[],
+  signature: string,
+): Promise<{ ok: true; diff: RosterDiff } | { ok: false; diff: RosterDiff }> {
+  const current = await rosterOf(db, actor, person, sectionId);
+  const diff = diffOf(current, students);
+  if (diff.signature !== signature) return { ok: false, diff };
+  const byCode = new Map(current.map((e) => [e.code, e]));
+  const now = new Date();
+  const statements = [];
+  // The new file's order becomes the roster order (exports keep it).
+  for (const [position, s] of students.entries()) {
+    const e = byCode.get(s.code);
+    if (e) {
+      statements.push(db.update(enrollment).set({ name: s.name, email: s.email, position, withdrawnAt: null }).where(eq(enrollment.id, e.id)));
+    }
+  }
+  const joining = diff.joining.map((s) => ({
+    id: crypto.randomUUID(),
+    sectionId,
+    studentCode: s.code,
+    name: s.name,
+    email: s.email,
+    position: students.findIndex((x) => x.code === s.code),
+    withdrawnAt: null,
+    createdAt: now,
+  }));
+  const leaving = current.filter((e) => !e.withdrawnAt && diff.leaving.some((l) => l.code === e.code)).map((e) => e.id);
+  for (let i = 0; i < leaving.length; i += 90) {
+    statements.push(db.update(enrollment).set({ withdrawnAt: now }).where(inArray(enrollment.id, leaving.slice(i, i + 90))));
+  }
+  await runAll(db, [...statements, ...insertEnrollments(db, joining)]);
+  return { ok: true, diff };
 }
