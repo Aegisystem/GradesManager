@@ -4,7 +4,7 @@ import { data, Link } from "react-router";
 
 import type { Route } from "./+types/grupos.sabana";
 import { BackLink } from "~/components/back-link";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -79,13 +79,11 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
         <div className="max-w-3xl">
-          <Placard
-            tone="red"
-            route={section.subjectCode}
+          <Panel
+            code={section.subjectCode}
             suffix={`GR ${section.sectionNumber}`}
-            destination="Sábana de notas"
+            title="Sábana de notas"
             headingLevel={1}
-            enter
           >
             <p>Todas las notas del grupo, publicadas o no. Para cambiar una nota, abre la actividad y califica desde allí.</p>
             <p className="text-sm text-ink-muted">
@@ -100,7 +98,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                 </Link>
               </p>
             )}
-          </Placard>
+          </Panel>
         </div>
 
         {book.rows.length === 0 ? (
@@ -116,7 +114,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
         ) : (
           <>
             <div
-              className="relative mt-8 overflow-x-auto border border-rule-strong"
+              className="relative mt-8 overflow-x-auto rounded-md border border-rule"
               role="region"
               aria-label={`Sábana de ${section.subjectCode} Gr ${section.sectionNumber}`}
               tabIndex={0}
@@ -132,7 +130,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                         key={p.id}
                         scope="col"
                         colSpan={p.categories.reduce((n, c) => n + span(c), 0) + 1}
-                        className={`${PERIOD_EDGE} px-2 py-2 font-extrabold [font-stretch:90%]`}
+                        className={`${PERIOD_EDGE} px-2 py-2 font-semibold`}
                       >
                         {p.name} · {formatPercent(p.weight)}
                       </th>
@@ -247,7 +245,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                       <td className="px-3 py-2 text-right">
                         {r.bonus > 0 ? `+${formatBonus(r.bonus)}` : <span className="text-ink-muted">—</span>}
                       </td>
-                      <td className="px-3 py-2 text-right text-base font-extrabold">
+                      <td className="px-3 py-2 text-right text-base font-semibold">
                         <Grade fixed={r.final.grade} incomplete={!r.final.complete} />
                         {r.attendance.failed && (
                           <span className="block text-xs font-semibold whitespace-nowrap text-alert">
@@ -261,7 +259,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
               </table>
             </div>
             <p className="mt-3 text-sm text-ink-muted">
-              — sin nota · * faltan notas: lo que falta cuenta como 0 en el componente, el corte y la definitiva.
+              — sin nota · * faltan notas: lo que falta cuenta como 0 en el grupo, el corte y la definitiva.
             </p>
           </>
         )}

@@ -6,7 +6,7 @@ import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.puntos";
 import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -89,19 +89,17 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
         <BackLink to={`/grupos/${section.id}`}>
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination="Puntos ganados"
+          title="Puntos ganados"
           headingLevel={1}
-          enter
         >
           <p>Puntos que sumas directo a la definitiva de un estudiante, cada uno con su motivo. La definitiva nunca pasa de 5,00.</p>
           <p className="text-sm text-ink-muted">
             El estudiante ve cada entrada con su motivo. Después de publicar, agregar o retirar puntos queda en el historial.
           </p>
-        </Placard>
+        </Panel>
 
         <section className="mt-8 space-y-3" aria-labelledby="agregar">
           <h2 id="agregar" className="text-xl font-bold">
@@ -112,7 +110,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
               <label htmlFor="bonus-student" className="block text-sm font-semibold">
                 Estudiante
               </label>
-              <select id="bonus-student" name="enrollmentId" className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink">
+              <select id="bonus-student" name="enrollmentId" className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink">
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} · {s.code}
@@ -149,12 +147,12 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
           {withPoints.length === 0 ? (
             <p className="text-ink-muted">Aún nadie tiene puntos ganados en este grupo.</p>
           ) : (
-            <ul className="border-t border-rule-strong">
+            <ul className="border-t border-rule">
               {withPoints.map((s) => (
                 <li key={s.id} className="border-b border-rule py-3">
                   <p className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-bold">{s.name}</span>
-                    <span className="font-extrabold">+{points(s.entries.reduce((n, e) => n + e.amount, 0))}</span>
+                    <span className="font-semibold">+{points(s.entries.reduce((n, e) => n + e.amount, 0))}</span>
                   </p>
                   <ul className="mt-1 space-y-1 text-sm">
                     {s.entries.map((e) => (

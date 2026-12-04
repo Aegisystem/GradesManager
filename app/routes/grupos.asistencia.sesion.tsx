@@ -5,7 +5,7 @@ import { data, Form, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.asistencia.sesion";
 import { BackLink } from "~/components/back-link";
 import { Notice, PrimaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -84,13 +84,13 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
         <BackLink to={`/grupos/${section.id}/asistencia`}>Sesiones</BackLink>
-        <Placard tone="red" route={section.subjectCode} suffix={`GR ${section.sectionNumber}`} destination={`Asistencia · ${day}`} headingLevel={1} enter>
+        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title={`Asistencia · ${day}`} headingLevel={1}>
           <p>Todos empiezan presentes: marca solo a quienes faltaron y guarda.</p>
           <p className="font-semibold" aria-live="polite">
             {absent.size === 0 ? "Nadie faltó." : `${absent.size} ${absent.size === 1 ? "inasistencia" : "inasistencias"}.`}
             {session.taken ? " Esta sesión ya tenía asistencia; guardar la reemplaza." : ""}
           </p>
-        </Placard>
+        </Panel>
 
         {closed && (
           <div className="mt-6">
@@ -99,7 +99,7 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
         )}
 
         <Form method="post" className="mt-6 space-y-4">
-          <ul className="border-t border-rule-strong">
+          <ul className="border-t border-rule">
             {students.map((s) => {
               const isAbsent = absent.has(s.id);
               return (
@@ -117,7 +117,7 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
                         else next.delete(s.id);
                         setAbsent(next);
                       }}
-                      className="size-6 accent-[var(--enamel-red)]"
+                      className="size-6 accent-[var(--accent)]"
                     />
                     <span className="min-w-0">
                       <span className={`block font-semibold ${isAbsent ? "text-alert" : ""}`}>{s.name}</span>

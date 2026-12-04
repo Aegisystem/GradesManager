@@ -4,7 +4,7 @@ import { Link, useFetcher } from "react-router";
 
 import type { Route } from "./+types/grupos.nuevo";
 import { Notice, PrimaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -135,7 +135,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
     <>
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <Placard tone="red" route="CARGAR" destination="Lista de clase desde la MATR43" headingLevel={1} enter>
+        <Panel title="Lista de clase desde la MATR43" headingLevel={1}>
           {!loaderData.isTeacher ? (
             <p>
               Para crear grupos necesitas que el administrador te invite como docente. Si eres el
@@ -161,7 +161,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
                   accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   onChange={(e) => readFile(e.currentTarget.files?.[0])}
                   aria-describedby={readError ? "matr43-error" : undefined}
-                  className="block w-full border border-rule-strong bg-panel p-2 text-sm file:mr-3 file:h-10 file:cursor-pointer file:border file:border-rule-strong file:bg-ground file:px-3 file:font-semibold file:text-ink"
+                  className="block w-full rounded-md border border-rule-strong bg-panel p-2 text-sm file:mr-3 file:h-10 file:cursor-pointer file:rounded file:border file:border-rule-strong file:bg-subtle file:px-3 file:font-semibold file:text-ink"
                 />
                 {reading && <p className="text-sm text-ink-muted">Leyendo el archivo…</p>}
                 {readError && (
@@ -172,7 +172,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
               </div>
             </>
           )}
-        </Placard>
+        </Panel>
 
         {blocks && (
           <section className="mt-8 space-y-4" aria-labelledby="bloques">
@@ -201,7 +201,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
                         }}
                       />
                       <label htmlFor={id} className="min-w-0 flex-1">
-                        <span className="font-sign text-lg">
+                        <span className="font-semibold">
                           {b.subjectCode} · GR {b.sectionNumber}
                         </span>
                         <span className="block font-semibold">{b.subjectName}</span>

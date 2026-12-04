@@ -1,7 +1,7 @@
 import { Link, redirect } from "react-router";
 
 import type { Route } from "./+types/home";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { hasSession } from "~/session.server";
@@ -28,7 +28,7 @@ export default function Home() {
     <>
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">
-        <Placard tone="red" route="NOTAS" destination="Sábana de notas en línea" headingLevel={1} enter>
+        <Panel title="Sábana de notas en línea" headingLevel={1}>
           <p className="max-w-[60ch] text-lg">
             Los docentes de la Universidad de Ibagué registran y publican las notas de sus grupos, y
             cada estudiante consulta las suyas entrando con su cuenta de Google.
@@ -39,11 +39,11 @@ export default function Home() {
           </p>
           <Link
             to="/entrar"
-            className="inline-flex h-12 items-center border border-rule-strong bg-ink px-6 font-semibold text-ground no-underline hover:bg-enamel-red hover:text-on-enamel"
+            className="inline-flex h-12 items-center rounded-md bg-accent px-6 font-semibold text-on-accent no-underline hover:bg-accent-hover"
           >
             Entrar
           </Link>
-        </Placard>
+        </Panel>
       </main>
       <SiteFooter />
     </>

@@ -1,6 +1,6 @@
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 
-/** A labelled input with its error under it. 48px tall, 1px rule, no radius. */
+/** A labelled input with its error under it. 48px tall, 1px rule, small radius. */
 export function Field({
   label,
   error,
@@ -24,7 +24,7 @@ export function Field({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="h-12 w-full border border-rule-strong bg-panel px-3 text-base text-ink placeholder:text-ink-muted aria-invalid:border-alert"
+        className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-base text-ink placeholder:text-ink-muted aria-invalid:border-alert"
         {...input}
       />
       {error ? (
@@ -44,11 +44,11 @@ export function Field({
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
 
-/** Filled sign-black (chalk in dark); the one main action of a form. */
+/** Filled accent; the one main action of a form. */
 export function PrimaryButton({ className = "", ...props }: ButtonProps) {
   return (
     <button
-      className={`inline-flex h-12 cursor-pointer items-center justify-center border border-rule-strong bg-ink px-5 font-semibold text-ground hover:bg-enamel-red hover:text-on-enamel disabled:cursor-wait disabled:opacity-70 ${className}`}
+      className={`inline-flex h-12 cursor-pointer items-center justify-center rounded-md border border-accent bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-wait disabled:opacity-70 ${className}`}
       {...props}
     />
   );
@@ -58,7 +58,7 @@ export function PrimaryButton({ className = "", ...props }: ButtonProps) {
 export function SecondaryButton({ className = "", ...props }: ButtonProps) {
   return (
     <button
-      className={`inline-flex h-11 cursor-pointer items-center justify-center border border-rule-strong bg-panel px-4 text-sm font-semibold text-ink hover:bg-ground disabled:cursor-wait disabled:opacity-70 ${className}`}
+      className={`inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-rule-strong bg-panel px-4 text-sm font-semibold text-ink hover:bg-subtle disabled:cursor-wait disabled:opacity-70 ${className}`}
       {...props}
     />
   );
@@ -73,8 +73,8 @@ export function Notice({ tone = "ok", children }: { tone?: "ok" | "error"; child
     <div aria-live="polite" aria-atomic="true">
       {children && (
         <p
-          className={`border px-4 py-3 text-sm font-semibold ${
-            tone === "error" ? "border-alert text-alert" : "border-enamel-green text-ink"
+          className={`rounded-md border px-4 py-3 text-sm font-semibold ${
+            tone === "error" ? "border-alert text-alert" : "border-success text-ink"
           }`}
         >
           {children}

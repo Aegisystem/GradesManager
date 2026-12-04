@@ -2,7 +2,7 @@ import { Link, redirect } from "react-router";
 
 import type { Route } from "./+types/entrar";
 import { GoogleSignInButton } from "~/components/google-sign-in-button";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { hasSession } from "~/session.server";
@@ -22,7 +22,7 @@ export default function Entrar({ loaderData }: Route.ComponentProps) {
     <>
       <SiteHeader />
       <main className="mx-auto max-w-md px-4 pt-10 sm:pt-16">
-        <Placard tone="red" route="ENTRAR" destination="Tus notas de cada grupo" headingLevel={1} enter>
+        <Panel title="Tus notas de cada grupo" headingLevel={1}>
           <p>
             Entra con la cuenta de Google que tu docente registró en la lista de clase. Casi siempre
             es tu correo institucional.
@@ -45,7 +45,7 @@ export default function Entrar({ loaderData }: Route.ComponentProps) {
             </Link>
             .
           </p>
-        </Placard>
+        </Panel>
       </main>
       <SiteFooter />
     </>

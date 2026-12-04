@@ -1,296 +1,116 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T12:00:00Z",
+  "generatedAt": "2026-12-04T12:00:00Z",
   "title": "Design System: GradesManager",
   "extensions": {
     "colorMeta": {
-      "enamel-yellow": {
-        "role": "primary",
-        "displayName": "Livery Yellow",
-        "canonical": "oklch(84.2% 0.168 90)",
-        "tonalRamp": [
-          "#130900",
-          "#352100",
-          "#5c3c00",
-          "#855800",
-          "#a97b00",
-          "#cc9f00",
-          "#e8c664",
-          "#ffedad"
-        ]
-      },
-      "enamel-red": {
-        "role": "primary",
-        "displayName": "Route Red",
-        "canonical": "oklch(56.6% 0.211 30)",
-        "tonalRamp": [
-          "#1f0000",
-          "#4e0000",
-          "#820000",
-          "#bb0000",
-          "#e53928",
-          "#ff6753",
-          "#ffa08c",
-          "#ffd4c5"
-        ]
-      },
-      "enamel-green": {
-        "role": "secondary",
-        "displayName": "Admin Green",
-        "canonical": "oklch(51.1% 0.127 152)",
-        "tonalRamp": [
-          "#010f04",
-          "#032e13",
-          "#085026",
-          "#10743b",
-          "#3d975a",
-          "#66bb7e",
-          "#9cdbab",
-          "#d0fbda"
-        ]
-      },
-      "enamel-blue": {
-        "role": "tertiary",
-        "displayName": "Next-Stop Blue",
-        "canonical": "oklch(44.7% 0.150 261)",
-        "tonalRamp": [
-          "#020a1e",
-          "#0c234b",
-          "#1b3f7d",
-          "#2b5db4",
-          "#4b80db",
-          "#6fa4ff",
-          "#a0caff",
-          "#d2f0ff"
-        ]
-      },
-      "sign-black": {
+      "ground": {
         "role": "neutral",
-        "displayName": "Sign Black",
-        "canonical": "oklch(19.6% 0.000 90)",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
-        ]
+        "displayName": "Paper"
       },
-      "paper-white": {
+      "panel": {
         "role": "neutral",
-        "displayName": "Paper White",
-        "canonical": "oklch(100.0% 0.000 90)",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
-        ]
+        "displayName": "Panel"
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Grey"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink"
       },
       "ink-muted": {
         "role": "neutral",
-        "displayName": "Muted Ink",
-        "canonical": "oklch(40.9% 0.000 90)",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
-        ]
+        "displayName": "Muted Ink"
       },
       "rule": {
         "role": "neutral",
-        "displayName": "Hairline Grey",
-        "canonical": "oklch(87.6% 0.000 90)",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
-        ]
+        "displayName": "Hairline"
       },
-      "graphite": {
+      "rule-strong": {
         "role": "neutral",
-        "displayName": "Graphite",
-        "canonical": "oklch(20.9% 0.004 264)",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414244",
-          "#606164",
-          "#818285",
-          "#a4a5a8",
-          "#c8c9cb",
-          "#eeeef0"
-        ]
+        "displayName": "Control Rule"
       },
-      "graphite-panel": {
-        "role": "neutral",
-        "displayName": "Graphite Panel",
-        "canonical": "oklch(24.8% 0.006 271)",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242527",
-          "#414244",
-          "#606165",
-          "#818286",
-          "#a4a5a9",
-          "#c8c9cc",
-          "#eeeef0"
-        ]
+      "accent": {
+        "role": "primary",
+        "displayName": "Institutional Blue"
       },
-      "chalk": {
-        "role": "neutral",
-        "displayName": "Chalk",
-        "canonical": "oklch(96.1% 0.003 106)",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252524",
-          "#424241",
-          "#616160",
-          "#828281",
-          "#a5a5a3",
-          "#c9c9c8",
-          "#eeeeed"
-        ]
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Blue Wash"
       },
-      "chalk-muted": {
-        "role": "neutral",
-        "displayName": "Chalk Muted",
-        "canonical": "oklch(79.7% 0.007 107)",
-        "tonalRamp": [
-          "#0b0b0a",
-          "#252523",
-          "#42423f",
-          "#61615d",
-          "#83837e",
-          "#a5a5a1",
-          "#c9c9c6",
-          "#efefec"
-        ]
+      "success": {
+        "role": "secondary",
+        "displayName": "Success Green"
       },
-      "rule-dark": {
-        "role": "neutral",
-        "displayName": "Dark Hairline",
-        "canonical": "oklch(35.2% 0.005 271)",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414244",
-          "#606164",
-          "#818286",
-          "#a4a5a8",
-          "#c8c9cc",
-          "#eeeef0"
-        ]
-      },
-      "alert-dark": {
-        "role": "neutral",
-        "displayName": "Alert (dark theme)",
-        "canonical": "oklch(75.9% 0.144 26)",
-        "tonalRamp": [
-          "#1a0403",
-          "#431210",
-          "#712421",
-          "#a23834",
-          "#ca5b53",
-          "#ef8077",
-          "#ffafa5",
-          "#ffddd6"
-        ]
+      "alert": {
+        "role": "secondary",
+        "displayName": "Alert Red"
       }
     },
     "typographyMeta": {
-      "route": {
-        "displayName": "Route",
-        "purpose": "Placard route codes only, in Bungee; a route may be a number, such as the needed average on the next-stop placard."
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Panel heading level 1; 1.5rem below 640px."
       },
-      "wordmark": {
-        "displayName": "Wordmark",
-        "purpose": "GradesManager in the livery band; 1.125rem below 640px."
+      "panel-title": {
+        "displayName": "Panel title",
+        "purpose": "Panel and section headings."
       },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Page headings outside placards; 1.5rem below 640px."
-      },
-      "destination": {
-        "displayName": "Destination",
-        "purpose": "Uppercase line under the route, inside the same heading."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Legal section headings."
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "What a student needs to pass, in accent."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Panel and page copy; 60-70ch measure; tabular numerals."
+        "purpose": "Running text."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Header actions, footer links, consent line."
+        "purpose": "Field labels, buttons, meta."
       }
     },
     "themes": {
       "light": {
         "ground": "#ffffff",
         "panel": "#ffffff",
-        "ink": "#151515",
-        "ink-muted": "#4a4a4a",
-        "rule": "#d6d6d6",
-        "rule-strong": "#151515",
-        "focus": "#151515"
+        "subtle": "#f3f4f6",
+        "ink": "#1b1f24",
+        "ink-muted": "#59616d",
+        "rule": "#dfe2e6",
+        "rule-strong": "#8b929c",
+        "accent": "#1f3c6e",
+        "accent-soft": "#eaf0f8",
+        "focus": "#1f3c6e"
       },
       "dark": {
-        "ground": "#17181a",
-        "panel": "#202124",
-        "ink": "#f2f2f0",
-        "ink-muted": "#bdbdb8",
-        "rule": "#3a3b3e",
-        "rule-strong": "#f2f2f0",
-        "focus": "#f5c518"
+        "ground": "#131518",
+        "panel": "#1a1d21",
+        "subtle": "#22262b",
+        "ink": "#e6e8eb",
+        "ink-muted": "#a4abb5",
+        "rule": "#2f343b",
+        "rule-strong": "#6b737e",
+        "accent": "#9dbaf0",
+        "accent-soft": "#1f2a3b",
+        "focus": "#9dbaf0"
       },
-      "constant": {
-        "enamel-yellow": "#f5c518",
-        "enamel-red": "#d62718",
-        "enamel-blue": "#1d4fa6",
-        "enamel-green": "#177a3f",
-        "on-enamel": "#ffffff",
-        "on-yellow": "#151515"
-      }
+      "selection": "System by default; Claro / Oscuro / Sistema picker in the footer sets data-theme on <html>, saved in localStorage."
     },
     "shadows": [],
     "motion": [
       {
-        "name": "placard-drop",
-        "value": "translateY(-8px) to 0, 420ms cubic-bezier(0.16, 1, 0.3, 1), both",
-        "purpose": "First placard on a page only; position only, never opacity; only under prefers-reduced-motion: no-preference."
-      },
-      {
         "name": "route-dim",
         "value": "instant colour swap to ink-muted, no transition",
-        "purpose": "Student grades page: while one route stop is open, every other stop steps back to muted ink."
+        "purpose": "Student grades page: while one activity is open, the others step back to muted ink."
       }
     ],
     "focus": [
       {
         "name": "focus-ring",
-        "value": "2px solid var(--focus); outline-offset: 3px",
-        "purpose": "Every link and control; sign-black in light, yellow in dark."
+        "value": "2px solid var(--focus); outline-offset: 2px",
+        "purpose": "Every link and control; accent blue in both themes."
       }
     ],
     "breakpoints": [
@@ -308,198 +128,8 @@
       {
         "name": "modal-scrim",
         "value": "rgb(0 0 0 / 0.6)",
-        "purpose": "Flat scrim behind the modal confirmation placard for irreversible actions; no shadow."
+        "purpose": "Behind the publish confirmation; no shadow."
       }
-    ]
-  },
-  "components": [
-    {
-      "name": "Placard, red route",
-      "kind": "card",
-      "refersTo": "placard-red",
-      "description": "Route sign for a section or public destination; panel below holds the content.",
-      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-red\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">NOTAS</span><span class=\"ds-placard-dest\">Sábana de notas en línea</span></h2></div><div class=\"ds-placard-panel\"><p>Los docentes registran y publican las notas de sus grupos.</p></div></section>",
-      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-red{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
-    },
-    {
-      "name": "Placard, admin route",
-      "kind": "card",
-      "refersTo": "placard-green",
-      "description": "Green placard for the administration route only.",
-      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-green\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">ADMIN</span><span class=\"ds-placard-dest\">Docentes y periodos académicos</span></h2></div><div class=\"ds-placard-panel\"><p>Desde aquí invitarás docentes y crearás los periodos académicos.</p></div></section>",
-      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-green{background:var(--enamel-green,#177a3f);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
-    },
-    {
-      "name": "Placard, next stop (blue)",
-      "kind": "card",
-      "refersTo": "placard-blue",
-      "description": "The one blue content placard: the student's needed average painted as the route, under the section placard, only while a pass is still possible and pending.",
-      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-blue\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">1,13</span><span class=\"ds-placard-dest\">Para pasar: promedio en el 60&nbsp;% que falta</span></h2></div><div class=\"ds-placard-panel\"><p>Si sacas 1,13 o más en cada actividad que falta, tu definitiva llega al menos a 3,00. Es un promedio según el peso de cada actividad.</p></div></section>",
-      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-blue{background:var(--enamel-blue,#1d4fa6);color:var(--on-enamel,#fff)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
-    },
-    {
-      "name": "Placard, blank (no route)",
-      "kind": "card",
-      "refersTo": "placard-blank",
-      "description": "Unlit sign: sign-black plate with yellow lettering, for the empty state.",
-      "html": "<section class=\"ds-placard\"><div class=\"ds-placard-plate ds-tone-blank\"><h2 style=\"margin:0\"><span class=\"ds-placard-route\">SIN RUTA</span><span class=\"ds-placard-dest\">No estás inscrito en ningún grupo</span></h2></div><div class=\"ds-placard-panel\"><p>Cuando un docente cargue la lista de clase con tu correo, el grupo aparece aquí.</p></div></section>",
-      "css": ".ds-placard{border:1px solid var(--rule-strong,#151515);border-radius:0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif} .ds-placard-plate{padding:14px 16px 16px} .ds-tone-blank{background:#151515;color:var(--enamel-yellow,#f5c518)} .ds-placard-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1;font-weight:400} .ds-placard-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-placard-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515);padding:16px} .ds-placard-panel p{margin:0}"
-    },
-    {
-      "name": "Primary Button",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Ink-filled square action inside a placard panel; hovers to Route Red.",
-      "html": "<a class=\"ds-btn-primary\" href=\"#\">Entrar</a>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;height:48px;padding:0 24px;border:1px solid var(--rule-strong,#151515);border-radius:0;background:var(--ink,#151515);color:var(--ground,#fff);font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:1rem;text-decoration:none} .ds-btn-primary:hover{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-btn-primary:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
-    },
-    {
-      "name": "Google Sign-in Button",
-      "kind": "button",
-      "refersTo": "button-google",
-      "description": "Off-palette on purpose: follows Google's sign-in branding in light and dark.",
-      "html": "<button class=\"ds-btn-google\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"#EA4335\" d=\"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z\"/><path fill=\"#4285F4\" d=\"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z\"/><path fill=\"#FBBC05\" d=\"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z\"/><path fill=\"#34A853\" d=\"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z\"/></svg>Entrar con Google</button>",
-      "css": ".ds-btn-google{display:flex;width:100%;height:48px;align-items:center;justify-content:center;gap:12px;padding:0 16px;border:1px solid #747775;border-radius:0;background:#fff;color:#1f1f1f;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:1rem;cursor:pointer} .ds-btn-google:hover{background:#f2f2f2} .ds-btn-google:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px} @media (prefers-color-scheme:dark){.ds-btn-google{border-color:#8e918f;background:#131314;color:#e3e3e3}.ds-btn-google:hover{background:#1f1f20}}"
-    },
-    {
-      "name": "Livery Header",
-      "kind": "nav",
-      "refersTo": "livery-band",
-      "description": "Yellow livery band with the Bungee wordmark, 44px actions, and the blue-over-green pinstripe.",
-      "html": "<header class=\"ds-header\"><div class=\"ds-header-band\"><a class=\"ds-wordmark\" href=\"#\">GradesManager</a><a class=\"ds-header-action\" href=\"#\">Entrar</a></div><div class=\"ds-pinstripe\" aria-hidden=\"true\"></div></header>",
-      "css": ".ds-header-band{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;padding:0 16px;background:var(--enamel-yellow,#f5c518);color:var(--on-yellow,#151515);border-bottom:1px solid #151515} .ds-wordmark{font-family:Bungee,'Archivo Variable',sans-serif;font-size:1.25rem;color:inherit;text-decoration:none} .ds-header-action{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin:0 -8px;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem;font-weight:600;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:0.2em} .ds-header-action:focus-visible,.ds-wordmark:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px} .ds-pinstripe{height:6px;background:linear-gradient(var(--enamel-blue,#1d4fa6) 0 3px,var(--enamel-green,#177a3f) 3px 6px)}"
-    },
-    {
-      "name": "Footer Links",
-      "kind": "nav",
-      "description": "Muted legal links above a soft 1px rule.",
-      "html": "<nav class=\"ds-footer\"><a href=\"#\">Inicio</a><a href=\"#\">Política de privacidad</a><a href=\"#\">Términos de uso</a></nav>",
-      "css": ".ds-footer{display:flex;flex-wrap:wrap;gap:8px 24px;border-top:1px solid var(--rule,#d6d6d6);padding-top:20px;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem} .ds-footer a{color:var(--ink-muted,#4a4a4a);text-decoration:none} .ds-footer a:hover{color:var(--ink,#151515)} .ds-footer a:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
-    },
-    {
-      "name": "Route with stops",
-      "kind": "custom",
-      "refersTo": "route-stop",
-      "description": "Student grades: a grading period as a bus route, one 11px square stop per published activity; filled graded, hollow pending; open one and the rest dim.",
-      "html": "<div class=\"ds-route\"><h2 class=\"ds-route-h\">Corte 1</h2><ol class=\"ds-route-ol\"><li class=\"ds-stop ds-dim\"><span class=\"ds-sq ds-sq-on\"></span><div class=\"ds-row\"><span><b>Taller 1</b><small>Taller · <u>Ver detalle</u></small></span><span class=\"ds-grade\">4.2</span></div></li><li class=\"ds-stop\"><span class=\"ds-sq ds-sq-on\"></span><div class=\"ds-row\"><span><b>Parcial 1</b><small>Examen · <u>Ocultar detalle</u></small></span><span class=\"ds-grade\">3.8</span></div></li><li class=\"ds-stop ds-dim\"><span class=\"ds-sq\"></span><div class=\"ds-row\"><span><b>Quiz 2</b><small>Quiz · <u>Ver detalle</u></small></span><span class=\"ds-pend\">Pendiente</span></div></li></ol></div>",
-      "css": ".ds-route{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;color:var(--ink,#151515)} .ds-route-h{margin:0;font-size:1.25rem;font-weight:800;font-stretch:90%} .ds-route-ol{list-style:none;margin:12px 0 0 6px;padding:0} .ds-stop{position:relative;padding-left:20px;--c:var(--ink,#151515);color:var(--c)} .ds-stop.ds-dim{--c:var(--ink-muted,#4a4a4a)} .ds-stop::before{content:'';position:absolute;top:0;bottom:0;left:0;border-left:1px solid var(--rule-strong,#151515)} .ds-stop:first-child::before{top:27.5px} .ds-stop:last-child::before{bottom:auto;height:27.5px} .ds-sq{position:absolute;top:22px;left:-5px;z-index:1;width:11px;height:11px;border:1px solid var(--c);background:var(--ground,#fff)} .ds-sq-on{background:var(--c)} .ds-row{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;padding:12px 0;border-bottom:1px solid var(--rule,#d6d6d6)} .ds-row b{display:block} .ds-row small{display:block;font-size:0.875rem;color:var(--ink-muted,#4a4a4a)} .ds-row u{color:var(--c);font-weight:600} .ds-grade{font-size:1.75rem;line-height:1;font-weight:800;font-stretch:90%} .ds-pend{font-weight:600;color:var(--ink-muted,#4a4a4a)}"
-    },
-    {
-      "name": "Publish bar",
-      "kind": "custom",
-      "refersTo": "publish-bar",
-      "description": "Foot of the grading grid: 'Sin publicar' with the primary 'Publicar notas…'; a blocked strip in Alert when plan or rubric is not 100 %.",
-      "html": "<section class=\"ds-pub\"><div class=\"ds-pub-row\"><div><strong>Sin publicar</strong><p>Solo tú ves estas notas. Los estudiantes las ven cuando publiques.</p></div><button class=\"ds-pub-btn\">Publicar notas…</button></div><p class=\"ds-pub-block\">Para publicar, la rúbrica debe sumar 100 %. <a href=\"#\">Ajustar los criterios</a></p></section>",
-      "css": ".ds-pub{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;border:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);color:var(--ink,#151515)} .ds-pub-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px} .ds-pub-row p{margin:4px 0 0;font-size:0.875rem;color:var(--ink-muted,#4a4a4a)} .ds-pub-btn{height:48px;padding:0 24px;border:1px solid var(--rule-strong,#151515);border-radius:0;background:var(--ink,#151515);color:var(--ground,#fff);font:inherit;font-weight:600;cursor:pointer} .ds-pub-btn:hover{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-pub-btn:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px} .ds-pub-block{margin:0;border-top:1px solid var(--rule,#d6d6d6);padding:12px 16px;font-size:0.875rem;font-weight:600;color:var(--alert,#b3200f)} .ds-pub-block a{color:inherit}"
-    },
-    {
-      "name": "Publish confirmation",
-      "kind": "custom",
-      "refersTo": "placard-red",
-      "description": "Modal red PUBLICAR placard over a flat 60% black scrim; the irreversibility statement is the only bold block, in a 1px Alert border; Cancelar takes focus.",
-      "html": "<div class=\"ds-scrim\"><section class=\"ds-dlg\"><div class=\"ds-dlg-plate\"><h2 style=\"margin:0\"><span class=\"ds-dlg-route\">PUBLICAR</span><span class=\"ds-dlg-dest\">Taller 1</span></h2></div><div class=\"ds-dlg-panel\"><p>Cada estudiante verá su nota, el detalle por criterio y tu observación. Nadie ve las notas de los demás.</p><p class=\"ds-dlg-warn\">Publicar no se puede deshacer. Después, una nota publicada solo cambia con una modificación con motivo.</p><div class=\"ds-dlg-actions\"><button class=\"ds-dlg-sec\">Cancelar</button><button class=\"ds-dlg-pri\">Sí, publicar</button></div></div></section></div>",
-      "css": ".ds-scrim{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;background:rgb(0 0 0 / 0.6);padding:32px 16px} .ds-dlg{max-width:34rem;margin:auto;border:1px solid var(--rule-strong,#151515);color:var(--ink,#151515)} .ds-dlg-plate{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff);padding:14px 16px 16px} .ds-dlg-route{display:block;font-family:Bungee,'Archivo Variable',sans-serif;font-size:clamp(1.75rem,7vw,2.5rem);line-height:1} .ds-dlg-dest{display:block;margin-top:8px;font-size:0.95rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;font-stretch:85%} .ds-dlg-panel{border-top:1px solid var(--rule-strong,#151515);background:var(--panel,#fff);padding:16px} .ds-dlg-panel p{margin:0 0 16px} .ds-dlg-warn{border:1px solid var(--alert,#b3200f);padding:8px 12px;font-weight:600} .ds-dlg-actions{display:flex;justify-content:flex-end;gap:12px} .ds-dlg-actions button{height:48px;padding:0 24px;border:1px solid var(--rule-strong,#151515);border-radius:0;font:inherit;font-weight:600;cursor:pointer} .ds-dlg-sec{background:var(--panel,#fff);color:var(--ink,#151515);font-size:0.875rem} .ds-dlg-pri{background:var(--ink,#151515);color:var(--ground,#fff)} .ds-dlg-pri:hover{background:var(--enamel-red,#d62718);color:var(--on-enamel,#fff)} .ds-dlg-actions button:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
-    },
-    {
-      "name": "Back link",
-      "kind": "nav",
-      "refersTo": "back-link",
-      "description": "Shared way back at the top of a page: drawn 1.75-stroke SVG arrow, then the destination, underlined, 44px tap target.",
-      "html": "<p class=\"ds-back-p\"><a class=\"ds-back\" href=\"#\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"square\"><path d=\"M13.5 8H3M7.5 3.5 3 8l4.5 4.5\"/></svg>Tus grupos</a></p>",
-      "css": ".ds-back-p{margin:0 0 16px} .ds-back{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:0.875rem;font-weight:600;color:var(--ink,#151515);text-decoration:underline} .ds-back svg{flex-shrink:0} .ds-back:focus-visible{outline:2px solid var(--focus,#151515);outline-offset:3px}"
-    },
-    {
-      "name": "Acumulado row",
-      "kind": "custom",
-      "refersTo": "placard-panel",
-      "description": "Student grades: the accumulated grade at the top of the section placard's panel, with at most one plain standing line under it.",
-      "html": "<div class=\"ds-acc\"><p class=\"ds-acc-row\"><span class=\"ds-acc-l\">Acumulado</span><span class=\"ds-acc-g\">2,46</span><span class=\"ds-acc-m\">de 5,00 · 40&nbsp;% evaluado</span></p><p class=\"ds-acc-s\">Ya alcanzaste 3,00 con lo evaluado.</p></div>",
-      "css": ".ds-acc{font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#151515);background:var(--panel,#fff);padding:16px} .ds-acc p{margin:0} .ds-acc-row{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:4px} .ds-acc-l{font-weight:600} .ds-acc-g{font-size:1.75rem;line-height:1;font-weight:800;font-stretch:90%} .ds-acc-m{color:var(--ink-muted,#4a4a4a)} .ds-acc-s{margin-top:12px !important;font-weight:600}"
-    },
-    {
-      "name": "Gradebook table",
-      "kind": "custom",
-      "refersTo": null,
-      "description": "Teacher's Sábana: three header rows (period, category, activity), strong rules at period edges and soft at category edges, sticky name column with its own 1px edge and no shadow, a fixed 0.6em marker slot so decimals align.",
-      "html": "<div class=\"ds-gb-wrap\"><table class=\"ds-gb\"><thead><tr><th rowspan=\"3\" class=\"ds-gb-name\">Estudiante</th><th colspan=\"4\" class=\"ds-gb-pe ds-gb-period\">Corte 1 · 30&nbsp;%</th><th rowspan=\"3\" class=\"ds-gb-pe ds-gb-r\">Acumulado</th><th rowspan=\"3\" class=\"ds-gb-r\">Definitiva</th></tr><tr><th colspan=\"3\" class=\"ds-gb-pe\">Talleres · 50&nbsp;%</th><th rowspan=\"2\" class=\"ds-gb-ce ds-gb-r\">Corte 1</th></tr><tr class=\"ds-gb-last\"><th class=\"ds-gb-pe ds-gb-act\"><a href=\"#\">Taller 1</a></th><th class=\"ds-gb-act\"><a href=\"#\">Taller 2</a><span class=\"ds-gb-mut\">sin publicar</span></th><th class=\"ds-gb-act\">Talleres</th></tr></thead><tbody><tr><th class=\"ds-gb-name\"><span>Ana Pérez</span><small>2000000001</small></th><td class=\"ds-gb-pe\">4,20<i class=\"ds-gb-m\"></i></td><td><span class=\"ds-gb-mut\">—</span><i class=\"ds-gb-m\"></i></td><td class=\"ds-gb-cat\">2,10<i class=\"ds-gb-m\">*</i></td><td class=\"ds-gb-ce ds-gb-per\">1,05<i class=\"ds-gb-m\">*</i></td><td class=\"ds-gb-pe ds-gb-per\">0,32<small>10&nbsp;% evaluado</small></td><td class=\"ds-gb-fin\">0,32<i class=\"ds-gb-m\">*</i></td></tr></tbody></table></div><p class=\"ds-gb-legend\">— sin nota · * faltan notas: lo que falta cuenta como 0 en el componente, el corte y la definitiva.</p>",
-      "css": ".ds-gb-wrap{position:relative;overflow-x:auto;border:1px solid var(--rule-strong,#151515);font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#151515)} .ds-gb{width:100%;border-collapse:collapse;font-size:0.875rem} .ds-gb thead{background:var(--panel,#fff);text-align:left;vertical-align:bottom} .ds-gb thead tr{border-bottom:1px solid var(--rule,#d6d6d6)} .ds-gb thead tr.ds-gb-last{border-bottom-color:var(--rule-strong,#151515)} .ds-gb th,.ds-gb td{padding:8px;font-weight:600} .ds-gb td{text-align:right;font-weight:400;white-space:nowrap} .ds-gb-period{font-weight:800 !important;font-stretch:90%} .ds-gb-act{font-size:0.75rem;text-align:right;max-width:8rem} .ds-gb-act a{color:inherit;text-decoration:underline} .ds-gb-mut{display:block;color:var(--ink-muted,#4a4a4a);font-weight:400} td .ds-gb-mut{display:inline} .ds-gb-r{text-align:right;padding:8px 12px !important} .ds-gb-pe{border-left:1px solid var(--rule-strong,#151515)} .ds-gb-ce{border-left:1px solid var(--rule,#d6d6d6)} .ds-gb-name{position:sticky;left:0;z-index:1;background:var(--panel,#fff);padding:8px 12px !important;text-align:left;min-width:12rem} .ds-gb-name::after{content:'';position:absolute;top:0;bottom:0;right:0;border-right:1px solid var(--rule-strong,#151515)} .ds-gb-name span,.ds-gb-name small{display:block} .ds-gb small{display:block;font-size:0.75rem;font-weight:400;color:var(--ink-muted,#4a4a4a)} .ds-gb-m{display:inline-block;width:0.6em;text-align:left;font-style:normal} .ds-gb-cat{font-weight:600 !important} .ds-gb-per{font-weight:700 !important} .ds-gb-fin{font-weight:800 !important;font-size:1rem;padding:8px 12px !important} .ds-gb-legend{margin:12px 0 0;font-family:'Archivo Variable',ui-sans-serif,system-ui,sans-serif;font-size:0.875rem;color:var(--ink-muted,#4a4a4a)}"
-    }
-  ],
-  "narrative": {
-    "northStar": "Letrero de buseta",
-    "overview": "**Creative North Star: \"Letrero de buseta\"**\n\nEvery section of a course is a bus route, and the screen is the painted enamel sign in the windshield. The route code is lettered large in Bungee on a flat enamel plate, the destination runs under it in condensed, tracked Archivo capitals, and a plain panel hangs below the plate carrying the working content. The header is the yellow livery band of the bus itself, with the painted wordmark and a blue-over-green double pinstripe underneath. It refuses the learning-platform default of white cards with a blue progress bar.\n\nThe system is operate-mode and phone-first: one column, full-width placards stacked with even gaps, small text kept legible, every tap target at least 44px. Colour is enamel paint, so it is flat, saturated and constant: placards keep their enamel colours in both themes, and only the ground, ink and rules flip between light and dark. Both themes are mandatory on every screen; the light theme is never optional. Depth comes from 1px rules and colour blocks, never from shadows or rounding.\n\nUI copy is Spanish (Colombia), plain and direct.",
-    "keyCharacteristics": [
-      "Enamel placards: Bungee route lettering on a flat colour plate, destination line under it, panel hanging below.",
-      "Yellow livery band header with a 6px blue-over-green pinstripe.",
-      "Square corners, no shadows, 1px rules everywhere.",
-      "Light and dark themes for every screen; enamel colours identical in both.",
-      "One authored motion: the first placard on a page drops 8px into place."
-    ],
-    "rules": [
-      {
-        "name": "The Enamel Holds Rule",
-        "body": "Placard plates and the livery band keep the same paint in light and dark. Only ground, panel, ink and rules flip.",
-        "section": "colors"
-      },
-      {
-        "name": "The Route Colour Rule",
-        "body": "A placard's colour says what kind of route it is: red for a section or public destination, green for administration, blue for what's next, blank (sign-black with yellow lettering) for \"no route\". Never choose a tone for decoration. An action taken inside a section route keeps the section's red, even when it is destructive: the \"PUBLICAR\" confirmation is a red placard because publishing happens on a section, and the danger is carried by the copy and an Alert-bordered statement, never by a new plate colour.",
-        "section": "colors"
-      },
-      {
-        "name": "The Reserved Blue Rule",
-        "body": "Blue as a content signal means only \"what's next for you\". The pinstripe is the one place blue appears as livery.",
-        "section": "colors"
-      },
-      {
-        "name": "The Painted Letters Rule",
-        "body": "Bungee appears only where the bus is painted: placard route codes and the wordmark. A figure painted as a placard's route (the needed average on the next-stop placard) is a route number and counts as painted; the same figure anywhere else is Archivo. Everything that is read, including page headings, grade figures and table cells, is Archivo.",
-        "section": "typography"
-      },
-      {
-        "name": "The Tabular Rule",
-        "body": "Numerals are tabular across the whole document (`font-variant-numeric: tabular-nums` on the root).",
-        "section": "typography"
-      },
-      {
-        "name": "The Wide Page Exception",
-        "body": "Pages whose subject is a table wider than a phone, the grading grid and the gradebook, widen to 72rem (1152px, `max-w-6xl`): the header band, the main column and the footer all switch to the wide column together, so everything on the page shares one left edge. On a wide page the placard and the publish bar still cap at 48rem, aligned to that left edge; only the table runs the full width, scrolling sideways inside its own 1px strong-rule frame. Every other page keeps the 48rem column.",
-        "section": "layout"
-      },
-      {
-        "name": "The 44px Rule",
-        "body": "Every tap target in the header (\"Entrar\", \"Salir\") is at least 44px tall, padded 8px horizontally with a matching negative margin so the visible alignment does not shift. Buttons are 48px tall.",
-        "section": "layout"
-      },
-      {
-        "name": "The Painted Metal Rule",
-        "body": "Nothing floats. If two surfaces need separating, draw a 1px rule or change the paint.",
-        "section": "elevation"
-      }
-    ],
-    "dos": [
-      "Do design and check every screen in both light and dark themes; light is mandatory, never a fallback.",
-      "Do put a screen's subject on a placard: route code in Bungee, destination in condensed capitals, working content in the panel below.",
-      "Do pick placard tone by route meaning: red section or public destination, green administration, blue only for what's next, blank for no route.",
-      "Do keep enamel paints identical in both themes and flip only ground, panel, ink and rules.",
-      "Do keep every tap target at least 44px tall and buttons at 48px.",
-      "Do give the drop-in entrance to the first placard of a page only, inside the reduced-motion guard.",
-      "Do write all UI copy in Spanish (Colombia).",
-      "Do confirm an irreversible action in a modal placard of the route's own tone, with the irreversibility statement as the only bold block in a 1px Alert border and the safe choice focused first.",
-      "Do lead a way back with the shared back link and its drawn arrow.",
-      "Do widen a page to the 72rem column only when its subject is a wide table, and widen header, main and footer together so they share one left edge.",
-      "Do reserve the same trailing marker slot in every grade cell of a table, so decimals align."
-    ],
-    "donts": [
-      "Don't round corners or add shadows; separation is a 1px rule or a change of paint.",
-      "Don't use Bungee for anything but placard route codes and the wordmark; a figure painted as a placard's route is a route code, the same figure in a panel or a table is Archivo.",
-      "Don't use blue as a content signal for anything except \"what's next for you\" (the livery pinstripe is the only other blue).",
-      "Don't put a kicker or eyebrow label above headings; the placard's destination line already sits under its route, inside the same heading.",
-      "Don't separate a sticky column with a shadow; it draws its own 1px strong edge.",
-      "Don't add soft gradients; the pinstripe's hard-stop bands are the only gradient.",
-      "Don't fade content in or add motion beyond the one placard drop; state changes such as the route dimming are instant colour swaps.",
-      "Don't use a typed arrow glyph for navigation; arrows are drawn SVG at 1.75 stroke.",
-      "Don't bring Google's colours into anything other than the Google sign-in button."
     ]
   }
 }

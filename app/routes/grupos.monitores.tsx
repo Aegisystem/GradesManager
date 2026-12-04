@@ -5,7 +5,7 @@ import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.monitores";
 import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton, SecondaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -75,13 +75,13 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
         <BackLink to={`/grupos/${section.id}`}>
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
-        <Placard tone="red" route={section.subjectCode} suffix={`GR ${section.sectionNumber}`} destination="Monitores" headingLevel={1} enter>
+        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Monitores" headingLevel={1}>
           <p>Un monitor califica las actividades que le asignes, mientras no estén publicadas, y puede tomar asistencia.</p>
           <p className="text-sm text-ink-muted">
             No puede publicar, modificar notas publicadas, cambiar pesos ni ver acumulados, definitivas o historial. Entra con
             su cuenta de Google usando el correo que escribas aquí.
           </p>
-        </Placard>
+        </Panel>
 
         <section className="mt-8 space-y-3" aria-labelledby="invitar">
           <h2 id="invitar" className="text-xl font-bold">
@@ -110,7 +110,7 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
           </h2>
           {assistants.length === 0 && <p className="text-ink-muted">Este grupo aún no tiene monitores.</p>}
           {assistants.map((a) => (
-            <article key={a.id} className="space-y-3 border border-rule-strong bg-panel p-4" aria-label={`Monitor ${a.email}`}>
+            <article key={a.id} className="space-y-3 rounded-md border border-rule bg-panel p-4" aria-label={`Monitor ${a.email}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold break-all">{a.email}</p>
                 <Form method="post">

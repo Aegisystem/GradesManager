@@ -5,7 +5,7 @@ import { data, Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.plan";
 import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } from "~/components/form";
 import { BackLink } from "~/components/back-link";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { ReweightForm, weightsFrom } from "~/components/reweight-form";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
@@ -162,16 +162,14 @@ export default function PlanDeEvaluacion({ loaderData, actionData }: Route.Compo
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
         <BackLink to={`/grupos/${section.id}`}>{section.subjectCode} · Gr {section.sectionNumber}</BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination="Plan de evaluación"
+          title="Plan de evaluación"
           headingLevel={1}
-          enter
         >
           <p>
-            Cada componente tiene un peso en la definitiva. Los pesos deben sumar 100 % antes de publicar
+            Cada actividad o grupo de actividades tiene un peso en la definitiva. Los pesos deben sumar 100 % antes de publicar
             notas.
           </p>
           <p className={`font-semibold ${p.complete ? "" : "text-alert"}`} aria-live="polite">
@@ -181,7 +179,7 @@ export default function PlanDeEvaluacion({ loaderData, actionData }: Route.Compo
                 ? `Suma ${formatPercent(p.total)}. Faltan ${formatPercent(missing)} para llegar a 100 %.`
                 : `Suma ${formatPercent(p.total)}. Sobran ${formatPercent(-missing)}.`}
           </p>
-        </Placard>
+        </Panel>
 
         {p.periods.some((period) => period.categories.length > 0) && (
           <div className="mt-6">
@@ -202,7 +200,7 @@ export default function PlanDeEvaluacion({ loaderData, actionData }: Route.Compo
           ))}
         </div>
 
-        <section className="mt-10 space-y-3 border-t border-rule-strong pt-6" aria-labelledby="nuevo-corte">
+        <section className="mt-10 space-y-3 border-t border-rule pt-6" aria-labelledby="nuevo-corte">
           <h2 id="nuevo-corte" className="text-xl font-bold">
             Agregar corte
           </h2>
@@ -239,8 +237,8 @@ function PeriodBlock({
 
   return (
     <section aria-labelledby={headingId} className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule-strong pb-2">
-        <h2 id={headingId} className="font-sign text-2xl">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2">
+        <h2 id={headingId} className="text-lg font-semibold">
           {period.name} · {formatPercent(period.weight)}
         </h2>
         <p className="text-sm text-ink-muted">
@@ -353,7 +351,7 @@ function CategoryBlock({
     // A standalone activity: one row with its weight, straight to the activity.
     const a = category.activities[0];
     return (
-      <li className="border border-rule-strong">
+      <li className="rounded-md border border-rule">
         <div className="flex flex-wrap items-center justify-between gap-2 bg-panel px-4 py-2">
           <h3 className="text-lg font-bold">
             {a ? (
@@ -409,7 +407,7 @@ function CategoryBlock({
                 id={`${editKey}-period`}
                 name="periodId"
                 defaultValue={category.gradingPeriodId}
-                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+                className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink"
               >
                 {periods.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -429,7 +427,7 @@ function CategoryBlock({
   }
 
   return (
-    <li className="border border-rule-strong">
+    <li className="rounded-md border border-rule">
       <div className="flex flex-wrap items-baseline justify-between gap-2 bg-panel px-4 py-3">
         <h3 className="text-lg font-bold">{category.name}</h3>
         <p className="font-semibold">
@@ -514,7 +512,7 @@ function CategoryBlock({
                   defaultValue={category.gradingPeriodId}
                   aria-invalid={editResult && !editResult.ok && editResult.field === "periodId" ? true : undefined}
                   aria-describedby={editResult && !editResult.ok && editResult.field === "periodId" ? `${editKey}-period-error` : undefined}
-                  className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
+                  className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
                 >
                   {periods.map((p) => (
                     <option key={p.id} value={p.id}>

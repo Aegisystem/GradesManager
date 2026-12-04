@@ -41,7 +41,7 @@ export function ReweightForm({
   const busy = useNavigation().formData?.get("key") === formKey;
   const total = rows.reduce((sum, r) => sum + r.weight, 0);
   return (
-    <details open={failed !== undefined} className="border border-rule-strong bg-panel">
+    <details open={failed !== undefined} className="rounded-md border border-rule bg-panel">
       <summary className="inline-flex min-h-11 w-full cursor-pointer items-center px-4 font-semibold underline sm:px-5">{summary}</summary>
       <Form ref={ref} method="post" noValidate className="space-y-4 border-t border-rule px-4 py-4 sm:px-5">
         <input type="hidden" name="intent" value={intent} />

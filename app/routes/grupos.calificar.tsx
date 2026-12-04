@@ -5,7 +5,7 @@ import { data, Link, useBeforeUnload, useBlocker, useFetcher, type ShouldRevalid
 import type { Route } from "./+types/grupos.calificar";
 import { BackLink } from "~/components/back-link";
 import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -495,7 +495,7 @@ function GradeRow({
                 type="button"
                 disabled={fetcher.state !== "idle"}
                 onClick={() => save(undefined, reason)}
-                className="inline-flex h-11 cursor-pointer items-center border border-rule-strong bg-ink px-3 text-sm font-semibold text-ground hover:bg-enamel-red hover:text-on-enamel disabled:cursor-wait disabled:opacity-70"
+                className="inline-flex h-11 cursor-pointer items-center border border-rule-strong rounded-md bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-wait disabled:opacity-70"
               >
                 Guardar modificación
               </button>
@@ -568,13 +568,11 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
           <BackLink to="/inicio">Tus grupos</BackLink>
         )}
         <div className="max-w-3xl">
-          <Placard
-            tone="red"
-            route={section.subjectCode}
+          <Panel
+            code={section.subjectCode}
             suffix={`GR ${section.sectionNumber}`}
-            destination={`Calificar: ${activity.name}`}
+            title={`Calificar: ${activity.name}`}
             headingLevel={1}
-            enter
           >
             <p>
               {activity.criteria
@@ -599,7 +597,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
                 cambiar una nota publicada, usa «Modificar» en su fila y escribe el motivo.
               </p>
             )}
-          </Placard>
+          </Panel>
         </div>
 
         {sheet.closed && (
@@ -634,7 +632,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
             .
           </p>
         ) : (
-          <div className="relative mt-8 overflow-x-auto border border-rule-strong" role="region" aria-label={`Notas de ${activity.name}`} tabIndex={0}>
+          <div className="relative mt-8 overflow-x-auto rounded-md border border-rule" role="region" aria-label={`Notas de ${activity.name}`} tabIndex={0}>
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-rule-strong bg-panel text-left">
@@ -761,7 +759,7 @@ function PublishBar({
   const waiting = saving > 0 || unsavedNames.length > 0;
 
   return (
-    <section aria-labelledby="publicar" className="mt-6 max-w-3xl border border-rule-strong bg-panel">
+    <section aria-labelledby="publicar" className="mt-6 max-w-3xl rounded-md border border-rule bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
         <div className="space-y-1">
           <h2 id="publicar" className="font-bold">
@@ -799,7 +797,7 @@ function PublishBar({
         aria-label={`Publicar ${activity.name}`}
         className="m-auto w-[min(34rem,calc(100%-2rem))] bg-transparent p-0 text-ink backdrop:bg-black/60"
       >
-        <Placard tone="red" route="PUBLICAR" destination={activity.name}>
+        <Panel title={activity.name}>
           <fetcher.Form method="post" className="space-y-4">
             <input type="hidden" name="intent" value="publish" />
             <p>Cada estudiante verá su nota, el detalle por criterio y tu observación. Nadie ve las notas de los demás.</p>
@@ -844,7 +842,7 @@ function PublishBar({
               </PrimaryButton>
             </div>
           </fetcher.Form>
-        </Placard>
+        </Panel>
       </dialog>
     </section>
   );
@@ -883,7 +881,7 @@ function TeamPanel({
   published: boolean;
 }) {
   return (
-    <section aria-labelledby="equipos" className="mt-6 max-w-3xl space-y-3 border border-rule-strong bg-panel px-4 py-4 sm:px-5">
+    <section aria-labelledby="equipos" className="mt-6 max-w-3xl space-y-3 rounded-md border border-rule bg-panel px-4 py-4 sm:px-5">
       <h2 id="equipos" className="font-bold">
         Calificar por equipo
       </h2>
@@ -944,7 +942,7 @@ function TeamForm({
         {criteria.map((c) => (
           <label key={c.id} className="space-y-1 text-sm font-semibold">
             <span className="block">{c.name}</span>
-            <input name={`c:${c.id}`} inputMode="decimal" autoComplete="off" className="h-11 w-20 border border-rule-strong bg-panel px-2 text-right text-ink" />
+            <input name={`c:${c.id}`} inputMode="decimal" autoComplete="off" className="h-11 w-20 rounded-md border border-rule-strong bg-panel px-2 text-right text-ink" />
           </label>
         ))}
         {requiresOnTime && (
@@ -958,12 +956,12 @@ function TeamForm({
       </div>
       <label className="block space-y-1 text-sm font-semibold">
         <span className="block">Observación para el equipo</span>
-        <input name="feedback" maxLength={2000} className="h-11 w-full border border-rule-strong bg-panel px-2 text-ink" />
+        <input name="feedback" maxLength={2000} className="h-11 w-full rounded-md border border-rule-strong bg-panel px-2 text-ink" />
       </label>
       {published && (
         <label className="block space-y-1 text-sm font-semibold">
           <span className="block">Motivo de la modificación</span>
-          <input name="reason" maxLength={500} className="h-11 w-full border border-rule-strong bg-panel px-2 text-ink" />
+          <input name="reason" maxLength={500} className="h-11 w-full rounded-md border border-rule-strong bg-panel px-2 text-ink" />
         </label>
       )}
       <SecondaryButton type="submit" disabled={fetcher.state !== "idle" || members.length === 0}>
