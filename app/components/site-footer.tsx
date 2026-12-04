@@ -1,7 +1,5 @@
 import { Link } from "react-router";
 
-import { ThemePicker } from "./theme-picker";
-
 /** `wide` matches the wide pages (grading grid, gradebook). */
 export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
@@ -18,7 +16,6 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
             Términos de uso
           </Link>
         </nav>
-        <ThemePicker />
       </div>
     </footer>
   );
