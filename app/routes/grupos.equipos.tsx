@@ -10,6 +10,7 @@ import { Forbidden } from "~/services/forbidden";
 import { getSectionHeader } from "~/services/sections.server";
 import { createTeam, deleteTeam, listTeams, setTeam } from "~/services/teams.server";
 import { requireSignedIn } from "~/session.server";
+import { displayName } from "~/lib/display-name";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const s = loaderData?.section;
@@ -98,7 +99,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
         </PageHeader>
 
         <section className="mt-8 space-y-3" aria-labelledby="nuevo-equipo">
-          <h2 id="nuevo-equipo" className="text-lg font-semibold">
+          <h2 id="nuevo-equipo" className="font-serif text-lg font-semibold">
             Nuevo equipo
           </h2>
           <Form ref={ref} method="post" noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -112,7 +113,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
 
         {teams.length > 0 && (
           <section className="mt-10 space-y-3" aria-labelledby="equipos">
-            <h2 id="equipos" className="text-lg font-semibold">
+            <h2 id="equipos" className="font-serif text-lg font-semibold">
               Equipos
             </h2>
             <ul className="border-t border-rule">
@@ -138,7 +139,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
         )}
 
         <section className="mt-10 space-y-3" aria-labelledby="integrantes">
-          <h2 id="integrantes" className="text-lg font-semibold">
+          <h2 id="integrantes" className="font-serif text-lg font-semibold">
             Integrantes
           </h2>
           {teams.length === 0 ? (
@@ -148,7 +149,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
               {students.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule py-1">
                   <span>
-                    <span className="font-semibold">{s.name}</span> <span className="text-xs text-ink-muted">{s.code}</span>
+                    <span className="font-semibold">{displayName(s.name)}</span> <span className="text-xs text-ink-muted">{s.code}</span>
                   </span>
                   <TeamPicker enrollmentId={s.id} teamId={s.teamId} teams={teams} name={s.name} />
                 </li>

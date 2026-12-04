@@ -212,7 +212,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
 
         <div className="mt-6 grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <section className="space-y-4" aria-labelledby="datos">
-          <h2 id="datos" className="text-lg font-semibold">
+          <h2 id="datos" className="font-serif text-lg font-semibold">
             Datos de la actividad
           </h2>
           <Form ref={detailsRef} method="post" noValidate className="space-y-4">
@@ -296,7 +296,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
         </section>
 
         <section className="space-y-4" aria-labelledby="rubrica">
-          <h2 id="rubrica" className="text-lg font-semibold">
+          <h2 id="rubrica" className="font-serif text-lg font-semibold">
             Rúbrica
           </h2>
           <p className={`font-semibold ${activity.rubricComplete ? "" : "text-alert"}`} aria-live="polite">
@@ -373,7 +373,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
 
         {/* Deleting is irreversible: kept apart, at the end, with nothing next to it. */}
         <section className="mt-12 border-t border-rule pt-6" aria-labelledby="borrar">
-          <h2 id="borrar" className="text-lg font-semibold">
+          <h2 id="borrar" className="font-serif text-lg font-semibold">
             Borrar esta actividad
           </h2>
           <p className="mt-1 text-sm text-ink-muted">Se borra con su rúbrica. No se puede borrar una actividad ya publicada.</p>

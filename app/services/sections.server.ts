@@ -1,8 +1,8 @@
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
-import { enrollment, section, teacher, teachingAssistant, term } from "~/db/schema";
+import { category, classSession, enrollment, section, teacher, teachingAssistant, term } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
 import type { Actor, SectionRole } from "~/lib/permissions";
 import type { ImportBlock, RosterEntry } from "~/lib/roster-import";
@@ -149,6 +149,10 @@ export type SectionSummary = {
   students: number;
   /** For a section the person is enrolled in: they were withdrawn and keep read-only access. */
   withdrawn?: boolean;
+  /** For a section the person teaches: the plan's total weight in basis points (10000 = 100 %). */
+  planTotal?: number;
+  /** For a section the person teaches: the date (YYYY-MM-DD) of the next session that is not cancelled, from `today` on. */
+  nextSession?: string | null;
 };
 
 const summaryColumns = {
@@ -162,11 +166,25 @@ const summaryColumns = {
 };
 
 /** The sections someone teaches (when they are an active teacher) and the ones they are enrolled in. */
-export async function listMySections(db: Db, actor: Actor, person: Person, { includeEnrolled = true } = {}) {
+export async function listMySections(
+  db: Db,
+  actor: Actor,
+  person: Person,
+  { includeEnrolled = true, today }: { includeEnrolled?: boolean; today?: string } = {},
+) {
   const email = normalizeEmail(person.email);
+  // The plan's weight and the next session ride in the same query as correlated subqueries: no extra round trips.
+  const glance = {
+    planTotal: sql<number>`(select coalesce(sum(${category.weight}), 0) from ${category} where ${category.sectionId} = ${section.id})`.mapWith(
+      Number,
+    ),
+    nextSession: today
+      ? sql<string | null>`(select min(${classSession.date}) from ${classSession} where ${classSession.sectionId} = ${section.id} and ${classSession.cancelledAt} is null and ${classSession.date} >= ${today})`
+      : sql<string | null>`null`,
+  };
   const teaching: SectionSummary[] = actor.isTeacher
     ? await db
-        .select({ ...summaryColumns, students: count(enrollment.id) })
+        .select({ ...summaryColumns, students: count(enrollment.id), ...glance })
         .from(section)
         .innerJoin(term, eq(term.id, section.termId))
         .innerJoin(teacher, eq(teacher.id, section.teacherId))

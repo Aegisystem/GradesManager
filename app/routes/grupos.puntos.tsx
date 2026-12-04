@@ -8,6 +8,7 @@ import { Field, Notice, PrimaryButton } from "~/components/form";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { enrollment } from "~/db/schema";
+import { displayName } from "~/lib/display-name";
 import { formatDay } from "~/lib/dates";
 import { formatBonus } from "~/lib/grades/grade-input";
 import { addBonus, listBonus, removeBonus } from "~/services/bonus.server";
@@ -87,7 +88,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
         </PageHeader>
 
         <section className="mt-8 space-y-3" aria-labelledby="agregar">
-          <h2 id="agregar" className="text-lg font-semibold">
+          <h2 id="agregar" className="font-serif text-lg font-semibold">
             Agregar puntos
           </h2>
           <Form ref={ref} method="post" noValidate className="grid gap-3 sm:grid-cols-[1fr_7rem] sm:items-start">
@@ -98,7 +99,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
               <select id="bonus-student" name="enrollmentId" className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink">
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} · {s.code}
+                    {displayName(s.name)} · {s.code}
                   </option>
                 ))}
               </select>
@@ -126,7 +127,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
         </section>
 
         <section className="mt-10 space-y-3" aria-labelledby="otorgados">
-          <h2 id="otorgados" className="text-lg font-semibold">
+          <h2 id="otorgados" className="font-serif text-lg font-semibold">
             Puntos otorgados
           </h2>
           {withPoints.length === 0 ? (
@@ -136,7 +137,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
               {withPoints.map((s) => (
                 <li key={s.id} className="border-b border-rule py-3">
                   <p className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-semibold">{s.name}</span>
+                    <span className="font-semibold">{displayName(s.name)}</span>
                     <span className="font-semibold">+{points(s.entries.reduce((n, e) => n + e.amount, 0))}</span>
                   </p>
                   <ul className="mt-1 space-y-1 text-sm">

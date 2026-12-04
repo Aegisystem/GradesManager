@@ -75,7 +75,7 @@ export default function Docentes({ loaderData, actionData }: Route.ComponentProp
   return (
     <div className="space-y-8">
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Invitar docente</h2>
+        <h2 className="font-serif text-lg font-semibold">Invitar docente</h2>
         <p className="max-w-[60ch] text-ink-muted">
           El docente entra con la cuenta de Google de este correo. Normalmente es su correo
           institucional.
@@ -100,7 +100,7 @@ export default function Docentes({ loaderData, actionData }: Route.ComponentProp
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Docentes ({loaderData.teachers.length})</h2>
+        <h2 className="font-serif text-lg font-semibold">Docentes ({loaderData.teachers.length})</h2>
         {loaderData.teachers.length === 0 ? (
           <p className="text-ink-muted">Todavía no has invitado a ningún docente.</p>
         ) : (

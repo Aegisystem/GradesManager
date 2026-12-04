@@ -7,6 +7,7 @@ import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
 import { Panel } from "~/components/panel";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
+import { displayName } from "~/lib/display-name";
 import { activityGrade } from "~/lib/grades/activity-grade";
 import { formatGrade, parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
@@ -377,7 +378,7 @@ function GradeRow({
       }}
     >
       <th scope="row" className={`sticky left-0 z-10 min-w-48 bg-panel px-3 py-2 text-left font-semibold ${STICKY_EDGE}`}>
-        <span className="block">{row.name}</span>
+        <span className="block">{displayName(row.name)}</span>
         <span className="block text-xs font-normal text-ink-muted">{row.code}</span>
         {row.override && <OverrideBadge enrollmentId={row.enrollmentId} name={row.name} disabled={locked} />}
       </th>

@@ -12,6 +12,7 @@ import { Forbidden } from "~/services/forbidden";
 import { listTerms } from "~/services/terms.server";
 import { getSectionRoster, sectionRoleOf } from "~/services/sections.server";
 import { requireSignedIn } from "~/session.server";
+import { displayName } from "~/lib/display-name";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const s = loaderData?.section;
@@ -189,7 +190,7 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
               <tr key={s.code} className="border-b border-rule last:border-b-0">
                 <td className="px-3 py-2 text-ink-muted">{i + 1}</td>
                 <td className="px-3 py-2">{s.code}</td>
-                <td className="px-3 py-2">{s.name}</td>
+                <td className="px-3 py-2">{displayName(s.name)}</td>
                 <td className="px-3 py-2 break-all">{s.email}</td>
               </tr>
             ))}

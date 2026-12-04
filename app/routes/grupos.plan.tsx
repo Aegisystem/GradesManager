@@ -272,7 +272,7 @@ function PeriodBlock({
     <section aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id={headingId} className="text-lg font-semibold">
+          <h2 id={headingId} className="font-serif text-lg font-semibold">
             {period.name} <span className="font-normal text-ink-muted">· {formatPercent(period.weight)}</span>
           </h2>
           <span className="text-sm text-ink-muted">

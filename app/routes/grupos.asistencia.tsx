@@ -5,7 +5,7 @@ import type { Route } from "./+types/grupos.asistencia";
 import { Field, Notice, PrimaryButton } from "~/components/form";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
-import { formatCalendarDate } from "~/lib/dates";
+import { formatCalendarDate, formatShortDate } from "~/lib/dates";
 import { can } from "~/lib/permissions";
 import { addExtraSession, getSessions, setSchedule, setSessionCancelled, todayInColombia } from "~/services/attendance.server";
 import { Forbidden } from "~/services/forbidden";
@@ -19,8 +19,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 const NOT_FOUND = () => data("No encontramos la página que buscas.", { status: 404 });
 const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-// Short enough that a session and its actions fit one line on a phone: "mar 16 feb".
-const SHORT_DAY = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 async function context(request: Request, sectionId: string) {
   const { user, actor } = await requireSignedIn(request);
@@ -44,7 +42,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       mayManage: can(ctx.actor, "manageSection", { role }),
       sessions: sessions.sessions.map((s) => ({
         ...s,
-        label: SHORT_DAY.format(new Date(`${s.date}T00:00:00Z`)).replace(/[.,]/g, "").replace(" de ", " "),
+        // Short enough that a session and its actions fit one line on a phone: "mar 16 feb".
+        label: formatShortDate(s.date),
       })),
     };
   } catch (error) {
@@ -93,7 +92,7 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
         <div className={`mt-6 grid gap-10 ${mayManage ? "xl:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
         {mayManage && (
           <section className="space-y-3" aria-labelledby="horario">
-            <h2 id="horario" className="text-lg font-semibold">
+            <h2 id="horario" className="font-serif text-lg font-semibold">
               Horario
             </h2>
             <Form method="post" className="space-y-3">
@@ -121,7 +120,7 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
         )}
 
         <section className="min-w-0 space-y-3" aria-labelledby="sesiones">
-          <h2 id="sesiones" className="text-lg font-semibold">
+          <h2 id="sesiones" className="font-serif text-lg font-semibold">
             Sesiones
           </h2>
           {sessions.length === 0 ? (

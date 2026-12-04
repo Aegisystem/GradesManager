@@ -163,7 +163,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
             diff &&
             students && (
               <section aria-labelledby="cambios" className="space-y-5">
-                <h2 id="cambios" className="text-lg font-semibold">
+                <h2 id="cambios" className="font-serif text-lg font-semibold">
                   {nothingChanges ? "La lista ya está al día" : "Cambios que se aplicarán"}
                 </h2>
                 <Changes title="Entran" items={diff.joining.map((s) => `${s.name} · ${s.code} · ${s.email}`)} />
