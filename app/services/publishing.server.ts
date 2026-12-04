@@ -149,6 +149,8 @@ export async function getMyGrades(ctx: PlanContext) {
             id: a.id,
             name: a.name,
             category: c.name,
+            // A standalone activity is its own plan item: the student sees its weight instead of a group name.
+            standaloneWeight: c.kind === "single" ? c.weight : null,
             periodId: p.id,
             period: p.name,
             publishedAt: a.publishedAt,

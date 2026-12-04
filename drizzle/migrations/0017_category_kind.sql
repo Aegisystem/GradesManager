@@ -1,0 +1,1 @@
+ALTER TABLE `category` ADD `kind` text DEFAULT 'group' NOT NULL;
