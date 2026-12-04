@@ -132,17 +132,19 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
                     <ul className="mt-1">
                       {activities.map((act) => (
                         <li key={act.id}>
-                          <label className="flex min-h-11 items-center gap-3">
+                          <label className={`flex min-h-11 items-start gap-3 py-2 ${act.published ? "text-ink-muted" : ""}`}>
                             <input
                               type="checkbox"
                               name="activityId"
                               value={act.id}
                               defaultChecked={a.activityIds.includes(act.id)}
-                              className="size-5 accent-[var(--ink)]"
+                              // A published activity only changes through amendments, which a monitor cannot make.
+                              disabled={act.published}
+                              className="mt-0.5 size-5 shrink-0 accent-[var(--ink)]"
                             />
                             <span>
                               {act.name}
-                              {act.published && <span className="text-sm text-ink-muted"> · publicada: ya no la puede calificar</span>}
+                              {act.published && <span className="text-sm"> · publicada</span>}
                             </span>
                           </label>
                         </li>

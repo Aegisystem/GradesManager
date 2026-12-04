@@ -97,7 +97,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
           headingLevel={1}
           enter
         >
-          <p>Décimas que sumas directo a la definitiva de un estudiante, cada una con su motivo. La definitiva nunca pasa de 5,00.</p>
+          <p>Puntos que sumas directo a la definitiva de un estudiante, cada uno con su motivo. La definitiva nunca pasa de 5,00.</p>
           <p className="text-sm text-ink-muted">
             El estudiante ve cada entrada con su motivo. Después de publicar, agregar o retirar puntos queda en el historial.
           </p>

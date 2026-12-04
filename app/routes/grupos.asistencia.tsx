@@ -22,7 +22,8 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 const NOT_FOUND = () => data("No encontramos la página que buscas.", { status: 404 });
 const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-const WEEKDAY_OF = new Intl.DateTimeFormat("es-CO", { weekday: "long", timeZone: "UTC" });
+// Short enough that a session and its actions fit one line on a phone: "mar 16 feb".
+const SHORT_DAY = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 async function context(request: Request, sectionId: string) {
   const { user, actor } = await requireSignedIn(request);
@@ -46,7 +47,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       mayManage: can(ctx.actor, "manageSection", { role }),
       sessions: sessions.sessions.map((s) => ({
         ...s,
-        label: `${WEEKDAY_OF.format(new Date(`${s.date}T00:00:00Z`))} ${formatCalendarDate(s.date)}`,
+        label: SHORT_DAY.format(new Date(`${s.date}T00:00:00Z`)).replace(/[.,]/g, "").replace(" de ", " "),
       })),
     };
   } catch (error) {
@@ -77,6 +78,8 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function Asistencia({ loaderData, actionData }: Route.ComponentProps) {
   const { section, schedule, sessions, planned, today, mayManage, startsOn, endsOn } = loaderData;
+  // The next class to take: today's, or the first one after it.
+  const next = sessions.find((s) => !s.cancelled && s.date >= today)?.id;
   const busy = useNavigation().state !== "idle";
   const failed = actionData && !actionData.ok ? actionData : undefined;
 
@@ -133,18 +136,21 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
           ) : (
             <ul className="border-t border-rule-strong">
               {sessions.map((s) => (
-                <li key={s.id} className={`flex flex-wrap items-center justify-between gap-2 border-b border-rule py-2 ${s.cancelled ? "text-ink-muted" : ""}`}>
-                  <span>
+                <li
+                  key={s.id}
+                  className={`flex items-center justify-between gap-3 border-b border-rule py-1 ${s.cancelled ? "text-ink-muted" : ""} ${s.id === next ? "font-bold" : ""}`}
+                >
+                  <span className="min-w-0">
                     <span className={`font-semibold first-letter:uppercase ${s.cancelled ? "line-through" : ""}`}>{s.label}</span>
                     <span className="text-sm text-ink-muted">
                       {s.kind === "extra" ? " · extra" : ""}
-                      {s.cancelled ? " · cancelada" : s.taken ? " · asistencia tomada" : s.date === today ? " · hoy" : ""}
+                      {s.cancelled ? " · cancelada" : s.taken ? " · tomada" : s.date === today ? " · hoy" : s.id === next ? " · próxima" : ""}
                     </span>
                   </span>
-                  <span className="flex gap-4 text-sm">
+                  <span className="flex shrink-0 gap-4 text-sm">
                     {!s.cancelled && (
                       <Link to={`/grupos/${section.id}/asistencia/${s.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
-                        {s.taken ? "Ver asistencia" : "Tomar asistencia"}
+                        {s.taken ? "Ver" : "Tomar asistencia"}
                       </Link>
                     )}
                     {mayManage && !s.taken && (
