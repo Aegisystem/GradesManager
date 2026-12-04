@@ -272,6 +272,12 @@ Legal links in muted text and the **Tema** picker: a small segmented control of 
 
 1px rules, strong rule under the header row and between periods, a sticky name column with a strong right edge. Student names in normal case. Numbers right-aligned and tabular. The wrapper has a soft rule and a 6px radius.
 
+### Rubric editor (activity page)
+
+The rubric comes first on an activity's page, full width; the activity's own data follows below. Under the heading, the total in one line (alert red until it is 100 %) and a weight bar: one navy segment per criterion with its name and weight, the missing share as an empty stretch, everything alert red past 100 %. The bar is decoration for sighted readers; the rows say the same in text.
+
+Criteria are rows like the evaluation plan's: name · how it is graded · weight · «Editar», which opens the same form in place on a grey wash, with «Borrar» apart below it. The form to add one is always at the bottom, on the grey wash: name, weight (it starts at what is missing), and «Se califica» as a two-way switch, «De 0 a 5» or «Por puntos» (points ask «sobre __ puntos» beside it). With no criteria, it offers «Una sola nota de 0 a 5»; when the weights do not add up, «Repartir el 100 % por igual». Once published, rows are read-only and only the weights change, with a reason.
+
 ### Student grades line
 
 Activities in a period hang from a thin vertical rule with a small circle per activity: filled when graded, hollow when pending.

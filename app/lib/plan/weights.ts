@@ -32,3 +32,9 @@ export function checkWeights(weights: number[]): WeightCheck {
   const total = weights.reduce((sum, w) => sum + w, 0);
   return { total, complete: total === FULL, missing: FULL - total };
 }
+
+/** 100 % split as evenly as basis points allow, the remainder to the first ones: 3 → 3334, 3333, 3333. */
+export function splitEvenly(n: number): number[] {
+  const base = Math.floor(10000 / n);
+  return Array.from({ length: n }, (_, i) => base + (i < 10000 - base * n ? 1 : 0));
+}
