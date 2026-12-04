@@ -23,6 +23,11 @@ const grade = (criteria: CriterionSpec[], values: Record<string, number | null>,
   activityGrade({ criteria, values, ...base, ...extra });
 
 describe("activityGrade", () => {
+  it("leaves an Exempt activity out, whatever its criteria and marks say", () => {
+    expect(grade(AVANCE, { contexto: 350 }, { exempt: true })).toEqual({ state: "exempt" });
+    expect(grade(AVANCE, {}, { exempt: true, notSubmitted: true })).toEqual({ state: "exempt" });
+  });
+
   it("is the weighted sum of criterion grades", () => {
     // 3.5·0.05 + 4.5·0.10 + 4·0.50 + 0·0.05 + 5·0.10 + 5·0.20 = 4.125
     const g = grade(AVANCE, { contexto: 350, hu: 450, diagramas: 400, mockups: 0, nofuncionales: 500, presentacion: 500 });

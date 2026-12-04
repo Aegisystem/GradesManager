@@ -4,7 +4,7 @@ import type { Db } from "~/db/client";
 import { activity, activityMark, category, criterion, criterionGrade, enrollment, gradingPeriod } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { Ratio } from "~/lib/grades/ratio";
-import { neededToPass, sectionGrade, withBonus, type CountedGrades, type PlanShape } from "~/lib/grades/section-grade";
+import { EXEMPT, neededToPass, sectionGrade, withBonus, type CountedGrades, type Exempt, type PlanShape } from "~/lib/grades/section-grade";
 import { attendanceStandings } from "./attendance.server";
 import { listBonus } from "./bonus.server";
 import { assertCan } from "./forbidden";
@@ -60,7 +60,7 @@ export async function readPlan(db: Db, sectionId: string) {
 
 type Plan = Awaited<ReturnType<typeof readPlan>>;
 type GradeRow = { enrollmentId: string; criterionId: string; value: number };
-type MarkRow = { enrollmentId: string; activityId: string; late: boolean; notSubmitted: boolean; feedback?: string | null };
+type MarkRow = { enrollmentId: string; activityId: string; late: boolean; notSubmitted: boolean; exempt: boolean; feedback?: string | null };
 
 /** One student's criterion values and marks, looked up by id. Build it once per student. */
 export type StudentRecord = { values: ReadonlyMap<string, number>; marks: ReadonlyMap<string, MarkRow> };
@@ -80,13 +80,13 @@ export function recordsByStudent(grades: GradeRow[], marks: MarkRow[]): Map<stri
 
 const NO_RECORD: StudentRecord = { values: new Map(), marks: new Map() };
 
-/** Every activity's exact grade for one student: a Ratio, or null while Pending. */
+/** Every activity's exact grade for one student: a Ratio, EXEMPT when it does not count for them, or null while Pending. */
 export function activityGradesOf(
   plan: Plan,
   criteriaByActivity: ReadonlyMap<string, CriterionSpec[]>,
   record: StudentRecord = NO_RECORD,
-): Map<string, Ratio | null> {
-  const result = new Map<string, Ratio | null>();
+): Map<string, Ratio | Exempt | null> {
+  const result = new Map<string, Ratio | Exempt | null>();
   for (const p of plan.periods) {
     for (const c of p.categories) {
       for (const a of c.activities) {
@@ -97,9 +97,10 @@ export function activityGradesOf(
           values: Object.fromEntries(criteria.map((cr) => [cr.id, record.values.get(cr.id) ?? null])),
           late: mark?.late ?? false,
           notSubmitted: mark?.notSubmitted ?? false,
+          exempt: mark?.exempt ?? false,
           requiresOnTime: a.requiresOnTime,
         });
-        result.set(a.id, g.state === "graded" ? g.grade : null);
+        result.set(a.id, g.state === "graded" ? g.grade : g.state === "exempt" ? EXEMPT : null);
       }
     }
   }
@@ -114,7 +115,7 @@ export function publishedIds(plan: Plan): ReadonlySet<string> {
 const HUNDRED = Ratio.of(100);
 
 /** A student's Current Grade: published, graded activities only (ADR 0004). */
-export function currentGrade(plan: Plan, published: ReadonlySet<string>, grades: ReadonlyMap<string, Ratio | null>, bonus = 0) {
+export function currentGrade(plan: Plan, published: ReadonlySet<string>, grades: ReadonlyMap<string, Ratio | Exempt | null>, bonus = 0) {
   const counted: CountedGrades = Object.fromEntries([...grades].filter(([id]) => published.has(id)));
   const s = sectionGrade(plan.shape, counted);
   // Whole percents for display: open rounds up, so a sliver still open never shows as "100 % evaluado".
@@ -179,6 +180,7 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
         activityId: activityMark.activityId,
         late: activityMark.late,
         notSubmitted: activityMark.notSubmitted,
+        exempt: activityMark.exempt,
         feedback: activityMark.feedback,
       })
       .from(activityMark)
@@ -200,7 +202,9 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
       enrollmentId: s.id,
       code: s.code,
       name: s.name,
-      activities: Object.fromEntries([...byActivity].map(([id, g]) => [id, g ? g.toFixed(2) : null])),
+      activities: Object.fromEntries([...byActivity].map(([id, g]) => [id, g && g !== EXEMPT ? g.toFixed(2) : null])),
+      /** Activities that do not count for this student (Exempt, «No cuenta»). */
+      exempt: [...byActivity].filter(([, g]) => g === EXEMPT).map(([id]) => id),
       categories: Object.fromEntries(
         [...all.categories].map(([id, c]) => [id, { grade: c.grade ? c.grade.toFixed(2) : null, complete: c.total > 0 && c.counted === c.total }]),
       ),
@@ -215,7 +219,10 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
         ? {
             values: Object.fromEntries(records.get(s.id)?.values ?? new Map()),
             marks: Object.fromEntries(
-              [...(records.get(s.id)?.marks ?? new Map())].map(([id, m]) => [id, { late: m.late, notSubmitted: m.notSubmitted, feedback: m.feedback ?? "" }]),
+              [...(records.get(s.id)?.marks ?? new Map())].map(([id, m]) => [
+                id,
+                { late: m.late, notSubmitted: m.notSubmitted, exempt: m.exempt, feedback: m.feedback ?? "" },
+              ]),
             ),
           }
         : {}),

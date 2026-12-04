@@ -23,6 +23,7 @@ const TITLES: Record<HistoryKind, string> = {
 };
 
 function gradeText(s: GradeSnapshot | null) {
+  if (s?.exempt) return "No cuenta para el promedio";
   if (!s || s.grade === null) return "Pendiente";
   const grade = formatGrade(s.grade);
   return s.reason === "late" ? `${grade} (entrega tarde)` : s.reason === "not-submitted" ? `${grade} (no entregó)` : grade;

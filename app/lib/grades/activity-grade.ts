@@ -2,7 +2,7 @@ import { Ratio } from "./ratio";
 
 /**
  * The grade of one student on one activity (CONTEXT.md: Activity, Criterion,
- * Pending, Not Submitted, Late Submission; ADR 0003). Pure and exact.
+ * Pending, Not Submitted, Late Submission, Exempt; ADR 0003). Pure and exact.
  */
 export type CriterionSpec = {
   id: string;
@@ -19,11 +19,14 @@ export type ActivityInput = {
   values: Record<string, number | null | undefined>;
   late: boolean;
   notSubmitted: boolean;
+  /** The activity does not count toward this student's group average. */
+  exempt?: boolean;
   requiresOnTime: boolean;
 };
 
 export type ActivityGrade =
   | { state: "pending" }
+  | { state: "exempt" }
   | { state: "graded"; grade: Ratio; reason?: "late" | "not-submitted" };
 
 const FIVE = Ratio.of(5);
@@ -39,6 +42,8 @@ function criterionGrade(spec: CriterionSpec, value: number): Ratio {
 }
 
 export function activityGrade(input: ActivityInput): ActivityGrade {
+  // Exempt wins over everything else; the criteria and marks are kept, so removing it brings the grade back.
+  if (input.exempt) return { state: "exempt" };
   if (input.notSubmitted) return { state: "graded", grade: Ratio.zero(), reason: "not-submitted" };
   // A late submission on an activity that requires on-time delivery is worth 0.
   if (input.late && input.requiresOnTime) return { state: "graded", grade: Ratio.zero(), reason: "late" };

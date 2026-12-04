@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
-import { activity, activityMark, criterion, criterionGrade, enrollment, section, team, teamMember } from "~/db/schema";
+import { activity, activityMark, category, criterion, criterionGrade, enrollment, section, team, teamMember } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
@@ -23,6 +23,7 @@ export type GradingContext = PlanContext;
 
 export type RowGrade =
   | { state: "pending" }
+  | { state: "exempt" }
   | { state: "graded"; fixed: string; reason?: "late" | "not-submitted" };
 
 const FEEDBACK_MAX = 2000;
@@ -31,10 +32,21 @@ export { PUBLISHED_ROW_ERROR };
 
 const BACK_TO_PENDING = "Una nota publicada no puede volver a Pendiente. Pon un valor o marca «No entregó».";
 const CHANGED_MEANWHILE = "Alguien cambió esta nota mientras la editabas. Recarga la página y vuelve a intentarlo.";
+const EXEMPT_SINGLE = "Solo una actividad de un grupo puede quedar por fuera del promedio.";
+const EXEMPT_LAST = "Al menos una actividad del grupo debe contar para el promedio de este estudiante.";
 
 async function loadActivity(ctx: GradingContext, activityId: string) {
   const found = await ctx.db
-    .select({ id: activity.id, name: activity.name, requiresOnTime: activity.requiresOnTime, byTeam: activity.byTeam, publishedAt: activity.publishedAt })
+    .select({
+      id: activity.id,
+      name: activity.name,
+      categoryId: activity.categoryId,
+      requiresOnTime: activity.requiresOnTime,
+      byTeam: activity.byTeam,
+      publishedAt: activity.publishedAt,
+      // Only an activity in a group can be Exempt for a student.
+      inGroup: sql<boolean>`(select ${category.kind} = 'group' from ${category} where ${category.id} = ${activity.categoryId})`.mapWith(Boolean),
+    })
     .from(activity)
     .where(and(eq(activity.id, activityId), eq(activity.sectionId, ctx.sectionId)))
     .get();
@@ -65,11 +77,11 @@ export function criteriaOf(db: Db, activityId: string): Promise<(CriterionSpec &
 export function rowGrade(
   criteria: CriterionSpec[],
   values: Record<string, number | null>,
-  mark: { late: boolean; notSubmitted: boolean },
+  mark: { late: boolean; notSubmitted: boolean; exempt?: boolean },
   requiresOnTime: boolean,
 ): RowGrade {
-  const result = activityGrade({ criteria, values, late: mark.late, notSubmitted: mark.notSubmitted, requiresOnTime });
-  if (result.state === "pending") return { state: "pending" };
+  const result = activityGrade({ criteria, values, late: mark.late, notSubmitted: mark.notSubmitted, exempt: mark.exempt, requiresOnTime });
+  if (result.state === "pending" || result.state === "exempt") return { state: result.state };
   const fixed = result.grade.toFixed(2);
   return result.reason ? { state: "graded", fixed, reason: result.reason } : { state: "graded", fixed };
 }
@@ -98,7 +110,7 @@ export async function readRows(
     const values: Record<string, number | null> = Object.fromEntries(act.criteria.map((c) => [c.id, null]));
     for (const g of grades) if (g.enrollmentId === s.id) values[g.criterionId] = g.value;
     const mark = marks.find((m) => m.enrollmentId === s.id);
-    const flags = { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false };
+    const flags = { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false, exempt: mark?.exempt ?? false };
     return {
       enrollmentId: s.id,
       code: s.code,
@@ -141,6 +153,8 @@ export async function getGradingSheet(ctx: GradingContext, activityId: string) {
       name: act.name,
       requiresOnTime: act.requiresOnTime,
       byTeam: act.byTeam,
+      // Only an activity in a group can be Exempt («No cuenta») for a student.
+      inGroup: act.inGroup,
       published: act.publishedAt !== null,
       criteria: act.criteria,
     },
@@ -157,6 +171,8 @@ export type RowInput = {
   values: Record<string, string>;
   late: boolean;
   notSubmitted: boolean;
+  /** Exempt («No cuenta»): the activity leaves this student's group average. Only in a group. */
+  exempt?: boolean;
   feedback: string;
   /** Required to change a published grade (an Amendment). */
   reason?: string;
@@ -166,7 +182,7 @@ export type RowInput = {
 
 export type SaveResult = { ok: true } | { ok: false; errors: Record<string, string> };
 
-type Mark = { late: boolean; notSubmitted: boolean; feedback: string | null };
+type Mark = { late: boolean; notSubmitted: boolean; exempt: boolean; feedback: string | null };
 
 /** The row as History records it: names and shown values, so the entry reads right later. */
 function snapshot(
@@ -174,10 +190,16 @@ function snapshot(
   values: Record<string, number | null>,
   mark: Mark | undefined,
 ): GradeSnapshot {
-  const grade = rowGrade(act.criteria, values, { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false }, act.requiresOnTime);
+  const grade = rowGrade(
+    act.criteria,
+    values,
+    { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false, exempt: mark?.exempt ?? false },
+    act.requiresOnTime,
+  );
   return {
     grade: grade.state === "graded" ? grade.fixed : null,
     ...(grade.state === "graded" && grade.reason ? { reason: grade.reason } : {}),
+    ...(grade.state === "exempt" ? { exempt: true } : {}),
     criteria: act.criteria.map((c) => ({ name: c.name, value: valueInput(values[c.id] ?? null) })),
     feedback: mark?.feedback ?? "",
   };
@@ -186,6 +208,7 @@ function snapshot(
 type StoredMark = {
   late: boolean;
   notSubmitted: boolean;
+  exempt: boolean;
   feedback: string | null;
   revision: string | null;
   override: boolean;
@@ -209,14 +232,16 @@ function prepareRow(
   storedMark: StoredMark | undefined,
   input: RowInput,
   graderId: string,
+  /** How many other activities of the group already do not count for this student. */
+  othersExempt: { others: number; exempt: number },
 ): Prepared {
   const activityId = act.id;
   const enrollmentId = student.id;
   const byId = new Map(act.criteria.map((c) => [c.id, c]));
   const errors: Record<string, string> = {};
   const parsed = new Map<string, number | null>();
-  // Not Submitted makes the grade 0 without touching the criteria, so removing the mark brings them back.
-  for (const [criterionId, raw] of input.notSubmitted ? [] : Object.entries(input.values)) {
+  // Not Submitted and Exempt leave the criteria untouched, so removing the mark brings them back.
+  for (const [criterionId, raw] of input.notSubmitted || input.exempt ? [] : Object.entries(input.values)) {
     const spec = byId.get(criterionId);
     if (!spec) {
       errors.row = "Llegó una nota para un criterio que no es de esta actividad.";
@@ -231,17 +256,23 @@ function prepareRow(
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   // Late only matters on activities that require on-time delivery.
   const late = act.requiresOnTime && input.late;
+  const exempt = input.exempt ?? false;
+  if (exempt && !(storedMark?.exempt ?? false)) {
+    if (!act.inGroup) return { ok: false, errors: { row: EXEMPT_SINGLE } };
+    if (othersExempt.others - othersExempt.exempt < 1) return { ok: false, errors: { row: EXEMPT_LAST } };
+  }
 
   const beforeValues: Record<string, number | null> = Object.fromEntries(act.criteria.map((c) => [c.id, storedValues.get(c.id) ?? null]));
   const afterValues = { ...beforeValues, ...Object.fromEntries(parsed) };
   const before = snapshot(act, beforeValues, storedMark);
-  const after = snapshot(act, afterValues, { late, notSubmitted: input.notSubmitted, feedback: feedback || null });
+  const after = snapshot(act, afterValues, { late, notSubmitted: input.notSubmitted, exempt, feedback: feedback || null });
   // On a team activity, a member's own grade (different criteria or marks from what the team gave them) is an
   // Override, which later team grades leave alone. Feedback is always personal and never makes one.
   const gradeChanged =
     act.criteria.some((c) => afterValues[c.id] !== beforeValues[c.id]) ||
     late !== (storedMark?.late ?? false) ||
-    input.notSubmitted !== (storedMark?.notSubmitted ?? false);
+    input.notSubmitted !== (storedMark?.notSubmitted ?? false) ||
+    exempt !== (storedMark?.exempt ?? false);
   const override = act.byTeam && !input.fromTeam ? (storedMark?.override ?? false) || gradeChanged : false;
 
   const now = new Date();
@@ -259,12 +290,12 @@ function prepareRow(
     ctx.db
       .insert(activityMark)
       .select(
-        // Columns in table order: activity, enrollment, late, not submitted, feedback, override, revision, author, time.
-        sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${override ? 1 : 0}, ${revision}, ${graderId}, ${now.getTime()} where ${guard} and ${open}`,
+        // Columns in table order: activity, enrollment, late, not submitted, feedback, override, revision, author, time, exempt.
+        sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${override ? 1 : 0}, ${revision}, ${graderId}, ${now.getTime()}, ${exempt ? 1 : 0} where ${guard} and ${open}`,
       )
       .onConflictDoUpdate({
         target: [activityMark.activityId, activityMark.enrollmentId],
-        set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, override, revision, updatedBy: graderId, updatedAt: now },
+        set: { late, notSubmitted: input.notSubmitted, exempt, feedback: feedback || null, override, revision, updatedBy: graderId, updatedAt: now },
       }),
     // The criteria follow only if this save's revision is the one on the mark: the whole row or none of it.
     ...toSet.map(([criterionId, value]) =>
@@ -281,14 +312,15 @@ function prepareRow(
       : []),
   ];
 
-  if (act.publishedAt && before.grade !== null) {
+  // An Exempt row was decided, like a grade: once published, changing it is an Amendment too.
+  if (act.publishedAt && (before.grade !== null || before.exempt)) {
     // A change to a published grade is an Amendment: it needs a reason and goes to History with both sides,
     // in the same batch. An identical save (marks included) changes nothing and records nothing.
     const state = (snap: GradeSnapshot, m: { late: boolean; notSubmitted: boolean } | undefined) =>
       JSON.stringify([snap, m?.late ?? false, m?.notSubmitted ?? false]);
     if (state(before, storedMark) === state(after, { late, notSubmitted: input.notSubmitted })) return { ok: true, noop: true };
     // A published grade never goes back to Pending: that would reopen it to regrading without a reason.
-    if (after.grade === null) return { ok: false, errors: { row: BACK_TO_PENDING } };
+    if (after.grade === null && !after.exempt) return { ok: false, errors: { row: BACK_TO_PENDING } };
     const reason = parseReason(input.reason);
     if (!reason.ok) return { ok: false, errors: { reason: reason.error } };
     // Only if the row is still as it was read: two amendments at once must not overwrite each other, and
@@ -317,7 +349,7 @@ function prepareRow(
       )
       and not exists (
         select 1 from ${activityMark} inner join ${activity} on ${activity.id} = ${activityMark.activityId}
-        where ${mine} and (${activityMark.notSubmitted} = 1 or (${activityMark.late} = 1 and ${activity.requiresOnTime} = 1))
+        where ${mine} and (${activityMark.notSubmitted} = 1 or ${activityMark.exempt} = 1 or (${activityMark.late} = 1 and ${activity.requiresOnTime} = 1))
       )
     )
   )`;
@@ -329,7 +361,9 @@ function prepareRow(
     statements: [
       ...writeRow(writable),
       // History records the first grade after publishing (ADR 0003), even when the publish landed mid-save.
-      ...(after.grade !== null ? [recordEntryIf(ctx.db, { ...entry, kind: "first-grade", details: details(null) }, firstGradeAfterPublishing)] : []),
+      ...(after.grade !== null || after.exempt
+        ? [recordEntryIf(ctx.db, { ...entry, kind: "first-grade", details: details(null) }, firstGradeAfterPublishing)]
+        : []),
     ],
     refused: PUBLISHED_ROW_ERROR,
   };
@@ -339,10 +373,29 @@ const storedMarkColumns = {
   enrollmentId: activityMark.enrollmentId,
   late: activityMark.late,
   notSubmitted: activityMark.notSubmitted,
+  exempt: activityMark.exempt,
   feedback: activityMark.feedback,
   revision: activityMark.revision,
   override: activityMark.override,
 };
+
+const NO_SIBLINGS = { others: 0, exempt: 0 };
+
+/** The other activities of this activity's category, and how many of them are Exempt for the student. */
+async function exemptSiblings(ctx: GradingContext, act: Activity, enrollmentId: string) {
+  const counts = await ctx.db
+    .select({
+      others: sql<number>`count(*)`.mapWith(Number),
+      exempt: sql<number>`coalesce(sum(exists (
+        select 1 from ${activityMark}
+        where ${activityMark.activityId} = ${activity.id} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.exempt} = 1
+      )), 0)`.mapWith(Number),
+    })
+    .from(activity)
+    .where(and(eq(activity.categoryId, act.categoryId), ne(activity.id, act.id)))
+    .get();
+  return counts ?? NO_SIBLINGS;
+}
 
 export async function saveGradeRow(
   ctx: GradingContext,
@@ -371,7 +424,9 @@ export async function saveGradeRow(
       .get(),
   ]);
   if (!student) return { ok: false, errors: { row: "Ese estudiante no está en la lista de clase de este grupo." } };
-  const prepared = prepareRow(ctx, act, student, new Map(stored.map((g) => [g.criterionId, g.value])), storedMark, input, graderId);
+  // Read only when marking Exempt: the group must keep at least one activity that counts for this student.
+  const siblings = input.exempt && !storedMark?.exempt ? await exemptSiblings(ctx, act, enrollmentId) : NO_SIBLINGS;
+  const prepared = prepareRow(ctx, act, student, new Map(stored.map((g) => [g.criterionId, g.value])), storedMark, input, graderId, siblings);
   if (!prepared.ok) return prepared;
   if (prepared.noop) return { ok: true };
   const [changed] = await runAll(ctx.db, prepared.statements);
@@ -426,7 +481,8 @@ export async function saveTeamRow(
       continue;
     }
     const own = new Map(stored.filter((g) => g.enrollmentId === m.id).map((g) => [g.criterionId, g.value]));
-    const prepared = prepareRow(ctx, act, m, own, mark, { ...input, values, fromTeam: true }, graderId);
+    // Exempt is personal: a team grade keeps each member's own mark.
+    const prepared = prepareRow(ctx, act, m, own, mark, { ...input, values, exempt: mark?.exempt ?? false, fromTeam: true }, graderId, NO_SIBLINGS);
     // Nothing is written unless every member's save is valid (a reason, values in range…).
     if (!prepared.ok) {
       const [key, message] = Object.entries(prepared.errors)[0];

@@ -199,13 +199,14 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
   // Entries arrive newest first; the latest amendment dates the "modificada" label.
   const amended = entries.find((e) => e.kind === "amendment");
   const graded = a.grade.state === "graded";
+  const exempt = a.grade.state === "exempt";
   const reason = a.grade.state === "graded" ? a.grade.reason : undefined;
   return (
     <li className={`route-stop relative pl-5 text-ink sm:pl-6 ${LINE}`}>
-      {/* A filled stop is graded; a hollow one is still pending. */}
+      {/* A filled stop is graded; a hollow one is still pending; a dashed one does not count. */}
       <span
         aria-hidden="true"
-        className={`absolute top-[22px] -left-[5px] z-10 size-[11px] rounded-full border border-ink ${graded ? "bg-ink" : "bg-ground"}`}
+        className={`absolute top-[22px] -left-[5px] z-10 size-[11px] rounded-full border ${graded ? "border-ink bg-ink" : exempt ? "border-dashed border-ink-muted bg-ground" : "border-ink bg-ground"}`}
       />
       {/* One stop open at a time: the rest of the route steps back (app.css, .route). */}
       <details name="paradas" className="group border-b border-rule">
@@ -224,6 +225,11 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
               <span className="block text-[1.75rem] leading-none font-semibold">
                 {formatGrade(a.grade.fixed)}
               </span>
+            ) : exempt ? (
+              <span className="block text-sm leading-tight font-semibold text-ink-muted">
+                No cuenta
+                <span className="block text-xs">para tu promedio</span>
+              </span>
             ) : (
               <span className="block font-semibold text-ink-muted">Pendiente</span>
             )}
@@ -241,7 +247,12 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
           {reason === "late" && (
             <p className="font-semibold">Esta actividad exige entrega a tiempo y la entregaste tarde, así que tu nota es 0.</p>
           )}
-          {!graded && <p>Tu docente aún no te ha puesto nota en esta actividad.</p>}
+          {exempt && (
+            <p className="font-semibold">
+              Esta actividad no cuenta para tu promedio de {a.category}: tu promedio se saca con las demás actividades del grupo.
+            </p>
+          )}
+          {!graded && !exempt && <p>Tu docente aún no te ha puesto nota en esta actividad.</p>}
 
           <div>
             <h3 className="text-sm font-semibold">Rúbrica</h3>

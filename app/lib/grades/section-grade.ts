@@ -11,16 +11,24 @@ export type PlanShape = {
   periods: { id: string; categories: { id: string; weight: number; activityIds: string[] }[] }[];
 };
 
+/** An activity that does not count for this student: it leaves its group, and the others share the weight. */
+export const EXEMPT = "exempt";
+export type Exempt = typeof EXEMPT;
+
 /**
  * The student's grade per activity. An activity counts only with a grade;
  * leave out (or set null) anything Pending, or unpublished for the current grade.
+ * EXEMPT takes the activity out of its group for this student (CONTEXT.md: Exempt).
  */
-export type CountedGrades = Readonly<Record<string, Ratio | null | undefined>>;
+export type CountedGrades = Readonly<Record<string, Ratio | Exempt | null | undefined>>;
+
+const isGrade = (v: Ratio | Exempt | null | undefined): v is Ratio => v != null && v !== EXEMPT;
 
 export type SectionGrade = {
   /**
    * A category's grade so far: its activities' points over all its activities, so anything not counted adds 0,
-   * the same rule as the period and final grades. Null until one of its activities counts.
+   * the same rule as the period and final grades. Null until one of its activities counts. Exempt activities
+   * are left out of `total`.
    */
   categories: Map<string, { grade: Ratio | null; counted: number; total: number }>;
   periods: Map<string, { weight: number; points: Ratio; grade: Ratio | null; complete: boolean }>;
@@ -49,9 +57,10 @@ export function sectionGrade(plan: PlanShape, grades: CountedGrades): SectionGra
     let periodComplete = period.categories.length > 0;
     for (const category of period.categories) {
       periodWeight += category.weight;
-      const counted = category.activityIds.map((id) => grades[id]).filter((v): v is Ratio => v != null);
+      const ids = category.activityIds.filter((id) => grades[id] !== EXEMPT);
+      const counted = ids.map((id) => grades[id]).filter(isGrade);
       const sum = counted.reduce((acc, v) => acc.add(v), Ratio.zero());
-      const total = category.activityIds.length;
+      const total = ids.length;
       categories.set(category.id, {
         grade: counted.length > 0 ? sum.div(Ratio.of(total)) : null,
         counted: counted.length,
@@ -82,7 +91,7 @@ export function sectionGrade(plan: PlanShape, grades: CountedGrades): SectionGra
 }
 
 function hasCounted(period: PlanShape["periods"][number], grades: CountedGrades) {
-  return period.categories.some((c) => c.activityIds.some((id) => grades[id] != null));
+  return period.categories.some((c) => c.activityIds.some((id) => isGrade(grades[id])));
 }
 
 export type NeededToPass =

@@ -143,6 +143,11 @@ A mark that makes a student's grade on an activity 0, whatever its criteria say.
 _UI_: No entregó
 _Avoid_: Missing, zero, absent
 
+**Exempt**:
+A mark the teacher puts on one student in one activity of a group: that activity leaves the student's group average, which is taken over the group's other activities (ADR 0005). Only for activities in a group, and at least one activity of the group must still count. The criteria keep their values, so removing the mark restores the grade. Unlike Pending, it is a decision: it is not counted as Pending when publishing, and after publishing, changing it is an Amendment.
+_UI_: No cuenta (the student sees «No cuenta para tu promedio»)
+_Avoid_: Excused (that is for absences), skipped, waived
+
 **Amendment**:
 A change to a published grade. Requires a reason; the student sees who changed it, when, the old value, the new value and the reason.
 _UI_: Modificación

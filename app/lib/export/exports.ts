@@ -23,12 +23,15 @@ export type ExportBook = {
     bonus: number;
     final: { grade: string; complete: boolean };
     attendance: { failed: boolean; unexcused: number; planned: number };
+    /** Activities that do not count for this student (Exempt, «No cuenta»). */
+    exempt?: string[];
     values?: Record<string, number>;
-    marks?: Record<string, { late: boolean; notSubmitted: boolean; feedback: string }>;
+    marks?: Record<string, { late: boolean; notSubmitted: boolean; exempt?: boolean; feedback: string }>;
   }[];
 };
 
 const num = (fixed: string | null): OutCell => (fixed === null ? null : Number(fixed));
+const EXEMPT_TEXT = "No cuenta";
 
 /** How many students still have something Pending behind this export (ADR 0003: warn, don't block). */
 export function pendingIn(book: ExportBook, periodId?: string): number {
@@ -82,7 +85,7 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
         const row: OutCell[] = [r.code, r.name];
         for (const p of book.periods) {
           for (const c of p.categories) {
-            for (const a of c.activities) row.push(num(r.activities[a.id] ?? null));
+            for (const a of c.activities) row.push(r.exempt?.includes(a.id) ? EXEMPT_TEXT : num(r.activities[a.id] ?? null));
             if (c.kind !== "single") row.push(num(r.categories[c.id]?.grade ?? null));
           }
           row.push(num(r.periods[p.id]?.grade ?? null));
@@ -95,7 +98,7 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
   const perActivity = activities.map((a) => ({
     name: a.name,
     rows: [
-      ["Código", "Nombre", ...(a.criteria ?? []).map((c) => c.name), "Tarde", "No entregó", "Nota", "Observación"],
+      ["Código", "Nombre", ...(a.criteria ?? []).map((c) => c.name), "Tarde", "No entregó", "No cuenta", "Nota", "Observación"],
       ...book.rows.map((r) => {
         const mark = r.marks?.[a.id];
         return [
@@ -105,7 +108,8 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
           ...(a.criteria ?? []).map((c) => (r.values?.[c.id] === undefined ? null : r.values[c.id] / 100)),
           mark?.late ? "Sí" : null,
           mark?.notSubmitted ? "Sí" : null,
-          num(r.activities[a.id] ?? null),
+          mark?.exempt ? "Sí" : null,
+          mark?.exempt ? EXEMPT_TEXT : num(r.activities[a.id] ?? null),
           mark?.feedback || null,
         ];
       }),

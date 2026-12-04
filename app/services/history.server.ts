@@ -17,6 +17,8 @@ import { sectionRoleOf } from "./sections.server";
 export type GradeSnapshot = {
   grade: string | null;
   reason?: "late" | "not-submitted";
+  /** The activity did not count for the student (Exempt, «No cuenta»). */
+  exempt?: true;
   criteria: { name: string; value: string }[];
   feedback: string;
 };
