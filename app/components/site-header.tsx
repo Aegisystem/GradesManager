@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { authClient } from "~/lib/auth-client";
 import { displayName, initials } from "~/lib/display-name";
+import { ThemePicker } from "./theme-picker";
 
 const TAP_TARGET = "-mx-2 inline-flex min-h-11 items-center px-2";
 
@@ -28,9 +29,9 @@ export function ActaMark({ className = "size-[22px]" }: { className?: string }) 
 }
 
 /**
- * The masthead: a navy band with the mark and wordmark, and the person (initials,
- * name in normal case) with «Salir» when signed in. `wide` matches the pages
- * with a sidebar or fichas, so everything shares one left edge.
+ * The masthead: a navy band with the mark and wordmark, the theme picker, and
+ * the person (initials, name in normal case) with «Salir» when signed in.
+ * `wide` matches the pages with a sidebar or fichas, so everything shares one left edge.
  */
 export function SiteHeader({ signedInName: name, wide = false }: { signedInName?: string; wide?: boolean }) {
   return (
@@ -40,21 +41,25 @@ export function SiteHeader({ signedInName: name, wide = false }: { signedInName?
           <ActaMark />
           GradesManager
         </Link>
-        {name ? (
-          <div className="flex min-w-0 items-center gap-3 text-sm">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-semibold">
-              {initials(name)}
-            </span>
-            <span className="sr-only truncate text-white/85 sm:not-sr-only" title={name}>
-              {displayName(name)}
-            </span>
-            <SignOutButton />
-          </div>
-        ) : (
-          <Link to="/entrar" className={`${TAP_TARGET} text-sm font-semibold text-on-masthead underline underline-offset-4`}>
-            Entrar
-          </Link>
-        )}
+        <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+          <ThemePicker />
+          {name ? (
+            <div className="flex min-w-0 items-center gap-3 text-sm">
+              {/* Decorative; on a phone the theme icons need its room. */}
+              <span aria-hidden="true" className="hidden size-8 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-semibold sm:grid">
+                {initials(name)}
+              </span>
+              <span className="sr-only truncate text-white/85 sm:not-sr-only" title={name}>
+                {displayName(name)}
+              </span>
+              <SignOutButton />
+            </div>
+          ) : (
+            <Link to="/entrar" className={`${TAP_TARGET} text-sm font-semibold text-on-masthead underline underline-offset-4`}>
+              Entrar
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

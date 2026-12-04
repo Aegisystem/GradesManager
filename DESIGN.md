@@ -182,7 +182,7 @@ The `ground` is a light grey desk (#f1f3f5); pages, fichas and panels are white 
 
 ### Theme mapping
 
-Light and dark are both first-class. The theme follows the system by default. The footer's **Tema** control (Claro / Oscuro / Sistema) overrides it for this browser: the choice is saved in `localStorage` and an inline script in `<head>` sets `data-theme` on `<html>` before the first paint, so there is no flash. "Sistema" removes the attribute. The dark values are written twice in `app/app.css`: once for `[data-theme="dark"]` and once inside the `prefers-color-scheme: dark` media query for `:not([data-theme="light"])`. The `theme-color` meta matches the masthead in each scheme.
+Light and dark are both first-class. The theme follows the system by default. The masthead's **Tema** control (Claro / Oscuro / Sistema) overrides it for this browser: the choice is saved in `localStorage` and an inline script in `<head>` sets `data-theme` on `<html>` before the first paint, so there is no flash. "Sistema" removes the attribute. The dark values are written twice in `app/app.css`: once for `[data-theme="dark"]` and once inside the `prefers-color-scheme: dark` media query for `:not([data-theme="light"])`. The `theme-color` meta matches the masthead in each scheme.
 
 ### Named Rules
 
@@ -235,7 +235,7 @@ None beyond the browser's own, plus a colour change on ficha borders and buttons
 
 ### Masthead
 
-`SiteHeader` in `app/components/site-header.tsx`: a 60px navy band. On the left the Acta mark (a drawn sheet with a folded corner and ruled lines, `ActaMark`) and the wordmark in white; on the right the person's initials in a translucent circle, their name in normal case (hidden on phones) and «Salir» underlined in white. `wide` gives it the 80rem frame of home and section pages; otherwise 48rem.
+`SiteHeader` in `app/components/site-header.tsx`: a 60px navy band. On the left the Acta mark (a drawn sheet with a folded corner and ruled lines, `ActaMark`) and the wordmark in white; on the right the **Tema** picker (three drawn icons: sun, moon, screen; each named for screen readers and in its tooltip; the chosen one on a translucent white fill), then the person's initials in a translucent circle and their name in normal case (both hidden on phones, to make room) and «Salir» underlined in white. `wide` gives it the 80rem frame of home and section pages; otherwise 48rem.
 
 ### Ficha (home)
 
@@ -259,7 +259,7 @@ Adding or editing opens a one-line form in place, on a `subtle` grey ground, wit
 
 ### Footer
 
-Legal links in muted text and the **Tema** picker: a small segmented control of three buttons with `aria-pressed`.
+Legal links in muted text. The **Tema** picker lives in the masthead.
 
 ### Buttons
 
