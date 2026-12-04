@@ -276,6 +276,15 @@ Legal links in muted text and the **Tema** picker: a small segmented control of 
 
 Activities in a period hang from a thin vertical rule with a small circle per activity: filled when graded, hollow when pending.
 
+### Exports (Excel and PDF)
+
+Both files come from one model (`app/lib/export/document.ts`), so they say the same thing. They print like an acta:
+
+- **Head.** The PDF opens with a navy masthead: the mark, «GradesManager» and when it was made. Excel skips the masthead. Then the code line in navy small caps, the title in the serif, facts in muted text, and warnings in bold alert red.
+- **Table.** A navy header row with white labels, plus a second line for a weight or a scale. Bands above it name periods and groups, on the pale blue wash. Rows have hairline rules and no grid. The column the document is about (the period's grade, the definitiva) is bold on the grey wash. A failing definitiva is red; «No cuenta» and «Pendiente» are muted. A grade missing parts is italic in Excel and ends in `*` in the PDF; the legend under the table says what `—` and `*` mean.
+- **Fonts.** The PDF embeds the app's fonts (Source Serif 4 and Archivo) from `public/fonts/pdf`, cut down to Latin. Excel cannot embed fonts, so it uses Georgia and Calibri.
+- **Pages.** A4, one page wide. The header row repeats on every page, and so do the student columns when a table is too wide. In Excel those columns and the header stay frozen. Later PDF pages carry a navy hairline with the document's name. Each period of the Sábana starts on its own page. Reports to hand in (a period's grades, the definitivas) end with a signature line for the teacher.
+
 ## Do's and Don'ts
 
 ### Do:
