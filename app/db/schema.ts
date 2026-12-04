@@ -240,3 +240,32 @@ export const bonusPoint = sqliteTable(
   },
   (t) => [index("bonus_point_section_idx").on(t.sectionId), index("bonus_point_enrollment_idx").on(t.enrollmentId)],
 );
+
+/** A Teaching Assistant (monitor) the teacher invited to a section by email. Removing keeps the row. */
+export const teachingAssistant = sqliteTable(
+  "teaching_assistant",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id),
+    email: text("email").notNull(),
+    invitedAt: integer("invited_at", { mode: "timestamp_ms" }).notNull(),
+    removedAt: integer("removed_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("teaching_assistant_section_idx").on(t.sectionId), index("teaching_assistant_email_idx").on(t.email)],
+);
+
+/** Which activities a teaching assistant may grade (before they are published). */
+export const assistantActivity = sqliteTable(
+  "assistant_activity",
+  {
+    assistantId: text("assistant_id")
+      .notNull()
+      .references(() => teachingAssistant.id),
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activity.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.assistantId, t.activityId] })],
+);

@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
-import { enrollment, section, teacher, term } from "~/db/schema";
+import { enrollment, section, teacher, teachingAssistant, term } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
 import type { Actor, SectionRole } from "~/lib/permissions";
 import type { ImportBlock, RosterEntry } from "~/lib/roster-import";
@@ -201,6 +201,13 @@ export async function sectionRoleOf(db: Db, person: Person, sectionId: string): 
     .where(and(eq(section.id, sectionId), eq(teacher.email, email)))
     .get();
   if (teaches) return "teacher";
+  // A teaching assistant here may be a student elsewhere: roles are per section.
+  const assists = await db
+    .select({ id: teachingAssistant.id })
+    .from(teachingAssistant)
+    .where(and(eq(teachingAssistant.sectionId, sectionId), eq(teachingAssistant.email, email), isNull(teachingAssistant.removedAt)))
+    .get();
+  if (assists) return "teachingAssistant";
   const enrolled = await db
     .select({ id: enrollment.id })
     .from(enrollment)

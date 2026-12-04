@@ -11,6 +11,7 @@ export default [
   route("grupos/:sectionId/historial", "routes/grupos.historial.tsx"),
   route("grupos/:sectionId/lista", "routes/grupos.lista.tsx"),
   route("grupos/:sectionId/puntos", "routes/grupos.puntos.tsx"),
+  route("grupos/:sectionId/monitores", "routes/grupos.monitores.tsx"),
   route("grupos/:sectionId/plan", "routes/grupos.plan.tsx"),
   route("grupos/:sectionId/plan/actividades/:activityId", "routes/grupos.plan.actividad.tsx"),
   route("grupos/:sectionId/calificar/:activityId", "routes/grupos.calificar.tsx"),
