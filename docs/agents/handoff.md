@@ -31,7 +31,7 @@ The review of #31–#40 was done on 2026-12-04, and its fixes are all in #41. Me
 
 ## What is left
 
-1. **Impeccable finish review** of the new screens (`grupos.lista`, `.puntos`, `.monitores`, `.equipos`, `.asistencia`, `.asistencia.sesion`, `.exportar`), in light and dark. CLAUDE.md asks for it.
+1. ~~Impeccable finish review of the new screens~~: done in #41 on 2026-12-04. It was an inline pass, light and dark, on a phone.
 2. **#12** stays open for one item: the local-only comparison against the owner's 2026B grade spreadsheet. Ask the owner where the file is; it was never found. Never commit the file or the results.
 3. **#4** closes when the owner confirms Google sign-in works in production. **#22** waits for the owner to enter the Branding URLs in Google Cloud.
 4. **Confirm the July 9 holiday** (Virgen de Chiquinquirá, Ley 2578 of 2026) against the official calendar. It was added from press sources.
