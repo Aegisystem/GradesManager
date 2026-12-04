@@ -217,7 +217,7 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
           <span className="min-w-0">
             <span className="block font-bold">{a.name}</span>
             <span className="block text-sm text-ink-muted">
-              {a.category} ·{" "}
+              {a.standaloneWeight !== null ? `${formatPercent(a.standaloneWeight)} de la nota` : a.category} ·{" "}
               <span className="font-semibold text-ink underline group-open:hidden">Ver detalle</span>
               <span className="hidden font-semibold text-ink underline group-open:inline">Ocultar detalle</span>
             </span>

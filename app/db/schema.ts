@@ -113,6 +113,8 @@ export const category = sqliteTable(
       .references(() => gradingPeriod.id),
     name: text("name").notNull(),
     weight: integer("weight").notNull(),
+    // "single": a standalone activity with its own weight (one activity, same name); "group": activities averaged.
+    kind: text("kind", { enum: ["group", "single"] }).notNull().default("group"),
     position: integer("position").notNull(),
   },
   (t) => [index("category_section_idx").on(t.sectionId), index("category_period_idx").on(t.gradingPeriodId)],

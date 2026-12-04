@@ -92,7 +92,7 @@ function periodOf(ctx: PlanContext, id: string) {
 
 function categoryOf(ctx: PlanContext, id: string) {
   return ctx.db
-    .select({ id: category.id, gradingPeriodId: category.gradingPeriodId, weight: category.weight })
+    .select({ id: category.id, gradingPeriodId: category.gradingPeriodId, weight: category.weight, kind: category.kind })
     .from(category)
     .where(and(eq(category.id, id), eq(category.sectionId, ctx.sectionId)))
     .get();
@@ -196,6 +196,7 @@ export async function getPlan(ctx: PlanContext) {
         gradingPeriodId: c.gradingPeriodId,
         name: c.name,
         weight: c.weight,
+        kind: c.kind,
         activities: shapedActivities.filter((a) => a.categoryId === c.id),
       }));
     return {
@@ -318,11 +319,57 @@ export async function updateCategory(ctx: PlanContext, id: string, input: Catego
       .get();
     if (published) return fail("Este componente tiene actividades publicadas y ya no cambia de corte.", "periodId");
   }
-  await ctx.db
-    .update(category)
-    .set({ gradingPeriodId: input.periodId, name: checked.name, weight: checked.weight })
-    .where(eq(category.id, id));
+  await runAll(ctx.db, [
+    ctx.db.update(category).set({ gradingPeriodId: input.periodId, name: checked.name, weight: checked.weight }).where(eq(category.id, id)),
+    // A standalone activity and its item in the plan are one thing: they share the name.
+    ...(current.kind === "single" ? [ctx.db.update(activity).set({ name: checked.name }).where(eq(activity.categoryId, id))] : []),
+  ]);
   return { ok: true };
+}
+
+/**
+ * A standalone activity: one item of the plan with its own weight (e.g. Parcial 1 · 10 %), graded directly.
+ * Underneath it is a category of kind "single" holding that one activity, so the grade math is unchanged.
+ */
+export async function addStandaloneActivity(
+  ctx: PlanContext,
+  input: { periodId: string; name: unknown; weight: unknown; briefUrl?: unknown },
+): Promise<Created> {
+  await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
+  const checked = await checkCategory(ctx, { periodId: input.periodId, name: input.name, weight: input.weight });
+  if (!checked.ok) return checked;
+  if (checked.weight !== 0 && (await anyPublished(ctx))) return fail(PLAN_CHANGE, "weight");
+  const briefUrl = parseBriefUrl(input.briefUrl ?? "");
+  if (!briefUrl.ok) return onField("briefUrl")(briefUrl);
+  const categoryId = crypto.randomUUID();
+  const id = crypto.randomUUID();
+  const [categoryPosition, activityPosition] = await Promise.all([
+    nextPosition(ctx.db, category, ctx.sectionId),
+    nextPosition(ctx.db, activity, ctx.sectionId),
+  ]);
+  await runAll(ctx.db, [
+    ctx.db.insert(category).values({
+      id: categoryId,
+      sectionId: ctx.sectionId,
+      gradingPeriodId: input.periodId,
+      name: checked.name,
+      weight: checked.weight,
+      kind: "single",
+      position: categoryPosition,
+    }),
+    ctx.db.insert(activity).values({
+      id,
+      sectionId: ctx.sectionId,
+      categoryId,
+      name: checked.name,
+      briefUrl: briefUrl.value,
+      requiresOnTime: true,
+      position: activityPosition,
+      publishedAt: null,
+    }),
+  ]);
+  return { ok: true, id };
 }
 
 export async function deleteCategory(ctx: PlanContext, id: string): Promise<Done> {
@@ -341,8 +388,13 @@ export async function deleteCategory(ctx: PlanContext, id: string): Promise<Done
 
 type ActivityInput = { categoryId: string; name: unknown; briefUrl: unknown; requiresOnTime?: boolean; byTeam?: boolean };
 
-async function checkActivity(ctx: PlanContext, input: ActivityInput) {
-  if (!(await categoryOf(ctx, input.categoryId))) return fail(NOT_HERE.category, "categoryId");
+async function checkActivity(ctx: PlanContext, input: ActivityInput, currentCategoryId?: string) {
+  const target = await categoryOf(ctx, input.categoryId);
+  if (!target) return fail(NOT_HERE.category, "categoryId");
+  // A standalone activity's item holds only that activity.
+  if (target.kind === "single" && input.categoryId !== currentCategoryId) {
+    return fail("Esa es una actividad suelta; elige un grupo de actividades.", "categoryId");
+  }
   const name = parseName(input.name, "El nombre de la actividad");
   if (!name.ok) return onField("name")(name);
   const briefUrl = parseBriefUrl(input.briefUrl);
@@ -375,23 +427,30 @@ export async function updateActivity(ctx: PlanContext, id: string, input: Activi
   if (await isClosed(ctx.db, ctx.sectionId)) return fail(CLOSED_ERROR);
   const current = await activityOf(ctx, id);
   if (!current) return fail(NOT_HERE.activity);
-  const checked = await checkActivity(ctx, input);
+  const own = await categoryOf(ctx, current.categoryId);
+  // A standalone activity stays in its own item: moving it into a group would leave an empty item behind.
+  if (own?.kind === "single") input = { ...input, categoryId: current.categoryId };
+  const checked = await checkActivity(ctx, input, current.categoryId);
   if (!checked.ok) return checked;
   const requiresOnTime = input.requiresOnTime ?? true;
   if (current.publishedAt && input.categoryId !== current.categoryId) return fail(PUBLISHED, "categoryId");
   if (current.publishedAt && requiresOnTime !== current.requiresOnTime) return fail(PUBLISHED, "requiresOnTime");
   const byTeam = input.byTeam ?? current.byTeam;
   if (current.publishedAt && byTeam !== current.byTeam) return fail(PUBLISHED, "byTeam");
-  await ctx.db
-    .update(activity)
-    .set({
-      categoryId: input.categoryId,
-      name: checked.name,
-      briefUrl: checked.briefUrl,
-      requiresOnTime,
-      byTeam,
-    })
-    .where(eq(activity.id, id));
+  await runAll(ctx.db, [
+    ctx.db
+      .update(activity)
+      .set({
+        categoryId: input.categoryId,
+        name: checked.name,
+        briefUrl: checked.briefUrl,
+        requiresOnTime,
+        byTeam,
+      })
+      .where(eq(activity.id, id)),
+    // Renaming a standalone activity renames its item in the plan.
+    ...(own?.kind === "single" ? [ctx.db.update(category).set({ name: checked.name }).where(eq(category.id, current.categoryId))] : []),
+  ]);
   return { ok: true };
 }
 
@@ -401,6 +460,13 @@ export async function deleteActivity(ctx: PlanContext, id: string): Promise<Done
   const found = await activityOf(ctx, id);
   if (!found) return fail(NOT_HERE.activity);
   if (found.publishedAt) return fail("Esta actividad ya está publicada y no se puede borrar.");
+  const own = await categoryOf(ctx, found.categoryId);
+  if (own?.kind === "single") {
+    // Its item in the plan goes with it; after publishing, removing weight is a Plan Change.
+    if (own.weight !== 0 && (await anyPublished(ctx))) return fail(PLAN_CHANGE);
+    await runAll(ctx.db, [ctx.db.delete(activity).where(eq(activity.id, id)), ctx.db.delete(category).where(eq(category.id, own.id))]);
+    return { ok: true };
+  }
   await ctx.db.delete(activity).where(eq(activity.id, id));
   return { ok: true };
 }

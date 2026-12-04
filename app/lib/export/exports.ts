@@ -11,7 +11,7 @@ export type ExportBook = {
     id: string;
     name: string;
     weight: number;
-    categories: { id: string; name: string; weight: number; activities: { id: string; name: string; published: boolean; criteria?: { id: string; name: string }[] }[] }[];
+    categories: { id: string; name: string; weight: number; kind?: "group" | "single"; activities: { id: string; name: string; published: boolean; criteria?: { id: string; name: string }[] }[] }[];
   }[];
   rows: {
     code: string;
@@ -69,7 +69,7 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
   for (const p of book.periods) {
     for (const c of p.categories) {
       for (const a of c.activities) summaryHeader.push(a.name);
-      summaryHeader.push(`${c.name} (componente)`);
+      if (c.kind !== "single") summaryHeader.push(`${c.name} (promedio)`);
     }
     summaryHeader.push(p.name);
   }
@@ -83,7 +83,7 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
         for (const p of book.periods) {
           for (const c of p.categories) {
             for (const a of c.activities) row.push(num(r.activities[a.id] ?? null));
-            row.push(num(r.categories[c.id]?.grade ?? null));
+            if (c.kind !== "single") row.push(num(r.categories[c.id]?.grade ?? null));
           }
           row.push(num(r.periods[p.id]?.grade ?? null));
         }

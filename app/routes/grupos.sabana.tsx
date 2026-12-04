@@ -67,6 +67,9 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
   const activityCount = periods.reduce((n, p) => n + p.categories.reduce((m, c) => m + c.activities.length, 0), 0);
   const planOff = book.planTotal !== 10000;
   const edge = (first: boolean, i: number) => (first ? (i === 0 ? PERIOD_EDGE : CATEGORY_EDGE) : "");
+  // A standalone activity is one column: its grade is the item's grade, so there is no separate average.
+  const single = (c: (typeof periods)[number]["categories"][number]) => c.kind === "single" && c.activities.length === 1;
+  const span = (c: (typeof periods)[number]["categories"][number]) => (single(c) ? 1 : c.activities.length + 1);
 
   return (
     <>
@@ -128,7 +131,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                       <th
                         key={p.id}
                         scope="col"
-                        colSpan={p.categories.reduce((n, c) => n + c.activities.length + 1, 0) + 1}
+                        colSpan={p.categories.reduce((n, c) => n + span(c), 0) + 1}
                         className={`${PERIOD_EDGE} px-2 py-2 font-extrabold [font-stretch:90%]`}
                       >
                         {p.name} · {formatPercent(p.weight)}
@@ -149,16 +152,33 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                   <tr className="border-b border-rule">
                     {periods.map((p) => (
                       <Fragment key={p.id}>
-                        {p.categories.map((c, i) => (
-                          <th
-                            key={c.id}
-                            scope="col"
-                            colSpan={c.activities.length + 1}
-                            className={`${i === 0 ? PERIOD_EDGE : CATEGORY_EDGE} px-2 py-1.5 font-semibold`}
-                          >
-                            {c.name} · {formatPercent(c.weight)}
-                          </th>
-                        ))}
+                        {p.categories.map((c, i) =>
+                          single(c) ? (
+                            <th
+                              key={c.id}
+                              scope="col"
+                              rowSpan={2}
+                              className={`${i === 0 ? PERIOD_EDGE : CATEGORY_EDGE} max-w-32 px-2 py-1.5 text-right text-xs font-semibold`}
+                            >
+                              <Link to={`/grupos/${section.id}/calificar/${c.activities[0].id}`} className="underline">
+                                {c.activities[0].name}
+                              </Link>
+                              <span className="block font-normal text-ink-muted">
+                                {formatPercent(c.weight)}
+                                {c.activities[0].published ? "" : " · sin publicar"}
+                              </span>
+                            </th>
+                          ) : (
+                            <th
+                              key={c.id}
+                              scope="col"
+                              colSpan={span(c)}
+                              className={`${i === 0 ? PERIOD_EDGE : CATEGORY_EDGE} px-2 py-1.5 font-semibold`}
+                            >
+                              {c.name} · {formatPercent(c.weight)}
+                            </th>
+                          ),
+                        )}
                         <th scope="col" rowSpan={2} className={`${CATEGORY_EDGE} px-2 py-1.5 text-right font-semibold whitespace-nowrap`}>
                           {p.name}
                         </th>
@@ -167,7 +187,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                   </tr>
                   <tr className="border-b border-rule-strong">
                     {periods.map((p) =>
-                      p.categories.map((c, i) => (
+                      p.categories.filter((c) => !single(c)).map((c, i) => (
                         <Fragment key={c.id}>
                           {c.activities.map((a, j) => (
                             <th key={a.id} scope="col" className={`${edge(j === 0, i)} max-w-32 px-2 py-1.5 text-right text-xs font-semibold`}>
@@ -194,7 +214,12 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                       </th>
                       {periods.map((p) => (
                         <Fragment key={p.id}>
-                          {p.categories.map((c, i) => (
+                          {p.categories.map((c, i) =>
+                            single(c) ? (
+                              <td key={c.id} className={`${i === 0 ? PERIOD_EDGE : CATEGORY_EDGE} px-2 py-2 text-right`}>
+                                <Grade fixed={r.activities[c.activities[0].id] ?? null} />
+                              </td>
+                            ) : (
                             <Fragment key={c.id}>
                               {c.activities.map((a, j) => (
                                 <td key={a.id} className={`${edge(j === 0, i)} px-2 py-2 text-right`}>
@@ -205,7 +230,8 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                                 <Grade fixed={r.categories[c.id]?.grade ?? null} incomplete={!r.categories[c.id]?.complete} />
                               </td>
                             </Fragment>
-                          ))}
+                            ),
+                          )}
                           <td className={`${CATEGORY_EDGE} px-2 py-2 text-right font-bold`}>
                             <Grade fixed={r.periods[p.id]?.grade ?? null} incomplete={!r.periods[p.id]?.complete} />
                           </td>

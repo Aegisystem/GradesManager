@@ -26,7 +26,7 @@ export async function readPlan(db: Db, sectionId: string) {
       .where(eq(gradingPeriod.sectionId, sectionId))
       .orderBy(asc(gradingPeriod.position)),
     db
-      .select({ id: category.id, periodId: category.gradingPeriodId, name: category.name, weight: category.weight })
+      .select({ id: category.id, periodId: category.gradingPeriodId, name: category.name, weight: category.weight, kind: category.kind })
       .from(category)
       .where(eq(category.sectionId, sectionId))
       .orderBy(asc(category.position)),
@@ -231,6 +231,7 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
         id: c.id,
         name: c.name,
         weight: c.weight,
+        kind: c.kind,
         activities: c.activities.map((a) => ({
           id: a.id,
           name: a.name,

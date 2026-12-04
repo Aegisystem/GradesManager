@@ -70,6 +70,8 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
           return plan.deleteCategory(ctx, id);
         case "reweight-plan":
           return plan.reweightPlan(ctx, weightsFrom(form), get("reason"), user.id);
+        case "add-standalone":
+          return plan.addStandaloneActivity(ctx, { periodId: String(get("periodId")), name: get("name"), weight: get("weight") });
         case "add-activity":
           return plan.addActivity(ctx, { categoryId: String(get("categoryId")), name: get("name"), briefUrl: "" });
         default:
@@ -287,7 +289,7 @@ function PeriodBlock({
       </details>
 
       {period.categories.length === 0 ? (
-        <p className="text-ink-muted">Este corte aún no tiene componentes.</p>
+        <p className="text-ink-muted">Este corte aún no tiene actividades.</p>
       ) : (
         <ul className="space-y-6">
           {period.categories.map((c) => (
@@ -296,17 +298,37 @@ function PeriodBlock({
         </ul>
       )}
 
-      <AddForm
-        formKey={`add-category-${period.id}`}
-        intent="add-category"
-        hidden={{ periodId: period.id }}
-        fields={[
-          { name: "name", label: `Nuevo componente en ${period.name}`, placeholder: "Talleres" },
-          { name: "weight", label: "Peso (%)", placeholder: "20", inputMode: "decimal", className: "sm:w-28" },
-        ]}
-        submit="Agregar componente"
-        result={result}
-      />
+      <div className="space-y-4 border-t border-rule pt-4">
+        <AddForm
+          formKey={`add-standalone-${period.id}`}
+          intent="add-standalone"
+          hidden={{ periodId: period.id }}
+          fields={[
+            { name: "name", label: `Nueva actividad en ${period.name}`, placeholder: "Parcial 1" },
+            { name: "weight", label: "Peso (%)", placeholder: "10", inputMode: "decimal", className: "sm:w-28" },
+          ]}
+          submit="Agregar actividad"
+          result={result}
+        />
+        <details open={result?.key === `add-category-${period.id}` && !result.ok}>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
+            Agregar un grupo de actividades (por ejemplo, talleres que se promedian)
+          </summary>
+          <div className="mt-2">
+            <AddForm
+              formKey={`add-category-${period.id}`}
+              intent="add-category"
+              hidden={{ periodId: period.id }}
+              fields={[
+                { name: "name", label: "Nombre del grupo", placeholder: "Talleres" },
+                { name: "weight", label: "Peso (%)", placeholder: "20", inputMode: "decimal", className: "sm:w-28" },
+              ]}
+              submit="Agregar grupo"
+              result={result}
+            />
+          </div>
+        </details>
+      </div>
     </section>
   );
 }
@@ -327,11 +349,93 @@ function CategoryBlock({
   const editResult = result?.key === editKey ? result : undefined;
   useFocusFirstInvalid(editRef, editResult);
 
+  if (category.kind === "single") {
+    // A standalone activity: one row with its weight, straight to the activity.
+    const a = category.activities[0];
+    return (
+      <li className="border border-rule-strong">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-panel px-4 py-2">
+          <h3 className="text-lg font-bold">
+            {a ? (
+              <Link to={`/grupos/${sectionId}/plan/actividades/${a.id}`} className="inline-flex min-h-11 items-center underline">
+                {category.name}
+              </Link>
+            ) : (
+              category.name
+            )}
+          </h3>
+          <p className="flex items-center gap-4">
+            {a && a.criteria.length > 0 && (
+              <Link to={`/grupos/${sectionId}/calificar/${a.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline" aria-label={`Calificar ${a.name}`}>
+                Calificar
+              </Link>
+            )}
+            <span className="font-semibold">{formatPercent(category.weight)}</span>
+          </p>
+        </div>
+        {a && (
+          <p className={`border-t border-rule px-4 py-2 text-sm ${a.rubricComplete ? "text-ink-muted" : "font-semibold text-alert"}`}>
+            Actividad ·{" "}
+            {a.criteria.length === 0
+              ? "sin rúbrica"
+              : a.rubricComplete
+                ? `rúbrica de ${a.criteria.length} ${a.criteria.length === 1 ? "criterio" : "criterios"}`
+                : `rúbrica suma ${formatPercent(a.rubricTotal)}`}
+            {a.published ? " · publicada" : ""}
+          </p>
+        )}
+        <details open={editResult !== undefined && !editResult.ok} className="border-t border-rule px-4 py-1">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
+            Cambiar peso o corte de {category.name}
+          </summary>
+          <Form ref={editRef} method="post" noValidate className="grid gap-3 py-3 sm:grid-cols-[7rem_10rem_auto] sm:items-start">
+            <input type="hidden" name="intent" value="update-category" />
+            <input type="hidden" name="key" value={editKey} />
+            <input type="hidden" name="id" value={category.id} />
+            <input type="hidden" name="name" value={category.name} />
+            <Field
+              id={`${editKey}-weight`}
+              label="Peso (%)"
+              name="weight"
+              inputMode="decimal"
+              defaultValue={percentInput(category.weight)}
+              error={editResult && !editResult.ok && editResult.field === "weight" ? editResult.error : undefined}
+            />
+            <div className="space-y-1.5">
+              <label htmlFor={`${editKey}-period`} className="block text-sm font-semibold">
+                Corte
+              </label>
+              <select
+                id={`${editKey}-period`}
+                name="periodId"
+                defaultValue={category.gradingPeriodId}
+                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+              >
+                {periods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <PrimaryButton type="submit" className="sm:mt-7">
+              Guardar
+            </PrimaryButton>
+          </Form>
+          <Notice tone="error">{editResult && !editResult.ok && editResult.field !== "weight" ? editResult.error : undefined}</Notice>
+        </details>
+      </li>
+    );
+  }
+
   return (
     <li className="border border-rule-strong">
       <div className="flex flex-wrap items-baseline justify-between gap-2 bg-panel px-4 py-3">
         <h3 className="text-lg font-bold">{category.name}</h3>
-        <p className="font-semibold">{formatPercent(category.weight)}</p>
+        <p className="font-semibold">
+          <span className="mr-2 text-sm font-normal text-ink-muted">Grupo · promedio de {category.activities.length}</span>
+          {formatPercent(category.weight)}
+        </p>
       </div>
       <div className="space-y-3 border-t border-rule px-4 py-3">
         {category.activities.length === 0 ? (

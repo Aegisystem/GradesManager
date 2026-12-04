@@ -84,8 +84,8 @@ _UI_: Plan de evaluación
 _Avoid_: Syllabus, grading scheme
 
 **Category**:
-A part of the evaluation plan with a weight in the final grade. Its grade is that of one activity or the average of several (e.g. Talleres 20% = average of 14 workshops).
-_UI_: Componente
+An item of the evaluation plan with a weight in the final grade. It is either a standalone activity with its own weight (e.g. Parcial 1 10%, kind "single") or a group whose grade is the average of its activities (e.g. Talleres 20% = average of 14 workshops, kind "group").
+_UI_: Actividad (standalone) · Grupo de actividades (group)
 _Avoid_: Component (clashes with UI components), item
 
 **Grading Period**:

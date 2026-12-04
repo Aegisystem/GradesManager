@@ -31,7 +31,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { user, ctx } = await context(request, params.sectionId);
   try {
     const current = await plan.getPlan(ctx);
-    const categories = current.periods.flatMap((p) => p.categories.map((c) => ({ id: c.id, label: `${c.name} · ${p.name}` })));
+    // Only groups take more activities; a standalone activity stays in its own plan item.
+    const categories = current.periods.flatMap((p) =>
+      p.categories.map((c) => ({ id: c.id, label: `${c.name} · ${p.name}`, kind: c.kind })),
+    );
     const activity = current.periods
       .flatMap((p) => p.categories)
       .flatMap((c) => c.activities)
@@ -247,9 +250,18 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               hint="Un enlace de Drive, del LMS o de cualquier página. Se abre en otra pestaña."
               error={detailsResult && !detailsResult.ok && detailsResult.field === "briefUrl" ? detailsResult.error : undefined}
             />
+            {categories.find((c) => c.id === activity.categoryId)?.kind === "single" ? (
+              <>
+                {/* A standalone activity keeps its own item in the plan; its weight is edited there. */}
+                <input type="hidden" name="categoryId" value={activity.categoryId} />
+                <p className="text-sm text-ink-muted">
+                  Actividad con su propio peso en el plan. El peso y el corte se cambian en el plan de evaluación.
+                </p>
+              </>
+            ) : (
             <div className="space-y-1.5">
               <label htmlFor="activity-category" className="block text-sm font-semibold">
-                Componente
+                Grupo de actividades
               </label>
               <select
                 id="activity-category"
@@ -259,7 +271,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                 aria-describedby={detailsResult && !detailsResult.ok && detailsResult.field === "categoryId" ? "activity-category-error" : undefined}
                 className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
               >
-                {categories.map((c) => (
+                {categories.filter((c) => c.kind === "group").map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
                   </option>
@@ -271,6 +283,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                 </p>
               )}
             </div>
+            )}
             <label className="flex min-h-11 items-center gap-3">
               <input
                 type="checkbox"
