@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Written on 2026-12-03 for the next agent. Read `CLAUDE.md`, `CONTEXT.md` and `docs/adr/` first. Then read this note, and update it whenever the state below changes.
+Written on 2026-12-03 and updated on 2026-12-04 for the next agent. Read `CLAUDE.md`, `CONTEXT.md` and `docs/adr/` first. Then read this note, and update it whenever the state below changes.
 
 ## What is in production
 
@@ -24,20 +24,22 @@ The PRs are stacked: each one's base is the branch of the PR before it. Merge th
 | [#37](https://github.com/Aegisystem/GradesManager/pull/37) | #17 Take attendance, attendance failure | #36 | Tests and a browser check only |
 | [#38](https://github.com/Aegisystem/GradesManager/pull/38) | #14 Teams and overrides | #37 | Tests and a browser check only |
 
-Branch `issue-20-exports` (#20, exports) is stacked on #38. It exists **only on the owner's machine** (commit "Exports: … (local, not pushed)"); no remote or pull request has it yet. On that branch typecheck and all 240 tests pass. Its export page was checked in the browser.
+| [#40](https://github.com/Aegisystem/GradesManager/pull/40) | #20 Exports | #38 | Reviewed in #41 |
+| [#41](https://github.com/Aegisystem/GradesManager/pull/41) | Fixes from the review of #31–#40, plus guarding concurrent plan changes | #40 | — |
+
+The review of #31–#40 was done on 2026-12-04, and its fixes are all in #41. Merge #41 together with the rest of the stack, never on its own before them.
 
 ## What is left
 
-1. **Review #31–#38 and the #20 branch.** Run one review subagent per branch, as was done for #11–#13, and fix what it finds. In particular:
-   - #14: the team grading UI in `grupos.calificar.tsx` (the `TeamPanel` and `TeamForm` components).
-   - #17: attendance edge cases, such as saving a session while another person edits it.
-   - #19: check that every new write path calls `isClosed`.
-   - The new screens (`grupos.lista`, `.puntos`, `.monitores`, `.equipos`, `.asistencia`, `.asistencia.sesion`, `.exportar`) had no impeccable finish review. Design them with the `impeccable` skill (CLAUDE.md), in light and dark.
-2. **Push #20 and open its PR** once it is reviewed. Base it on `issue-14-teams`.
-3. **#12** stays open for one item: the local-only comparison against the owner's 2026B grade spreadsheet. Ask the owner where the file is; it was never found. Never commit the file or the results.
-4. **#4** closes when the owner confirms Google sign-in works in production. **#22** waits for the owner to enter the Branding URLs in Google Cloud.
-5. **Plan changes can collide:** two plan changes at the same instant are not guarded against each other (`reweight` in `plan.server.ts`). A section-level plan revision checked inside the batch would fix it.
-6. **Workers CPU:** the Sábana (`getGradebook`) is near the Workers Free limit of 10 ms CPU per request for large sections. Watch it in production. If it goes over, build the grid in the browser (see `docs/implementation-plan.md`).
+1. **Impeccable finish review** of the new screens (`grupos.lista`, `.puntos`, `.monitores`, `.equipos`, `.asistencia`, `.asistencia.sesion`, `.exportar`), in light and dark. CLAUDE.md asks for it.
+2. **#12** stays open for one item: the local-only comparison against the owner's 2026B grade spreadsheet. Ask the owner where the file is; it was never found. Never commit the file or the results.
+3. **#4** closes when the owner confirms Google sign-in works in production. **#22** waits for the owner to enter the Branding URLs in Google Cloud.
+4. **Confirm the July 9 holiday** (Virgen de Chiquinquirá, Ley 2578 of 2026) against the official calendar. It was added from press sources.
+5. **Workers CPU:** the Sábana (`getGradebook`) is near the Workers Free limit of 10 ms CPU per request for large sections. Watch it in production. If it goes over, build the grid in the browser.
+6. **Minor items:**
+   - Duplicating a section keeps `byTeam` on activities that have no teams yet.
+   - `sectionRoleOf` makes up to 3 reads one after another; one query would do.
+   - Some writes still check whether the section is closed before the batch, not inside it: plan edits, bonus, attendance, teams and the roster.
 
 ## Decisions made along the way
 
@@ -65,7 +67,7 @@ Each of these is recorded where it lives.
   - Set the cookie as `better-auth.session_token=<token>.<base64 HMAC-SHA256>`, URL-encoded.
 - **Process:**
   - Write tests first.
-  - Run one review subagent per branch and fix what it finds.
+  - Review each branch yourself and fix what you find. The owner asked not to use many subagents, because they use up their quota.
   - Open stacked PRs.
   - Name things with the terms in `CONTEXT.md`. Code is in English; UI copy is in Spanish.
 - **Never** commit real student data, touch the other project's Cloudflare resources, use KV, or read secret values.
