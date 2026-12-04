@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { category } from "~/db/schema";
 
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
@@ -111,7 +114,8 @@ describe("the student's current grade", () => {
   it("makes no promise once the plan stops adding up to 100 %", async () => {
     ok(await publishActivity(ctx, parcial, "u1"));
     const proyecto = (await plan.getPlan(ctx)).periods[1].categories[0];
-    ok(await plan.updateCategory(ctx, proyecto.id, { periodId: proyecto.gradingPeriodId, name: "Proyecto", weight: "10" }));
+    // Plan Changes keep the total at 100 % now; this stands for data that drifted anyway.
+    await db.update(category).set({ weight: 1000 }).where(eq(category.id, proyecto.id));
     expect((await getMyGrades(studentCtx(ANA))).current).toMatchObject({ planComplete: false, needed: { state: "unknown" } });
   });
 

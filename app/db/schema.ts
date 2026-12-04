@@ -188,3 +188,29 @@ export const activityMark = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.activityId, t.enrollmentId] })],
 );
+
+/**
+ * The section's History: every amendment, first grade after publishing, plan
+ * change, publication and reopening. Append-only: triggers in migration 0009
+ * refuse UPDATE and DELETE. Names and values are copied into `details`, so an
+ * entry still reads right after the activity or student changes.
+ */
+export const historyEntry = sqliteTable(
+  "history_entry",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id),
+    kind: text("kind", { enum: ["amendment", "first-grade", "plan-change", "publication", "reopening"] }).notNull(),
+    // The user who made the change (an admin appears under their own name).
+    authorId: text("author_id").notNull(),
+    // Set for entries about one student's grade; plan changes and publications concern everyone.
+    enrollmentId: text("enrollment_id"),
+    activityId: text("activity_id"),
+    reason: text("reason"),
+    details: text("details", { mode: "json" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("history_section_idx").on(t.sectionId, t.createdAt), index("history_enrollment_idx").on(t.enrollmentId)],
+);

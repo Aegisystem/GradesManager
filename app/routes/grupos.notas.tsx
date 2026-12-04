@@ -7,7 +7,8 @@ import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
-import { formatDay } from "~/lib/dates";
+import { formatDay, formatMoment } from "~/lib/dates";
+import { HistoryEntry } from "~/components/history-entry";
 import { formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
@@ -35,6 +36,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       section,
       withdrawn: mine.withdrawn,
       current: mine.current,
+      // Their own grade entries and every plan change, with times formatted here like every date on this page.
+      history: mine.history.map(({ createdAt, ...e }) => ({ ...e, when: formatMoment(createdAt), day: formatDay(createdAt) })),
       // Dates are formatted here so the server and the browser render the same text.
       activities: mine.activities.map(({ publishedAt, ...a }) => ({ ...a, publishedOn: publishedAt ? formatDay(publishedAt) : null })),
     };
@@ -50,7 +53,8 @@ type Activity = Route.ComponentProps["loaderData"]["activities"][number];
 const NBSP = "\u00a0";
 
 export default function TusNotas({ loaderData }: Route.ComponentProps) {
-  const { section, activities, withdrawn, current } = loaderData;
+  const { section, activities, withdrawn, current, history } = loaderData;
+  const planChanges = history.filter((e) => e.kind === "plan-change");
   // "Needed to pass" is for students still on the roster, once something is published.
   const showNeeded = activities.length > 0 && !withdrawn;
   // Activities arrive ordered by period, so consecutive runs form each period's route.
@@ -122,6 +126,19 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
           </div>
         )}
 
+        {planChanges.length > 0 && (
+          <section aria-labelledby="cambios-plan" className="mt-10">
+            <h2 id="cambios-plan" className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
+              Cambios del plan
+            </h2>
+            <ul className="mt-3 border-t border-rule-strong">
+              {planChanges.map((e) => (
+                <HistoryEntry key={e.id} entry={e} />
+              ))}
+            </ul>
+          </section>
+        )}
+
         {periods.map((period) => (
           <section key={period.id} aria-labelledby={`corte-${period.id}`} className="mt-10">
             <h2 id={`corte-${period.id}`} className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
@@ -130,7 +147,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
             {/* The route: a straight line from the first stop to the last, one fixed-size stop per published activity. */}
             <ol className="mt-3 ml-1.5">
               {period.activities.map((a) => (
-                <Stop key={a.id} activity={a} />
+                <Stop key={a.id} activity={a} entries={history.filter((e) => e.activityId === a.id && e.kind !== "plan-change")} />
               ))}
             </ol>
           </section>
@@ -145,7 +162,11 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
 const LINE =
   "before:absolute before:inset-y-0 before:left-0 before:border-l before:border-rule-strong first:before:top-[27.5px] last:before:bottom-auto last:before:h-[27.5px] only:before:hidden";
 
-function Stop({ activity: a }: { activity: Activity }) {
+type Entry = Route.ComponentProps["loaderData"]["history"][number];
+
+function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }) {
+  // Entries arrive newest first; the latest amendment dates the "modificada" label.
+  const amended = entries.find((e) => e.kind === "amendment");
   const graded = a.grade.state === "graded";
   const reason = a.grade.state === "graded" ? a.grade.reason : undefined;
   return (
@@ -165,6 +186,7 @@ function Stop({ activity: a }: { activity: Activity }) {
               <span className="font-semibold text-ink underline group-open:hidden">Ver detalle</span>
               <span className="hidden font-semibold text-ink underline group-open:inline">Ocultar detalle</span>
             </span>
+            {amended && <span className="block text-xs font-semibold text-ink-muted">Modificada el {amended.day}</span>}
           </span>
           <span className="shrink-0 text-right">
             {a.grade.state === "graded" ? (
@@ -179,6 +201,7 @@ function Stop({ activity: a }: { activity: Activity }) {
                 {reason === "late" ? "Entrega tarde" : "No entregó"}
               </span>
             )}
+
           </span>
         </summary>
 
@@ -206,6 +229,17 @@ function Stop({ activity: a }: { activity: Activity }) {
               ))}
             </dl>
           </div>
+
+          {entries.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold">Cambios en esta nota</h3>
+              <ul className="mt-1 border-t border-rule">
+                {entries.map((e) => (
+                  <HistoryEntry key={e.id} entry={e} />
+                ))}
+              </ul>
+            </div>
+          )}
 
           {a.feedback && (
             <div>

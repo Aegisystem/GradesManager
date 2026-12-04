@@ -1,11 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { activity, criterionGrade, enrollment } from "~/db/schema";
+import { activity, criterionGrade, enrollment, historyEntry } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
-import { getGradingSheet, PUBLISHED_ROW_ERROR, saveGradeRow } from "./grading.server";
+import { getGradingSheet, saveGradeRow } from "./grading.server";
+import { listSectionHistory } from "./history.server";
 import * as plan from "./plan.server";
 import { importRoster, listMySections } from "./sections.server";
 import { inviteTeacher } from "./teachers.server";
@@ -179,18 +180,67 @@ describe("saveGradeRow", () => {
     await expect(saveGradeRow({ ...ctx, person: OTHER }, activityId, rows.ana, blank, "u1")).rejects.toBeInstanceOf(Forbidden);
   });
 
-  it("refuses changes to a published grade until amendments exist, even from a save that raced the publish", async () => {
+  it("turns a change to a published grade into an Amendment that needs a reason and goes to History", async () => {
     ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "3" } }, "u1"));
     await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
-    // The check runs inside the write itself, so it holds whenever the publish lands.
-    expect(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "5" } }, "u1")).toEqual({
+    const change = { ...blank, values: { [criteria.practico]: "5" } };
+    expect(await saveGradeRow(ctx, activityId, rows.ana, change, "u1")).toEqual({
       ok: false,
-      errors: { row: PUBLISHED_ROW_ERROR },
+      errors: { reason: "Escribe el motivo del cambio. Tus estudiantes lo verán." },
     });
-    expect(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, notSubmitted: true }, "u1")).toMatchObject({ ok: false });
+    const ana = () => getGradingSheet(ctx, activityId).then((s) => s.rows.find((r) => r.enrollmentId === rows.ana)!);
+    expect((await ana()).grade).toEqual({ state: "graded", fixed: "2.25" });
+
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...change, reason: "  Recalificación   del punto 2 " }, "u2"));
+    expect((await ana()).grade).toEqual({ state: "graded", fixed: "3.75" });
+    const [entry] = await listSectionHistory(ctx);
+    expect(entry).toMatchObject({ kind: "amendment", enrollmentId: rows.ana, activityId, reason: "Recalificación del punto 2" });
+    expect(entry.details).toMatchObject({
+      type: "grade",
+      activity: "Parcial 2",
+      student: "ANA PRUEBA",
+      before: { grade: "2.25", criteria: [{ name: "Teórico", value: "" }, { name: "Práctico", value: "3" }] },
+      after: { grade: "3.75", criteria: [{ name: "Teórico", value: "" }, { name: "Práctico", value: "5" }] },
+    });
+    // Saving the same row again changes nothing and records nothing.
+    ok(await saveGradeRow(ctx, activityId, rows.ana, change, "u1"));
+    expect(await listSectionHistory(ctx)).toHaveLength(1);
+  });
+
+  it("never lets a published grade go back to Pending, so it cannot be regraded without a reason", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "2" } }, "u1"));
+    await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
+    const cleared = { ...blank, values: { [criteria.practico]: "" }, reason: "borrar la nota" };
+    expect(await saveGradeRow(ctx, activityId, rows.ana, cleared, "u1")).toMatchObject({ ok: false, errors: { row: expect.stringContaining("Pendiente") } });
+  });
+
+  it("records a change of marks alone as an Amendment", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "2" }, late: true, notSubmitted: true }, "u1"));
+    await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
+    // Unticking Late leaves the grade at 0 (Not Submitted), but it is still a change and must be saved.
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "2" }, notSubmitted: true, reason: "No fue tarde" }, "u1"));
     const ana = (await getGradingSheet(ctx, activityId)).rows.find((r) => r.enrollmentId === rows.ana)!;
-    expect(ana.grade).toEqual({ state: "graded", fixed: "2.25" });
-    expect(ana.notSubmitted).toBe(false);
+    expect(ana.late).toBe(false);
+    expect((await listSectionHistory(ctx)).map((e) => e.kind)).toEqual(["amendment"]);
+  });
+
+  it("keeps the database triggers that make History append-only", () => {
+    const names = db.all<{ name: string }>(sql`select name from sqlite_master where type = 'trigger'`).map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["history_entry_no_update", "history_entry_no_delete"]));
+  });
+
+  it("writes no History while the activity is unpublished", async () => {
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "3" } }, "u1"));
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "4" } }, "u1"));
+    expect(await listSectionHistory(ctx)).toEqual([]);
+  });
+
+  it("keeps History append-only: the database refuses to change or remove an entry", async () => {
+    await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "4" } }, "u1"));
+    expect(() => db.update(historyEntry).set({ reason: "x" }).run()).toThrow(/append-only/);
+    expect(() => db.delete(historyEntry).run()).toThrow(/append-only/);
+    expect(await listSectionHistory(ctx)).toHaveLength(1);
   });
 
   it("lets a student who is still Pending get a first grade after publishing, then locks it (ADR 0003)", async () => {
@@ -198,13 +248,22 @@ describe("saveGradeRow", () => {
     // Feedback alone keeps the row Pending, so it can still be graded afterwards.
     ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, feedback: "Entrega pendiente." }, "u1"));
     ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "4" } }, "u1"));
-    expect(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "5" } }, "u1")).toMatchObject({ ok: false });
+    expect(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "5" } }, "u1")).toMatchObject({
+      ok: false,
+      errors: { reason: expect.any(String) },
+    });
     // Not Submitted is a first grade too.
     ok(await saveGradeRow(ctx, activityId, rows.carla, { ...blank, notSubmitted: true }, "u1"));
     expect(await saveGradeRow(ctx, activityId, rows.carla, blank, "u1")).toMatchObject({ ok: false });
     const sheet = await getGradingSheet(ctx, activityId);
     expect(sheet.rows.find((r) => r.enrollmentId === rows.bruno)!.grade).toEqual({ state: "graded", fixed: "3.00" });
     expect(sheet.rows.find((r) => r.enrollmentId === rows.carla)!.grade).toMatchObject({ state: "graded", reason: "not-submitted" });
+    // Each first grade after publishing is in History, with no reason and nothing before it.
+    const entries = await listSectionHistory(ctx);
+    expect(entries.map((e) => [e.kind, e.enrollmentId, e.reason, (e.details as { before: unknown }).before])).toEqual([
+      ["first-grade", rows.carla, null, null],
+      ["first-grade", rows.bruno, null, null],
+    ]);
   });
 });
 

@@ -6,6 +6,7 @@ import type { Route } from "./+types/grupos.plan";
 import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } from "~/components/form";
 import { BackLink } from "~/components/back-link";
 import { Placard } from "~/components/placard";
+import { ReweightForm, weightsFrom } from "~/components/reweight-form";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -47,7 +48,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 type ActionData = { key: string; ok: boolean; error?: string; field?: string };
 
 export async function action({ request, params }: Route.ActionArgs): Promise<ActionData> {
-  const { ctx } = await context(request, params.sectionId);
+  const { user, ctx } = await context(request, params.sectionId);
   const form = await request.formData();
   const intent = String(form.get("intent"));
   const id = String(form.get("id") ?? "");
@@ -67,6 +68,8 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
           return plan.updateCategory(ctx, id, { periodId: String(get("periodId")), name: get("name"), weight: get("weight") });
         case "delete-category":
           return plan.deleteCategory(ctx, id);
+        case "reweight-plan":
+          return plan.reweightPlan(ctx, weightsFrom(form), get("reason"), user.id);
         case "add-activity":
           return plan.addActivity(ctx, { categoryId: String(get("categoryId")), name: get("name"), briefUrl: "" });
         default:
@@ -150,6 +153,8 @@ function AddForm({
 export default function PlanDeEvaluacion({ loaderData, actionData }: Route.ComponentProps) {
   const { section, plan: p } = loaderData;
   const missing = 10000 - p.total;
+  // Once anything is published, weight changes are Plan Changes with a reason (ReweightForm).
+  const published = p.periods.some((period) => period.categories.some((c) => c.activities.some((a) => a.published)));
   return (
     <>
       <SiteHeader signedInName={loaderData.name} />
@@ -175,6 +180,19 @@ export default function PlanDeEvaluacion({ loaderData, actionData }: Route.Compo
                 : `Suma ${formatPercent(p.total)}. Sobran ${formatPercent(-missing)}.`}
           </p>
         </Placard>
+
+        {p.periods.some((period) => period.categories.length > 0) && (
+          <div className="mt-6">
+            <ReweightForm
+              formKey="reweight-plan"
+              intent="reweight-plan"
+              summary="Cambiar pesos del plan"
+              rows={p.periods.flatMap((period) => period.categories.map((c) => ({ id: c.id, name: c.name, weight: c.weight })))}
+              reasonRequired={published}
+              result={actionData}
+            />
+          </div>
+        )}
 
         <div className="mt-8 space-y-10">
           {p.periods.map((period) => (

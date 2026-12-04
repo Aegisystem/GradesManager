@@ -60,6 +60,9 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
             <Link to={`/grupos/${section.id}/sabana`} className="inline-flex min-h-11 items-center font-semibold underline">
               Sábana de notas
             </Link>
+            <Link to={`/grupos/${section.id}/historial`} className="inline-flex min-h-11 items-center font-semibold underline">
+              Historial
+            </Link>
           </p>
         </Placard>
 

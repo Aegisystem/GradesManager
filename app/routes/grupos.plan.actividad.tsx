@@ -6,6 +6,7 @@ import type { Route } from "./+types/grupos.plan.actividad";
 import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } from "~/components/form";
 import { BackLink } from "~/components/back-link";
 import { Placard } from "~/components/placard";
+import { ReweightForm, weightsFrom } from "~/components/reweight-form";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -46,7 +47,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 type ActionData = { key: string; ok: boolean; error?: string; field?: string };
 
 export async function action({ request, params }: Route.ActionArgs): Promise<ActionData> {
-  const { ctx } = await context(request, params.sectionId);
+  const { user, ctx } = await context(request, params.sectionId);
   const form = await request.formData();
   const intent = String(form.get("intent"));
   const key = String(form.get("key") ?? intent);
@@ -77,7 +78,9 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
             ? await plan.updateCriterion(ctx, id, criterionInput(), params.activityId)
             : intent === "delete-criterion"
               ? await plan.deleteCriterion(ctx, id, params.activityId)
-              : { ok: false as const, error: "Acción desconocida." };
+              : intent === "reweight-rubric"
+                ? await plan.reweightRubric(ctx, params.activityId, weightsFrom(form), form.get("reason") ?? "", user.id)
+                : { ok: false as const, error: "Acción desconocida." };
     return { key, ok: result.ok, error: result.ok ? undefined : result.error, field: result.ok ? undefined : (result as { field?: string }).field };
   } catch (error) {
     if (error instanceof Forbidden) throw NOT_FOUND();
@@ -301,6 +304,22 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                   ? `Los criterios suman ${formatPercent(activity.rubricTotal)}. Faltan ${formatPercent(missing)}.`
                   : `Los criterios suman ${formatPercent(activity.rubricTotal)}. Sobran ${formatPercent(-missing)}.`}
           </p>
+          {activity.published && activity.criteria.length > 0 && (
+            <>
+              <p className="text-sm text-ink-muted">
+                Esta actividad ya está publicada: sus criterios no cambian, pero sus pesos sí, con un motivo que tus
+                estudiantes verán.
+              </p>
+              <ReweightForm
+                formKey="reweight-rubric"
+                intent="reweight-rubric"
+                summary="Cambiar pesos de la rúbrica"
+                rows={activity.criteria.map((c) => ({ id: c.id, name: c.name, weight: c.weight }))}
+                reasonRequired
+                result={actionData}
+              />
+            </>
+          )}
           <ul className="space-y-4">
             {activity.criteria.map((c) => (
               <li key={c.id} className="space-y-3 border border-rule-strong bg-panel p-4">

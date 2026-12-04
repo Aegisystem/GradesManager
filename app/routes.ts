@@ -8,6 +8,7 @@ export default [
   route("grupos/:sectionId", "routes/grupos.detalle.tsx"),
   route("grupos/:sectionId/notas", "routes/grupos.notas.tsx"),
   route("grupos/:sectionId/sabana", "routes/grupos.sabana.tsx"),
+  route("grupos/:sectionId/historial", "routes/grupos.historial.tsx"),
   route("grupos/:sectionId/plan", "routes/grupos.plan.tsx"),
   route("grupos/:sectionId/plan/actividades/:activityId", "routes/grupos.plan.actividad.tsx"),
   route("grupos/:sectionId/calificar/:activityId", "routes/grupos.calificar.tsx"),

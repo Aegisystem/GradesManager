@@ -4,8 +4,11 @@ import type { Db } from "~/db/client";
 import { activity, category, criterion, criterionGrade, gradingPeriod, section, term } from "~/db/schema";
 import type { Actor } from "~/lib/permissions";
 import { parseBriefUrl, parseMaxPoints, parseName, parseOptionalDate, parseWeight } from "~/lib/plan/plan-input";
-import { checkWeights, FULL } from "~/lib/plan/weights";
+import { checkWeights, formatPercent, FULL } from "~/lib/plan/weights";
+import { parseReason } from "~/lib/reason";
+import { runAll } from "~/db/batch";
 import { assertCan, Forbidden } from "./forbidden";
+import { recordEntry } from "./history.server";
 import { isUniqueViolation, sectionRoleOf } from "./sections.server";
 
 /**
@@ -50,7 +53,18 @@ async function authorize(ctx: PlanContext) {
 }
 
 const PUBLISHED =
-  "Esta actividad ya está publicada. Cambiar su rúbrica, su peso, su componente o la entrega a tiempo será un cambio de plan con motivo, que llega en una próxima versión.";
+  "Esta actividad ya está publicada. Para cambiar los pesos de su rúbrica, usa «Cambiar pesos de la rúbrica» con un motivo; sus criterios y su componente ya no cambian.";
+const PLAN_CHANGE =
+  "Ya hay notas publicadas: cambiar pesos es un cambio de plan. Usa «Cambiar pesos del plan» y escribe el motivo; tus estudiantes lo verán.";
+
+/** Whether anything in the section is published; from then on weight changes are Plan Changes. */
+async function anyPublished(ctx: PlanContext) {
+  return (await ctx.db
+    .select({ id: activity.id })
+    .from(activity)
+    .where(and(eq(activity.sectionId, ctx.sectionId), isNotNull(activity.publishedAt)))
+    .get()) !== undefined;
+}
 
 const fail = (error: string, field?: string): Failure => ({ ok: false, error, field });
 const onField = (field: string) => (f: { ok: false; error: string }): Failure => ({ ...f, field });
@@ -266,6 +280,8 @@ export async function addCategory(ctx: PlanContext, input: CategoryInput): Promi
   await authorize(ctx);
   const checked = await checkCategory(ctx, input);
   if (!checked.ok) return checked;
+  // After publishing a new category starts at 0 %; giving it weight is a Plan Change.
+  if (checked.weight !== 0 && (await anyPublished(ctx))) return fail(PLAN_CHANGE, "weight");
   const id = crypto.randomUUID();
   const position = await nextPosition(ctx.db, category, ctx.sectionId);
   await ctx.db.insert(category).values({
@@ -285,13 +301,14 @@ export async function updateCategory(ctx: PlanContext, id: string, input: Catego
   if (!current) return fail(NOT_HERE.category);
   const checked = await checkCategory(ctx, input);
   if (!checked.ok) return checked;
-  if (checked.weight !== current.weight || input.periodId !== current.gradingPeriodId) {
+  if (checked.weight !== current.weight && (await anyPublished(ctx))) return fail(PLAN_CHANGE, "weight");
+  if (input.periodId !== current.gradingPeriodId) {
     const published = await ctx.db
       .select({ id: activity.id })
       .from(activity)
       .where(and(eq(activity.categoryId, id), isNotNull(activity.publishedAt)))
       .get();
-    if (published) return fail(PUBLISHED, checked.weight !== current.weight ? "weight" : "periodId");
+    if (published) return fail("Este componente tiene actividades publicadas y ya no cambia de corte.", "periodId");
   }
   await ctx.db
     .update(category)
@@ -302,7 +319,9 @@ export async function updateCategory(ctx: PlanContext, id: string, input: Catego
 
 export async function deleteCategory(ctx: PlanContext, id: string): Promise<Done> {
   await authorize(ctx);
-  if (!(await categoryOf(ctx, id))) return fail(NOT_HERE.category);
+  const found = await categoryOf(ctx, id);
+  if (!found) return fail(NOT_HERE.category);
+  if (found.weight !== 0 && (await anyPublished(ctx))) return fail(PLAN_CHANGE);
   const [{ value }] = await ctx.db.select({ value: count() }).from(activity).where(eq(activity.categoryId, id));
   if (value > 0) return fail("Este componente tiene actividades. Bórralas primero.");
   await ctx.db.delete(category).where(eq(category.id, id));
@@ -447,4 +466,93 @@ export async function deleteCriterion(ctx: PlanContext, id: string, activityId?:
   if (target.publishedAt) return fail(PUBLISHED);
   await ctx.db.delete(criterion).where(eq(criterion.id, id));
   return { ok: true };
+}
+
+// ---- Plan Changes: reweighting with a reason (CONTEXT.md) ----
+
+type Reweighted = { ok: true } | { ok: false; error: string; field?: string };
+
+async function reweight(
+  ctx: PlanContext,
+  rows: { id: string; name: string; weight: number }[],
+  raw: Record<string, unknown>,
+  options: { needsReason: boolean; reason: unknown; authorId: string; scope: "plan" | "rubric"; activity?: { id: string; name: string } },
+): Promise<Reweighted> {
+  const next = new Map<string, number>();
+  for (const row of rows) {
+    // A row the form left out keeps its weight.
+    if (raw[row.id] === undefined) {
+      next.set(row.id, row.weight);
+      continue;
+    }
+    const weight = parseWeight(raw[row.id]);
+    if (!weight.ok) return { ok: false, error: `${row.name}: ${weight.error}`, field: row.id };
+    next.set(row.id, weight.value);
+  }
+  const total = [...next.values()].reduce((sum, w) => sum + w, 0);
+  if (!checkWeights([...next.values()]).complete) {
+    return { ok: false, error: `Los pesos suman ${formatPercent(total)}; deben sumar 100 %.` };
+  }
+  const changes = rows.filter((r) => next.get(r.id) !== r.weight).map((r) => ({ name: r.name, before: r.weight, after: next.get(r.id)! }));
+  if (changes.length === 0) return { ok: true };
+  const reason = options.needsReason ? parseReason(options.reason) : null;
+  if (reason && !reason.ok) return { ok: false, error: reason.error, field: "reason" };
+  const table = options.scope === "plan" ? category : criterion;
+  await runAll(ctx.db, [
+    ...rows
+      .filter((r) => next.get(r.id) !== r.weight)
+      .map((r) => ctx.db.update(table).set({ weight: next.get(r.id)! }).where(eq(table.id, r.id))),
+    // Before anything is published the plan is still a draft: no Plan Change, nothing to record.
+    ...(reason?.ok
+      ? [
+          recordEntry(ctx.db, {
+            sectionId: ctx.sectionId,
+            kind: "plan-change",
+            authorId: options.authorId,
+            activityId: options.activity?.id ?? null,
+            reason: reason.value,
+            createdAt: new Date(),
+            details: { type: "weights", scope: options.scope, ...(options.activity ? { activity: options.activity.name } : {}), changes },
+          }),
+        ]
+      : []),
+  ]);
+  return { ok: true };
+}
+
+/** Sets every category's weight at once; after publishing it is a Plan Change that needs a reason. */
+export async function reweightPlan(ctx: PlanContext, weights: Record<string, unknown>, reason: unknown, authorId: string): Promise<Reweighted> {
+  await authorize(ctx);
+  const rows = await ctx.db
+    .select({ id: category.id, name: category.name, weight: category.weight })
+    .from(category)
+    .where(eq(category.sectionId, ctx.sectionId))
+    .orderBy(asc(category.position));
+  return reweight(ctx, rows, weights, { needsReason: await anyPublished(ctx), reason, authorId, scope: "plan" });
+}
+
+/** Sets every criterion's weight in an activity's rubric at once; once the activity is published it is a Plan Change. */
+export async function reweightRubric(
+  ctx: PlanContext,
+  activityId: string,
+  weights: Record<string, unknown>,
+  reason: unknown,
+  authorId: string,
+): Promise<Reweighted> {
+  await authorize(ctx);
+  const target = await activityOf(ctx, activityId);
+  if (!target) return fail(NOT_HERE.activity);
+  const rows = await ctx.db
+    .select({ id: criterion.id, name: criterion.name, weight: criterion.weight })
+    .from(criterion)
+    .where(eq(criterion.activityId, activityId))
+    .orderBy(asc(criterion.position));
+  const name = await ctx.db.select({ name: activity.name }).from(activity).where(eq(activity.id, activityId)).get();
+  return reweight(ctx, rows, weights, {
+    needsReason: target.publishedAt !== null,
+    reason,
+    authorId,
+    scope: "rubric",
+    activity: { id: activityId, name: name?.name ?? "" },
+  });
 }

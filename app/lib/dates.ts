@@ -21,3 +21,17 @@ export function formatDay(moment: Date): string {
 export function formatCalendarDate(isoDate: string): string {
   return CALENDAR_DAY.format(new Date(`${isoDate}T00:00:00Z`));
 }
+
+const MOMENT = new Intl.DateTimeFormat("es-CO", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Bogota",
+});
+
+/** A moment with its time in Colombia: "3 de dic de 2026, 10:42 a. m.". Format on the server to avoid hydration drift. */
+export function formatMoment(moment: Date): string {
+  return MOMENT.format(moment);
+}

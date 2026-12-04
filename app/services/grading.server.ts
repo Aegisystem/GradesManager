@@ -1,13 +1,15 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
 import { activity, activityMark, criterion, criterionGrade, enrollment } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
-import { parseCriterionValue } from "~/lib/grades/grade-input";
+import { parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
 import { can } from "~/lib/permissions";
+import { parseReason } from "~/lib/reason";
 import { assertCan, Forbidden } from "./forbidden";
+import { recordEntryIf, type GradeSnapshot } from "./history.server";
 import type { PlanContext } from "./plan.server";
 import { sectionRoleOf } from "./sections.server";
 
@@ -24,6 +26,9 @@ export type RowGrade =
 const FEEDBACK_MAX = 2000;
 
 export { PUBLISHED_ROW_ERROR };
+
+const BACK_TO_PENDING = "Una nota publicada no puede volver a Pendiente. Pon un valor o marca «No entregó».";
+const CHANGED_MEANWHILE = "Alguien cambió esta nota mientras la editabas. Recarga la página y vuelve a intentarlo.";
 
 async function loadActivity(ctx: GradingContext, activityId: string) {
   const found = await ctx.db
@@ -121,9 +126,28 @@ export type RowInput = {
   late: boolean;
   notSubmitted: boolean;
   feedback: string;
+  /** Required to change a published grade (an Amendment). */
+  reason?: string;
 };
 
 export type SaveResult = { ok: true } | { ok: false; errors: Record<string, string> };
+
+type Mark = { late: boolean; notSubmitted: boolean; feedback: string | null };
+
+/** The row as History records it: names and shown values, so the entry reads right later. */
+function snapshot(
+  act: { requiresOnTime: boolean; criteria: (CriterionSpec & { name: string })[] },
+  values: Record<string, number | null>,
+  mark: Mark | undefined,
+): GradeSnapshot {
+  const grade = rowGrade(act.criteria, values, { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false }, act.requiresOnTime);
+  return {
+    grade: grade.state === "graded" ? grade.fixed : null,
+    ...(grade.state === "graded" && grade.reason ? { reason: grade.reason } : {}),
+    criteria: act.criteria.map((c) => ({ name: c.name, value: valueInput(values[c.id] ?? null) })),
+    feedback: mark?.feedback ?? "",
+  };
+}
 
 export async function saveGradeRow(
   ctx: GradingContext,
@@ -134,7 +158,7 @@ export async function saveGradeRow(
 ): Promise<SaveResult> {
   const act = await loadActivity(ctx, activityId);
   const student = await ctx.db
-    .select({ id: enrollment.id })
+    .select({ id: enrollment.id, name: enrollment.name })
     .from(enrollment)
     .where(and(eq(enrollment.id, enrollmentId), eq(enrollment.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
     .get();
@@ -160,14 +184,99 @@ export async function saveGradeRow(
   // Late only matters on activities that require on-time delivery.
   const late = act.requiresOnTime && input.late;
 
+  // The row as it stands, to tell a first grade from an Amendment and to record both sides in History.
+  const [stored, storedMark] = await Promise.all([
+    ctx.db
+      .select({ criterionId: criterionGrade.criterionId, value: criterionGrade.value })
+      .from(criterionGrade)
+      .innerJoin(criterion, eq(criterion.id, criterionGrade.criterionId))
+      .where(and(eq(criterion.activityId, activityId), eq(criterionGrade.enrollmentId, enrollmentId))),
+    ctx.db
+      .select({ late: activityMark.late, notSubmitted: activityMark.notSubmitted, feedback: activityMark.feedback, revision: activityMark.revision })
+      .from(activityMark)
+      .where(and(eq(activityMark.activityId, activityId), eq(activityMark.enrollmentId, enrollmentId)))
+      .get(),
+  ]);
+  const beforeValues: Record<string, number | null> = Object.fromEntries(
+    act.criteria.map((c) => [c.id, stored.find((g) => g.criterionId === c.id)?.value ?? null]),
+  );
+  const afterValues = { ...beforeValues, ...Object.fromEntries(parsed) };
+  const before = snapshot(act, beforeValues, storedMark);
+  const after = snapshot(act, afterValues, { late, notSubmitted: input.notSubmitted, feedback: feedback || null });
+
   const now = new Date();
   const revision = crypto.randomUUID();
   const toSet = [...parsed].filter(([, v]) => v !== null) as [string, number][];
   const toClear = [...parsed].filter(([, v]) => v === null).map(([id]) => id);
+  const entry = { sectionId: ctx.sectionId, authorId: graderId, enrollmentId, activityId, createdAt: now };
+  const details = (b: GradeSnapshot | null) => ({ type: "grade" as const, activity: act.name, student: student.name, before: b, after });
 
-  // The row may be written while the activity is unpublished, or while this student is still Pending in it:
+  const writeRow = (guard?: SQL) => {
+    const claimed = sql`exists (
+      select 1 from ${activityMark}
+      where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
+        and ${activityMark.revision} = ${revision}
+    )`;
+    return [
+      ctx.db
+        .insert(activityMark)
+        .select(
+          // Columns in table order: activity, enrollment, late, not submitted, feedback, revision, author, time.
+          sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${revision}, ${graderId}, ${now.getTime()} where ${guard ?? sql`1`}`,
+        )
+        .onConflictDoUpdate({
+          target: [activityMark.activityId, activityMark.enrollmentId],
+          set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, revision, updatedBy: graderId, updatedAt: now },
+        }),
+      // The criteria follow only if this save's revision is the one on the mark: the whole row or none of it.
+      ...toSet.map(([criterionId, value]) =>
+        ctx.db
+          .insert(criterionGrade)
+          .select(sql`select ${enrollmentId}, ${criterionId}, ${value}, ${graderId}, ${now.getTime()} where ${claimed}`)
+          .onConflictDoUpdate({
+            target: [criterionGrade.enrollmentId, criterionGrade.criterionId],
+            set: { value, gradedBy: graderId, updatedAt: now },
+          }),
+      ),
+      ...(toClear.length > 0
+        ? [
+            ctx.db
+              .delete(criterionGrade)
+              .where(and(eq(criterionGrade.enrollmentId, enrollmentId), inArray(criterionGrade.criterionId, toClear), claimed)),
+          ]
+        : []),
+    ] as const;
+  };
+
+  if (act.publishedAt && before.grade !== null) {
+    // A change to a published grade is an Amendment: it needs a reason and goes to History with both sides,
+    // in the same batch. An identical save (marks included) changes nothing and records nothing.
+    const state = (snap: GradeSnapshot, m: { late: boolean; notSubmitted: boolean } | undefined) =>
+      JSON.stringify([snap, m?.late ?? false, m?.notSubmitted ?? false]);
+    if (state(before, storedMark) === state(after, { late, notSubmitted: input.notSubmitted })) return { ok: true };
+    // A published grade never goes back to Pending: that would reopen it to regrading without a reason.
+    if (after.grade === null) return { ok: false, errors: { row: BACK_TO_PENDING } };
+    const reason = parseReason(input.reason);
+    if (!reason.ok) return { ok: false, errors: { reason: reason.error } };
+    // Only if the row is still as it was read: two amendments at once must not overwrite each other, and
+    // History's "before" must be the value really replaced.
+    const unchanged = storedMark
+      ? storedMark.revision === null
+        ? sql`exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.revision} is null)`
+        : sql`exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.revision} = ${storedMark.revision})`
+      : sql`not exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId})`;
+    const claimed = sql`exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.revision} = ${revision})`;
+    const [changed] = await runAll(ctx.db, [
+      ...writeRow(unchanged),
+      recordEntryIf(ctx.db, { ...entry, kind: "amendment", reason: reason.value, details: details(before) }, claimed),
+    ]);
+    if (changed === 0) return { ok: false, errors: { row: CHANGED_MEANWHILE } };
+    return { ok: true };
+  }
+
+  // Otherwise the row may be written while the activity is unpublished, or while this student is still Pending:
   // their first grade after publishing is not an Amendment (ADR 0003). The check runs inside the batch, so a
-  // publish that lands between reading and writing cannot be overtaken. Anything else goes through amendments.
+  // publish or another save that lands between reading and writing cannot be overtaken.
   const writable = sql`(
     exists (select 1 from ${activity} where ${activity.id} = ${activityId} and ${activity.publishedAt} is null)
     or (
@@ -182,40 +291,18 @@ export async function saveGradeRow(
       )
     )
   )`;
-  // The mark is written first, and only when the row is writable. The criteria then follow only if this
-  // save's revision is the one on the mark, so the whole row is written or none of it.
-  const claimed = sql`exists (
+  const firstGradeAfterPublishing = sql`exists (
+    select 1 from ${activity} where ${activity.id} = ${activityId} and ${activity.publishedAt} is not null
+  ) and exists (
     select 1 from ${activityMark}
     where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
       and ${activityMark.revision} = ${revision}
   )`;
-
   const changes = await runAll(ctx.db, [
-    ctx.db
-      .insert(activityMark)
-      .select(
-        // Columns in table order: activity, enrollment, late, not submitted, feedback, revision, author, time.
-        sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${revision}, ${graderId}, ${now.getTime()} where ${writable}`,
-      )
-      .onConflictDoUpdate({
-        target: [activityMark.activityId, activityMark.enrollmentId],
-        set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, revision, updatedBy: graderId, updatedAt: now },
-      }),
-    ...toSet.map(([criterionId, value]) =>
-      ctx.db
-        .insert(criterionGrade)
-        .select(sql`select ${enrollmentId}, ${criterionId}, ${value}, ${graderId}, ${now.getTime()} where ${claimed}`)
-        .onConflictDoUpdate({
-          target: [criterionGrade.enrollmentId, criterionGrade.criterionId],
-          set: { value, gradedBy: graderId, updatedAt: now },
-        }),
-    ),
-    ...(toClear.length > 0
-      ? [
-          ctx.db
-            .delete(criterionGrade)
-            .where(and(eq(criterionGrade.enrollmentId, enrollmentId), inArray(criterionGrade.criterionId, toClear), claimed)),
-        ]
+    ...writeRow(writable),
+    // History records the first grade after publishing (ADR 0003), even when the publish landed mid-save.
+    ...(after.grade !== null
+      ? [recordEntryIf(ctx.db, { ...entry, kind: "first-grade", details: details(null) }, firstGradeAfterPublishing)]
       : []),
   ]);
   if (changes[0] === 0) return { ok: false, errors: { row: PUBLISHED_ROW_ERROR } };
