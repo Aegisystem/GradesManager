@@ -5,6 +5,7 @@ import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
 import { clearOverride, getGradingSheet, saveGradeRow, saveTeamRow } from "./grading.server";
 import * as plan from "./plan.server";
+import { publishActivity } from "./publishing.server";
 import { importRoster, listMySections } from "./sections.server";
 import { inviteTeacher } from "./teachers.server";
 import { createTeam, deleteTeam, listTeams, setTeam } from "./teams.server";
@@ -79,6 +80,28 @@ describe("teams", () => {
     await clearOverride(ctx, act, ids.BRUNO);
     ok(await saveTeamRow(ctx, act, teamA, { ...blank, values: { [crit]: "4,5" } }, "u1"));
     expect(await gradeOf(ids.BRUNO)).toEqual({ state: "graded", fixed: "4.50" });
+  });
+
+  it("make no Override from feedback alone, and leave criteria the team form leaves blank", async () => {
+    const crit2 = ok(await plan.addCriterion(ctx, act, { name: "Exposición", weight: "0", kind: "scale", maxPoints: "" })).id;
+    ok(await saveTeamRow(ctx, act, teamA, { ...blank, values: { [crit]: "4", [crit2]: "5" } }, "u1"));
+    // Personal feedback on Ana does not take her off the team grade.
+    ok(await saveGradeRow(ctx, act, ids.ANA, { ...blank, values: { [crit]: "4", [crit2]: "5" }, feedback: "Bien" }, "u1"));
+    // A later team save with only the first criterion keeps the second one.
+    const again = ok(await saveTeamRow(ctx, act, teamA, { ...blank, values: { [crit]: "3", [crit2]: "" } }, "u1"));
+    expect(again.skipped).toEqual([]);
+    const ana = (await getGradingSheet(ctx, act)).rows.find((r) => r.enrollmentId === ids.ANA)!;
+    expect(ana.values[crit2]).toBe(500);
+    expect(ana.feedback).toBe("");
+  });
+
+  it("save a whole team or nobody: a missing reason after publishing stops every member", async () => {
+    ok(await saveTeamRow(ctx, act, teamA, { ...blank, values: { [crit]: "4" } }, "u1"));
+    await publishActivity(ctx, act, "u1");
+    expect(await saveTeamRow(ctx, act, teamA, { ...blank, values: { [crit]: "5" } }, "u1")).toMatchObject({ ok: false, errors: { reason: expect.any(String) } });
+    expect(await gradeOf(ids.ANA)).toEqual({ state: "graded", fixed: "4.00" });
+    ok(await saveTeamRow(ctx, act, teamA, { ...blank, values: { [crit]: "5" }, reason: "Recalificación del equipo" }, "u1"));
+    expect(await gradeOf(ids.BRUNO)).toEqual({ state: "graded", fixed: "5.00" });
   });
 
   it("never change grades already entered when membership changes", async () => {

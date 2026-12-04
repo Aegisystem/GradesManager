@@ -1,7 +1,7 @@
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
-import { activity, activityMark, criterion, criterionGrade, enrollment } from "~/db/schema";
+import { activity, activityMark, criterion, criterionGrade, enrollment, section } from "~/db/schema";
 import { normalizeEmail } from "~/lib/email";
 import { valueInput } from "~/lib/grades/grade-input";
 import { FULL } from "~/lib/plan/weights";
@@ -53,7 +53,14 @@ export async function publishActivity(ctx: PlanContext, activityId: string, publ
     ctx.db
       .update(activity)
       .set({ publishedAt: now, publishedBy: publisherId })
-      .where(and(eq(activity.id, activityId), isNull(activity.publishedAt))),
+      .where(
+        and(
+          eq(activity.id, activityId),
+          isNull(activity.publishedAt),
+          // A close that lands mid-publish wins.
+          sql`not exists (select 1 from ${section} where ${section.id} = ${ctx.sectionId} and ${section.closedAt} is not null)`,
+        ),
+      ),
     recordEntryIf(
       ctx.db,
       {
@@ -166,13 +173,15 @@ export async function getMyGrades(ctx: PlanContext) {
     listBonus(ctx.db, ctx.sectionId, me.id),
     attendanceStandings(ctx.db, ctx.sectionId, me.id),
   ]);
-  const bonusTotal = bonus.reduce((sum, b) => sum + b.amount, 0);
+  // Like grades, bonus points reach students only once something is published (the teacher may still be drafting).
+  const shownBonus = activities.length > 0 ? bonus : [];
+  const bonusTotal = shownBonus.reduce((sum, b) => sum + b.amount, 0);
   return {
     withdrawn: me.withdrawnAt !== null,
     current: currentGrade(plan, publishedIds(plan), exact, bonusTotal),
     activities,
     history,
     attendance: attendance.of(me.id),
-    bonus: bonus.map((b) => ({ id: b.id, amount: b.amount, reason: b.reason, createdAt: b.createdAt })),
+    bonus: shownBonus.map((b) => ({ id: b.id, amount: b.amount, reason: b.reason, createdAt: b.createdAt })),
   };
 }

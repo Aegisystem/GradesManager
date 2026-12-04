@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
-import { activity, activityMark, criterion, criterionGrade, enrollment, team, teamMember } from "~/db/schema";
+import { activity, activityMark, criterion, criterionGrade, enrollment, section, team, teamMember } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
@@ -78,7 +78,7 @@ export function rowGrade(
 export async function readRows(
   db: Db,
   sectionId: string,
-  act: { id: string; requiresOnTime: boolean; criteria: CriterionSpec[] },
+  act: { id: string; requiresOnTime: boolean; byTeam?: boolean; criteria: CriterionSpec[] },
 ) {
   const [students, grades, marks] = await Promise.all([
     db
@@ -107,7 +107,7 @@ export async function readRows(
       ...flags,
       feedback: mark?.feedback ?? "",
       /** On a team activity: this member was graded on their own (an Override). */
-      override: mark?.override ?? false,
+      override: (act.byTeam ?? false) && (mark?.override ?? false),
       grade: rowGrade(act.criteria, values, flags, act.requiresOnTime),
     };
   });
@@ -183,22 +183,35 @@ function snapshot(
   };
 }
 
-export async function saveGradeRow(
+type StoredMark = {
+  late: boolean;
+  notSubmitted: boolean;
+  feedback: string | null;
+  revision: string | null;
+  override: boolean;
+};
+type Activity = Awaited<ReturnType<typeof loadActivity>>;
+type Prepared =
+  | { ok: false; errors: Record<string, string> }
+  | { ok: true; noop: true }
+  | { ok: true; noop?: false; statements: { run: () => unknown }[]; refused: string };
+
+/**
+ * Everything one row's save will write, as batch statements, without running
+ * them. The first statement is the guarded mark write: when it changes no row,
+ * nothing else in the row is written either, and `refused` says why.
+ */
+function prepareRow(
   ctx: GradingContext,
-  activityId: string,
-  enrollmentId: string,
+  act: Activity,
+  student: { id: string; name: string },
+  storedValues: ReadonlyMap<string, number>,
+  storedMark: StoredMark | undefined,
   input: RowInput,
   graderId: string,
-): Promise<SaveResult> {
-  const act = await loadActivity(ctx, activityId);
-  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, errors: { row: CLOSED_ERROR } };
-  const student = await ctx.db
-    .select({ id: enrollment.id, name: enrollment.name })
-    .from(enrollment)
-    .where(and(eq(enrollment.id, enrollmentId), eq(enrollment.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
-    .get();
-  if (!student) return { ok: false, errors: { row: "Ese estudiante no está en la lista de clase de este grupo." } };
-
+): Prepared {
+  const activityId = act.id;
+  const enrollmentId = student.id;
   const byId = new Map(act.criteria.map((c) => [c.id, c]));
   const errors: Record<string, string> = {};
   const parsed = new Map<string, number | null>();
@@ -218,28 +231,18 @@ export async function saveGradeRow(
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   // Late only matters on activities that require on-time delivery.
   const late = act.requiresOnTime && input.late;
-  // On a team activity, a member graded on their own keeps that grade when the team is graded again.
-  const override = act.byTeam && !input.fromTeam;
 
-  // The row as it stands, to tell a first grade from an Amendment and to record both sides in History.
-  const [stored, storedMark] = await Promise.all([
-    ctx.db
-      .select({ criterionId: criterionGrade.criterionId, value: criterionGrade.value })
-      .from(criterionGrade)
-      .innerJoin(criterion, eq(criterion.id, criterionGrade.criterionId))
-      .where(and(eq(criterion.activityId, activityId), eq(criterionGrade.enrollmentId, enrollmentId))),
-    ctx.db
-      .select({ late: activityMark.late, notSubmitted: activityMark.notSubmitted, feedback: activityMark.feedback, revision: activityMark.revision })
-      .from(activityMark)
-      .where(and(eq(activityMark.activityId, activityId), eq(activityMark.enrollmentId, enrollmentId)))
-      .get(),
-  ]);
-  const beforeValues: Record<string, number | null> = Object.fromEntries(
-    act.criteria.map((c) => [c.id, stored.find((g) => g.criterionId === c.id)?.value ?? null]),
-  );
+  const beforeValues: Record<string, number | null> = Object.fromEntries(act.criteria.map((c) => [c.id, storedValues.get(c.id) ?? null]));
   const afterValues = { ...beforeValues, ...Object.fromEntries(parsed) };
   const before = snapshot(act, beforeValues, storedMark);
   const after = snapshot(act, afterValues, { late, notSubmitted: input.notSubmitted, feedback: feedback || null });
+  // On a team activity, a member's own grade (different criteria or marks from what the team gave them) is an
+  // Override, which later team grades leave alone. Feedback is always personal and never makes one.
+  const gradeChanged =
+    act.criteria.some((c) => afterValues[c.id] !== beforeValues[c.id]) ||
+    late !== (storedMark?.late ?? false) ||
+    input.notSubmitted !== (storedMark?.notSubmitted ?? false);
+  const override = act.byTeam && !input.fromTeam ? (storedMark?.override ?? false) || gradeChanged : false;
 
   const now = new Date();
   const revision = crypto.randomUUID();
@@ -247,50 +250,43 @@ export async function saveGradeRow(
   const toClear = [...parsed].filter(([, v]) => v === null).map(([id]) => id);
   const entry = { sectionId: ctx.sectionId, authorId: graderId, enrollmentId, activityId, createdAt: now };
   const details = (b: GradeSnapshot | null) => ({ type: "grade" as const, activity: act.name, student: student.name, before: b, after });
+  const mine = sql`${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}`;
+  const claimed = sql`exists (select 1 from ${activityMark} where ${mine} and ${activityMark.revision} = ${revision})`;
+  // A closed section rejects every write, checked inside the batch so a close that lands mid-save wins.
+  const open = sql`not exists (select 1 from ${section} where ${section.id} = ${ctx.sectionId} and ${section.closedAt} is not null)`;
 
-  const writeRow = (guard?: SQL) => {
-    const claimed = sql`exists (
-      select 1 from ${activityMark}
-      where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
-        and ${activityMark.revision} = ${revision}
-    )`;
-    return [
+  const writeRow = (guard: SQL) => [
+    ctx.db
+      .insert(activityMark)
+      .select(
+        // Columns in table order: activity, enrollment, late, not submitted, feedback, override, revision, author, time.
+        sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${override ? 1 : 0}, ${revision}, ${graderId}, ${now.getTime()} where ${guard} and ${open}`,
+      )
+      .onConflictDoUpdate({
+        target: [activityMark.activityId, activityMark.enrollmentId],
+        set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, override, revision, updatedBy: graderId, updatedAt: now },
+      }),
+    // The criteria follow only if this save's revision is the one on the mark: the whole row or none of it.
+    ...toSet.map(([criterionId, value]) =>
       ctx.db
-        .insert(activityMark)
-        .select(
-          // Columns in table order: activity, enrollment, late, not submitted, feedback, override, revision, author, time.
-          sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${override ? 1 : 0}, ${revision}, ${graderId}, ${now.getTime()} where ${guard ?? sql`1`}`,
-        )
+        .insert(criterionGrade)
+        .select(sql`select ${enrollmentId}, ${criterionId}, ${value}, ${graderId}, ${now.getTime()} where ${claimed}`)
         .onConflictDoUpdate({
-          target: [activityMark.activityId, activityMark.enrollmentId],
-          set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, override, revision, updatedBy: graderId, updatedAt: now },
+          target: [criterionGrade.enrollmentId, criterionGrade.criterionId],
+          set: { value, gradedBy: graderId, updatedAt: now },
         }),
-      // The criteria follow only if this save's revision is the one on the mark: the whole row or none of it.
-      ...toSet.map(([criterionId, value]) =>
-        ctx.db
-          .insert(criterionGrade)
-          .select(sql`select ${enrollmentId}, ${criterionId}, ${value}, ${graderId}, ${now.getTime()} where ${claimed}`)
-          .onConflictDoUpdate({
-            target: [criterionGrade.enrollmentId, criterionGrade.criterionId],
-            set: { value, gradedBy: graderId, updatedAt: now },
-          }),
-      ),
-      ...(toClear.length > 0
-        ? [
-            ctx.db
-              .delete(criterionGrade)
-              .where(and(eq(criterionGrade.enrollmentId, enrollmentId), inArray(criterionGrade.criterionId, toClear), claimed)),
-          ]
-        : []),
-    ] as const;
-  };
+    ),
+    ...(toClear.length > 0
+      ? [ctx.db.delete(criterionGrade).where(and(eq(criterionGrade.enrollmentId, enrollmentId), inArray(criterionGrade.criterionId, toClear), claimed))]
+      : []),
+  ];
 
   if (act.publishedAt && before.grade !== null) {
     // A change to a published grade is an Amendment: it needs a reason and goes to History with both sides,
     // in the same batch. An identical save (marks included) changes nothing and records nothing.
     const state = (snap: GradeSnapshot, m: { late: boolean; notSubmitted: boolean } | undefined) =>
       JSON.stringify([snap, m?.late ?? false, m?.notSubmitted ?? false]);
-    if (state(before, storedMark) === state(after, { late, notSubmitted: input.notSubmitted })) return { ok: true };
+    if (state(before, storedMark) === state(after, { late, notSubmitted: input.notSubmitted })) return { ok: true, noop: true };
     // A published grade never goes back to Pending: that would reopen it to regrading without a reason.
     if (after.grade === null) return { ok: false, errors: { row: BACK_TO_PENDING } };
     const reason = parseReason(input.reason);
@@ -299,16 +295,14 @@ export async function saveGradeRow(
     // History's "before" must be the value really replaced.
     const unchanged = storedMark
       ? storedMark.revision === null
-        ? sql`exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.revision} is null)`
-        : sql`exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.revision} = ${storedMark.revision})`
-      : sql`not exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId})`;
-    const claimed = sql`exists (select 1 from ${activityMark} where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId} and ${activityMark.revision} = ${revision})`;
-    const [changed] = await runAll(ctx.db, [
-      ...writeRow(unchanged),
-      recordEntryIf(ctx.db, { ...entry, kind: "amendment", reason: reason.value, details: details(before) }, claimed),
-    ]);
-    if (changed === 0) return { ok: false, errors: { row: CHANGED_MEANWHILE } };
-    return { ok: true };
+        ? sql`exists (select 1 from ${activityMark} where ${mine} and ${activityMark.revision} is null)`
+        : sql`exists (select 1 from ${activityMark} where ${mine} and ${activityMark.revision} = ${storedMark.revision})`
+      : sql`not exists (select 1 from ${activityMark} where ${mine})`;
+    return {
+      ok: true,
+      statements: [...writeRow(unchanged), recordEntryIf(ctx.db, { ...entry, kind: "amendment", reason: reason.value, details: details(before) }, claimed)],
+      refused: CHANGED_MEANWHILE,
+    };
   }
 
   // Otherwise the row may be written while the activity is unpublished, or while this student is still Pending:
@@ -323,33 +317,73 @@ export async function saveGradeRow(
       )
       and not exists (
         select 1 from ${activityMark} inner join ${activity} on ${activity.id} = ${activityMark.activityId}
-        where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
-          and (${activityMark.notSubmitted} = 1 or (${activityMark.late} = 1 and ${activity.requiresOnTime} = 1))
+        where ${mine} and (${activityMark.notSubmitted} = 1 or (${activityMark.late} = 1 and ${activity.requiresOnTime} = 1))
       )
     )
   )`;
   const firstGradeAfterPublishing = sql`exists (
     select 1 from ${activity} where ${activity.id} = ${activityId} and ${activity.publishedAt} is not null
-  ) and exists (
-    select 1 from ${activityMark}
-    where ${activityMark.activityId} = ${activityId} and ${activityMark.enrollmentId} = ${enrollmentId}
-      and ${activityMark.revision} = ${revision}
-  )`;
-  const changes = await runAll(ctx.db, [
-    ...writeRow(writable),
-    // History records the first grade after publishing (ADR 0003), even when the publish landed mid-save.
-    ...(after.grade !== null
-      ? [recordEntryIf(ctx.db, { ...entry, kind: "first-grade", details: details(null) }, firstGradeAfterPublishing)]
-      : []),
+  ) and ${claimed}`;
+  return {
+    ok: true,
+    statements: [
+      ...writeRow(writable),
+      // History records the first grade after publishing (ADR 0003), even when the publish landed mid-save.
+      ...(after.grade !== null ? [recordEntryIf(ctx.db, { ...entry, kind: "first-grade", details: details(null) }, firstGradeAfterPublishing)] : []),
+    ],
+    refused: PUBLISHED_ROW_ERROR,
+  };
+}
+
+const storedMarkColumns = {
+  enrollmentId: activityMark.enrollmentId,
+  late: activityMark.late,
+  notSubmitted: activityMark.notSubmitted,
+  feedback: activityMark.feedback,
+  revision: activityMark.revision,
+  override: activityMark.override,
+};
+
+export async function saveGradeRow(
+  ctx: GradingContext,
+  activityId: string,
+  enrollmentId: string,
+  input: RowInput,
+  graderId: string,
+): Promise<SaveResult> {
+  const act = await loadActivity(ctx, activityId);
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, errors: { row: CLOSED_ERROR } };
+  const [student, stored, storedMark] = await Promise.all([
+    ctx.db
+      .select({ id: enrollment.id, name: enrollment.name })
+      .from(enrollment)
+      .where(and(eq(enrollment.id, enrollmentId), eq(enrollment.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
+      .get(),
+    ctx.db
+      .select({ criterionId: criterionGrade.criterionId, value: criterionGrade.value })
+      .from(criterionGrade)
+      .innerJoin(criterion, eq(criterion.id, criterionGrade.criterionId))
+      .where(and(eq(criterion.activityId, activityId), eq(criterionGrade.enrollmentId, enrollmentId))),
+    ctx.db
+      .select(storedMarkColumns)
+      .from(activityMark)
+      .where(and(eq(activityMark.activityId, activityId), eq(activityMark.enrollmentId, enrollmentId)))
+      .get(),
   ]);
-  if (changes[0] === 0) return { ok: false, errors: { row: PUBLISHED_ROW_ERROR } };
+  if (!student) return { ok: false, errors: { row: "Ese estudiante no está en la lista de clase de este grupo." } };
+  const prepared = prepareRow(ctx, act, student, new Map(stored.map((g) => [g.criterionId, g.value])), storedMark, input, graderId);
+  if (!prepared.ok) return prepared;
+  if (prepared.noop) return { ok: true };
+  const [changed] = await runAll(ctx.db, prepared.statements);
+  if (changed === 0) return { ok: false, errors: { row: (await isClosed(ctx.db, ctx.sectionId)) ? CLOSED_ERROR : prepared.refused } };
   return { ok: true };
 }
 
 /**
  * Grades a whole Team at once: the values are copied to every current member
- * at grading time, except members with an Override. Moving a student to
- * another team later never changes grades already entered.
+ * at grading time, except members with an Override, in one D1 batch. Criteria
+ * left blank are left as they are. Moving a student to another team later
+ * never changes grades already entered.
  */
 export async function saveTeamRow(
   ctx: GradingContext,
@@ -357,33 +391,65 @@ export async function saveTeamRow(
   teamId: string,
   input: RowInput,
   graderId: string,
-): Promise<{ ok: true; skipped: string[] } | { ok: false; errors: Record<string, string> }> {
+): Promise<{ ok: true; skipped: string[]; refused: string[] } | { ok: false; errors: Record<string, string> }> {
   const act = await loadActivity(ctx, activityId);
   if (!act.byTeam) return { ok: false, errors: { row: "Esta actividad no se califica por equipos." } };
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, errors: { row: CLOSED_ERROR } };
   const members = await ctx.db
-    .select({ id: enrollment.id, name: enrollment.name, override: activityMark.override })
+    .select({ id: enrollment.id, name: enrollment.name })
     .from(teamMember)
     .innerJoin(team, eq(team.id, teamMember.teamId))
     .innerJoin(enrollment, eq(enrollment.id, teamMember.enrollmentId))
-    .leftJoin(activityMark, and(eq(activityMark.enrollmentId, enrollment.id), eq(activityMark.activityId, activityId)))
     .where(and(eq(team.id, teamId), eq(team.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
     .orderBy(asc(enrollment.position));
   if (members.length === 0) return { ok: false, errors: { row: "Este equipo no tiene integrantes." } };
+  const ids = members.map((m) => m.id).slice(0, 90);
+  const [stored, marks] = await Promise.all([
+    ctx.db
+      .select({ enrollmentId: criterionGrade.enrollmentId, criterionId: criterionGrade.criterionId, value: criterionGrade.value })
+      .from(criterionGrade)
+      .innerJoin(criterion, eq(criterion.id, criterionGrade.criterionId))
+      .where(and(eq(criterion.activityId, activityId), inArray(criterionGrade.enrollmentId, ids))),
+    ctx.db
+      .select(storedMarkColumns)
+      .from(activityMark)
+      .where(and(eq(activityMark.activityId, activityId), inArray(activityMark.enrollmentId, ids))),
+  ]);
+  // Blank team cells leave each member's criterion as it is.
+  const values = Object.fromEntries(Object.entries(input.values).filter(([, v]) => v.trim() !== ""));
   const skipped: string[] = [];
+  const batch: { member: string; statements: { run: () => unknown }[]; refused: string }[] = [];
   for (const m of members) {
-    if (m.override) {
+    const mark = marks.find((x) => x.enrollmentId === m.id);
+    if (mark?.override) {
       skipped.push(m.name);
       continue;
     }
-    const result = await saveGradeRow(ctx, activityId, m.id, { ...input, fromTeam: true }, graderId);
-    if (!result.ok) return { ok: false, errors: result.errors };
+    const own = new Map(stored.filter((g) => g.enrollmentId === m.id).map((g) => [g.criterionId, g.value]));
+    const prepared = prepareRow(ctx, act, m, own, mark, { ...input, values, fromTeam: true }, graderId);
+    // Nothing is written unless every member's save is valid (a reason, values in range…).
+    if (!prepared.ok) {
+      const [key, message] = Object.entries(prepared.errors)[0];
+      return { ok: false, errors: { [key === "reason" ? "reason" : "row"]: key === "reason" ? message : `${m.name}: ${message}` } };
+    }
+    if (!prepared.noop) batch.push({ member: m.name, statements: prepared.statements, refused: prepared.refused });
   }
-  return { ok: true, skipped };
+  const changes = await runAll(ctx.db, batch.flatMap((b) => b.statements));
+  // Map each member's guarded first statement back to its result: one refused (changed meanwhile) is reported.
+  const refused: string[] = [];
+  let at = 0;
+  for (const b of batch) {
+    if (changes[at] === 0) refused.push(b.member);
+    at += b.statements.length;
+  }
+  return { ok: true, skipped, refused };
 }
 
-/** Puts a member back on the team grade: the next team save overwrites their row again. */
+/** Puts a member back on the team grade: the next team save includes them again. Teacher only, never when closed. */
 export async function clearOverride(ctx: GradingContext, activityId: string, enrollmentId: string) {
-  await loadActivity(ctx, activityId);
+  const act = await loadActivity(ctx, activityId);
+  if (!act.mayEditPlan) throw new Forbidden("manageSection");
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false as const, error: CLOSED_ERROR };
   await ctx.db
     .update(activityMark)
     .set({ override: false })

@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
-import { activity, assistantActivity, section, teachingAssistant, term } from "~/db/schema";
+import { activity, assistantActivity, enrollment, section, teachingAssistant, term } from "~/db/schema";
 import { isPlausibleEmail, normalizeEmail } from "~/lib/email";
 import { CLOSED_ERROR, isClosed } from "./closing.server";
 import { assertCan } from "./forbidden";
@@ -49,12 +49,20 @@ export async function inviteAssistant(ctx: PlanContext, rawEmail: unknown): Prom
     .where(and(eq(teachingAssistant.sectionId, ctx.sectionId), eq(teachingAssistant.email, email), isNull(teachingAssistant.removedAt)))
     .get();
   if (existing) return { ok: false, error: "Ese correo ya es monitor de este grupo.", field: "email" };
+  // A student of this section would grade themselves.
+  const student = await ctx.db
+    .select({ id: enrollment.id })
+    .from(enrollment)
+    .where(and(eq(enrollment.sectionId, ctx.sectionId), eq(enrollment.email, email), isNull(enrollment.withdrawnAt)))
+    .get();
+  if (student) return { ok: false, error: "Ese correo es de un estudiante de este grupo; no puede ser su monitor.", field: "email" };
   await ctx.db.insert(teachingAssistant).values({ id: crypto.randomUUID(), sectionId: ctx.sectionId, email, invitedAt: new Date() });
   return { ok: true };
 }
 
 export async function removeAssistant(ctx: PlanContext, assistantId: string): Promise<Done> {
   await authorize(ctx);
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, error: CLOSED_ERROR };
   await ctx.db
     .update(teachingAssistant)
     .set({ removedAt: new Date() })
@@ -73,18 +81,15 @@ export async function assignActivities(ctx: PlanContext, assistantId: string, ac
     .get();
   if (!assistant) return { ok: false, error: "Ese monitor ya no está en este grupo." };
   // Only ids of this section's activities count; anything else is ignored.
-  const own =
-    activityIds.length === 0
-      ? []
-      : (
-          await ctx.db
-            .select({ id: activity.id })
-            .from(activity)
-            .where(and(eq(activity.sectionId, ctx.sectionId), inArray(activity.id, activityIds.slice(0, 90))))
-        ).map((a) => a.id);
+  const wanted = new Set(activityIds);
+  const own = (await ctx.db.select({ id: activity.id }).from(activity).where(eq(activity.sectionId, ctx.sectionId)))
+    .map((a) => a.id)
+    .filter((id) => wanted.has(id));
+  const rows = own.map((activityId) => ({ assistantId, activityId }));
   await runAll(ctx.db, [
     ctx.db.delete(assistantActivity).where(eq(assistantActivity.assistantId, assistantId)),
-    ...(own.length > 0 ? [ctx.db.insert(assistantActivity).values(own.map((activityId) => ({ assistantId, activityId })))] : []),
+    // 2 columns per row, within D1's 100 bound parameters.
+    ...Array.from({ length: Math.ceil(rows.length / 45) }, (_, i) => ctx.db.insert(assistantActivity).values(rows.slice(i * 45, (i + 1) * 45))),
   ]);
   return { ok: true };
 }

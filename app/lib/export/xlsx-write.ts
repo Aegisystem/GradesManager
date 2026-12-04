@@ -7,7 +7,10 @@ import { strToU8, zipSync } from "fflate";
 export type OutCell = string | number | null;
 export type OutSheet = { name: string; rows: OutCell[][] };
 
-const escapeXml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+// XML 1.0 forbids control characters (other than tab, newline, return) and lone surrogates: Excel calls such a file corrupt.
+const FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const escapeXml = (s: string) =>
+  s.replace(FORBIDDEN, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 function columnName(n: number): string {
   let s = "";
@@ -19,9 +22,12 @@ function columnName(n: number): string {
 function sheetNames(sheets: OutSheet[]): string[] {
   const used = new Set<string>();
   return sheets.map((s) => {
-    const base = s.name.replace(/[:\\/?*[\]]/g, " ").trim().slice(0, 31) || "Hoja";
-    let name = base;
-    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base.slice(0, 28)} (${i})`;
+    const clean = [...s.name.replace(FORBIDDEN, "").replace(/[:\\/?*[\]]/g, " ").trim().replace(/^'+|'+$/g, "")];
+    const cut = (n: number) => clean.slice(0, n).join("").trim();
+    const base = cut(31) || "Hoja";
+    let name = base.toLowerCase() === "history" ? "Historial" : base;
+    // Keep the suffix inside Excel's 31 characters, cutting whole characters (never half a surrogate pair).
+    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${cut(31 - ` (${i})`.length) || "Hoja"} (${i})`;
     used.add(name.toLowerCase());
     return name;
   });

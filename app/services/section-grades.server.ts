@@ -3,7 +3,6 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Db } from "~/db/client";
 import { activity, activityMark, category, criterion, criterionGrade, enrollment, gradingPeriod } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
-import { valueInput } from "~/lib/grades/grade-input";
 import { Ratio } from "~/lib/grades/ratio";
 import { neededToPass, sectionGrade, withBonus, type CountedGrades, type PlanShape } from "~/lib/grades/section-grade";
 import { attendanceStandings } from "./attendance.server";
@@ -61,7 +60,7 @@ export async function readPlan(db: Db, sectionId: string) {
 
 type Plan = Awaited<ReturnType<typeof readPlan>>;
 type GradeRow = { enrollmentId: string; criterionId: string; value: number };
-type MarkRow = { enrollmentId: string; activityId: string; late: boolean; notSubmitted: boolean };
+type MarkRow = { enrollmentId: string; activityId: string; late: boolean; notSubmitted: boolean; feedback?: string | null };
 
 /** One student's criterion values and marks, looked up by id. Build it once per student. */
 export type StudentRecord = { values: ReadonlyMap<string, number>; marks: ReadonlyMap<string, MarkRow> };
@@ -175,7 +174,13 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
       // Withdrawn students are not in the gradebook, so their rows are not read either.
       .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt))),
     db
-      .select({ enrollmentId: activityMark.enrollmentId, activityId: activityMark.activityId, late: activityMark.late, notSubmitted: activityMark.notSubmitted })
+      .select({
+        enrollmentId: activityMark.enrollmentId,
+        activityId: activityMark.activityId,
+        late: activityMark.late,
+        notSubmitted: activityMark.notSubmitted,
+        feedback: activityMark.feedback,
+      })
       .from(activityMark)
       .innerJoin(enrollment, eq(enrollment.id, activityMark.enrollmentId))
       .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt))),
@@ -207,7 +212,12 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
       final: { grade: withBonus(all.points, bonusOf.get(s.id) ?? 0).toFixed(2), complete: all.complete },
       // For the full export: each criterion's value as entered, by criterion id.
       ...(detail
-        ? { values: Object.fromEntries([...(records.get(s.id)?.values ?? new Map())].map(([id, v]) => [id, valueInput(v)])) }
+        ? {
+            values: Object.fromEntries(records.get(s.id)?.values ?? new Map()),
+            marks: Object.fromEntries(
+              [...(records.get(s.id)?.marks ?? new Map())].map(([id, m]) => [id, { late: m.late, notSubmitted: m.notSubmitted, feedback: m.feedback ?? "" }]),
+            ),
+          }
         : {}),
     };
   });

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { data, Form, useFetcher, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.asistencia.sesion";
@@ -53,18 +53,23 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
+/** The excuse toggle submits on its own (not through the attendance form, which it sits next to, not inside). */
 function Excuse({ enrollmentId, excused, name }: { enrollmentId: string; excused: boolean; name: string }) {
   const fetcher = useFetcher<typeof action>();
   const pending = fetcher.formData ? fetcher.formData.get("excused") === "true" : excused;
+  const failed = fetcher.state === "idle" && fetcher.data && !fetcher.data.ok ? fetcher.data.error : undefined;
   return (
-    <fetcher.Form method="post">
-      <input type="hidden" name="intent" value="excuse" />
-      <input type="hidden" name="enrollmentId" value={enrollmentId} />
-      <input type="hidden" name="excused" value={String(!pending)} />
-      <button type="submit" className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline" aria-label={`${pending ? "Quitar la excusa de" : "Justificar la inasistencia de"} ${name}`}>
+    <span className="text-right">
+      <button
+        type="button"
+        onClick={() => fetcher.submit({ intent: "excuse", enrollmentId, excused: String(!pending) }, { method: "post" })}
+        className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline"
+        aria-label={`${pending ? "Quitar la excusa de" : "Justificar la inasistencia de"} ${name}`}
+      >
         {pending ? "Justificada · quitar" : "Justificar"}
       </button>
-    </fetcher.Form>
+      {failed && <span className="block text-xs font-semibold text-alert">{failed}</span>}
+    </span>
   );
 }
 
@@ -73,7 +78,6 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
   const [absent, setAbsent] = useState(() => new Set(students.filter((s) => s.absent).map((s) => s.id)));
   const busy = useNavigation().state !== "idle";
   const saved = actionData?.intent === "save" && actionData.ok;
-  useEffect(() => setAbsent(new Set(students.filter((s) => s.absent).map((s) => s.id))), [students]);
 
   return (
     <>

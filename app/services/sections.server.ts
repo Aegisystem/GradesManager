@@ -255,6 +255,8 @@ export type RosterDiff = {
   /** Same code, different name or email: listed, applied only with the rest on confirmation. */
   changed: { code: string; before: { name: string; email: string }; after: { name: string; email: string } }[];
   unchanged: number;
+  /** The file lists the same students in another order: applying stores the new MATR43 order. */
+  reordered: boolean;
   /** Identifies this exact diff, so a confirmation applies what the teacher saw and nothing else. */
   signature: string;
 };
@@ -262,7 +264,14 @@ export type RosterDiff = {
 async function rosterOf(db: Db, actor: Actor, person: Person, sectionId: string) {
   assertCan(actor, "manageRoster", { role: await sectionRoleOf(db, person, sectionId) });
   return db
-    .select({ id: enrollment.id, code: enrollment.studentCode, name: enrollment.name, email: enrollment.email, withdrawnAt: enrollment.withdrawnAt })
+    .select({
+      id: enrollment.id,
+      code: enrollment.studentCode,
+      name: enrollment.name,
+      email: enrollment.email,
+      position: enrollment.position,
+      withdrawnAt: enrollment.withdrawnAt,
+    })
     .from(enrollment)
     .where(eq(enrollment.sectionId, sectionId));
 }
@@ -270,7 +279,7 @@ async function rosterOf(db: Db, actor: Actor, person: Person, sectionId: string)
 function diffOf(current: Awaited<ReturnType<typeof rosterOf>>, students: RosterEntry[]): RosterDiff {
   const byCode = new Map(current.map((e) => [e.code, e]));
   const incoming = new Set(students.map((s) => s.code));
-  const diff: Omit<RosterDiff, "signature"> = { joining: [], leaving: [], restored: [], changed: [], unchanged: 0 };
+  const diff: Omit<RosterDiff, "signature" | "reordered"> = { joining: [], leaving: [], restored: [], changed: [], unchanged: 0 };
   for (const s of students) {
     const e = byCode.get(s.code);
     if (!e) {
@@ -283,7 +292,13 @@ function diffOf(current: Awaited<ReturnType<typeof rosterOf>>, students: RosterE
     } else if (!e.withdrawnAt) diff.unchanged++;
   }
   for (const e of current) if (!e.withdrawnAt && !incoming.has(e.code)) diff.leaving.push({ code: e.code, name: e.name });
-  return { ...diff, signature: JSON.stringify([diff.joining, diff.leaving, diff.restored, diff.changed]) };
+  // The order is part of what is applied (exports keep the MATR43 order), so it is part of the signature too.
+  const order = students.map((s) => s.code);
+  const reordered = students.some((s, i) => {
+    const e = byCode.get(s.code);
+    return e !== undefined && !e.withdrawnAt && e.position !== i;
+  });
+  return { ...diff, reordered, signature: JSON.stringify([diff.joining, diff.leaving, diff.restored, diff.changed, order]) };
 }
 
 /** What uploading this roster again would change. Nothing is written. */
@@ -312,9 +327,10 @@ export async function applyRoster(
   const now = new Date();
   const statements = [];
   // The new file's order becomes the roster order (exports keep it).
+  // Only rows that change are written: the free D1 quota is shared.
   for (const [position, s] of students.entries()) {
     const e = byCode.get(s.code);
-    if (e) {
+    if (e && (e.name !== s.name || e.email !== s.email || e.position !== position || e.withdrawnAt)) {
       statements.push(db.update(enrollment).set({ name: s.name, email: s.email, position, withdrawnAt: null }).where(eq(enrollment.id, e.id)));
     }
   }
@@ -332,6 +348,12 @@ export async function applyRoster(
   for (let i = 0; i < leaving.length; i += 90) {
     statements.push(db.update(enrollment).set({ withdrawnAt: now }).where(inArray(enrollment.id, leaving.slice(i, i + 90))));
   }
-  await runAll(db, [...statements, ...insertEnrollments(db, joining)]);
+  try {
+    await runAll(db, [...statements, ...insertEnrollments(db, joining)]);
+  } catch (error) {
+    // Another upload applied first: show what this file would change now.
+    if (!isUniqueViolation(error)) throw error;
+    return { ok: false, diff: diffOf(await rosterOf(db, actor, person, sectionId), students) };
+  }
   return { ok: true, diff };
 }

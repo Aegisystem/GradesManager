@@ -23,7 +23,8 @@ export type ExportBook = {
     bonus: number;
     final: { grade: string; complete: boolean };
     attendance: { failed: boolean; unexcused: number; planned: number };
-    values?: Record<string, string>;
+    values?: Record<string, number>;
+    marks?: Record<string, { late: boolean; notSubmitted: boolean; feedback: string }>;
   }[];
 };
 
@@ -34,13 +35,16 @@ export function pendingIn(book: ExportBook, periodId?: string): number {
   return book.rows.filter((r) => (periodId ? !r.periods[periodId]?.complete : !r.final.complete)).length;
 }
 
-/** One grading period, ready to report: code and grade. Pending counts as 0 (the grade shown in the Sábana). */
+/**
+ * One grading period, ready to report: code and grade. A period partly graded counts what is missing as 0
+ * (the grade shown in the Sábana); with nothing graded at all the cell stays empty, never a silent 0 (ADR 0003).
+ */
 export function periodSheet(book: ExportBook, periodId: string): OutSheet[] {
   const period = book.periods.find((p) => p.id === periodId);
   return [
     {
       name: period?.name ?? "Corte",
-      rows: [["Código", "Nota"], ...book.rows.map((r) => [r.code, num(r.periods[periodId]?.grade ?? "0.00")])],
+      rows: [["Código", "Nota"], ...book.rows.map((r) => [r.code, num(r.periods[periodId]?.grade ?? null)])],
     },
   ];
 }
@@ -91,8 +95,20 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
   const perActivity = activities.map((a) => ({
     name: a.name,
     rows: [
-      ["Código", "Nombre", ...(a.criteria ?? []).map((c) => c.name), "Nota"],
-      ...book.rows.map((r) => [r.code, r.name, ...(a.criteria ?? []).map((c) => r.values?.[c.id] ?? ""), num(r.activities[a.id] ?? null)]),
+      ["Código", "Nombre", ...(a.criteria ?? []).map((c) => c.name), "Tarde", "No entregó", "Nota", "Observación"],
+      ...book.rows.map((r) => {
+        const mark = r.marks?.[a.id];
+        return [
+          r.code,
+          r.name,
+          // Criterion values as entered (0–5, or points), as numbers.
+          ...(a.criteria ?? []).map((c) => (r.values?.[c.id] === undefined ? null : r.values[c.id] / 100)),
+          mark?.late ? "Sí" : null,
+          mark?.notSubmitted ? "Sí" : null,
+          num(r.activities[a.id] ?? null),
+          mark?.feedback || null,
+        ];
+      }),
     ],
   }));
   return [summary, ...perActivity];

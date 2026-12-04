@@ -58,7 +58,14 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Act
       const result = await applyRoster(db, actor, person, params.sectionId, parsed.students, String(form.get("signature") ?? ""));
       return result.ok
         ? { ok: true, applied: true, diff: result.diff }
-        : { ok: false, diff: result.diff, error: "La lista del grupo cambió mientras revisabas. Revisa los cambios de nuevo." };
+        : {
+            ok: false,
+            diff: result.diff,
+            error:
+              "closed" in result && result.closed
+                ? "Este grupo está cerrado y no admite cambios. Para actualizar la lista, reábrelo con un motivo."
+                : "La lista del grupo cambió mientras revisabas. Revisa los cambios de nuevo.",
+          };
     }
     return { ok: true, diff: await diffRoster(db, actor, person, params.sectionId, parsed.students) };
   } catch (error) {
@@ -119,7 +126,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
   }, [result]);
 
   const nothingChanges =
-    diff && diff.joining.length + diff.leaving.length + diff.restored.length + diff.changed.length === 0;
+    diff && diff.joining.length + diff.leaving.length + diff.restored.length + diff.changed.length === 0 && !diff.reordered;
 
   return (
     <>
@@ -192,6 +199,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
                 />
                 <p className="text-sm text-ink-muted">
                   {diff.unchanged} {diff.unchanged === 1 ? "estudiante sigue igual" : "estudiantes siguen igual"}.
+                  {diff.reordered ? " El orden de la lista cambia al de este archivo." : ""}
                 </p>
                 {!nothingChanges && (
                   <div className="flex flex-wrap gap-3">

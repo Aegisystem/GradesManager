@@ -55,11 +55,15 @@ function block(raw: unknown): ImportBlock | string {
   if (r.students.length > MAX_STUDENTS) return `El grupo ${subjectCode} ${sectionNumber} tiene más de ${MAX_STUDENTS} estudiantes.`;
   const students: RosterEntry[] = [];
   const codes = new Set<string>();
+  const emails = new Set<string>();
   for (const s of r.students) {
     const parsed = student(s);
     if (!parsed) return `El grupo ${subjectCode} ${sectionNumber} tiene un estudiante sin código, nombre o correo válidos.`;
     if (codes.has(parsed.code)) return `El grupo ${subjectCode} ${sectionNumber} repite el código ${parsed.code}.`;
+    // Students sign in by email: two students with one email would see each other's grades.
+    if (emails.has(parsed.email)) return `El grupo ${subjectCode} ${sectionNumber} repite el correo ${parsed.email}.`;
     codes.add(parsed.code);
+    emails.add(parsed.email);
     students.push(parsed);
   }
   return { termCode, subjectCode, subjectName, sectionNumber, teacherName, students };
@@ -85,11 +89,14 @@ export function parseRosterUpdate(input: unknown): { ok: true; students: RosterE
   if (raw.length > MAX_STUDENTS) return { ok: false, error: `La lista tiene más de ${MAX_STUDENTS} estudiantes.` };
   const students: RosterEntry[] = [];
   const codes = new Set<string>();
+  const emails = new Set<string>();
   for (const s of raw) {
     const parsed = student(s);
     if (!parsed) return { ok: false, error: "Un estudiante no tiene código, nombre o correo válidos." };
     if (codes.has(parsed.code)) return { ok: false, error: `La lista repite el código ${parsed.code}.` };
+    if (emails.has(parsed.email)) return { ok: false, error: `La lista repite el correo ${parsed.email}.` };
     codes.add(parsed.code);
+    emails.add(parsed.email);
     students.push(parsed);
   }
   return { ok: true, students };

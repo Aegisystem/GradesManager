@@ -101,6 +101,15 @@ describe("plan changes", () => {
     });
   });
 
+  it("chains plan changes: each one claims the plan revision it read, so later ones still apply", async () => {
+    ok(await publishActivity(ctx, parcial, "u1"));
+    ok(await plan.reweightPlan(ctx, { [cats.parciales]: "60", [cats.talleres]: "40" }, "Primer ajuste", "u1"));
+    ok(await plan.reweightPlan(ctx, { [cats.parciales]: "50", [cats.talleres]: "50" }, "Segundo ajuste", "u1"));
+    const weights = (await plan.getPlan(ctx)).periods[0].categories.map((c) => c.weight);
+    expect(weights).toEqual([5000, 5000]);
+    expect((await listSectionHistory(ctx)).filter((e) => e.kind === "plan-change")).toHaveLength(2);
+  });
+
   it("reweights a published rubric only with a reason", async () => {
     ok(await publishActivity(ctx, parcial, "u1"));
     expect(await plan.updateCriterion(ctx, crit.a, { name: "Teoría", weight: "60", kind: "scale", maxPoints: "" })).toMatchObject({ ok: false });

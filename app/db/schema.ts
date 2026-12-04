@@ -50,6 +50,8 @@ export const section = sqliteTable(
     closedAt: integer("closed_at", { mode: "timestamp_ms" }),
     // Weekdays the section meets, 1 (Monday) to 7 (Sunday), as JSON; null until the teacher sets it.
     schedule: text("schedule", { mode: "json" }).$type<number[]>(),
+    // A fresh random id on every Plan Change; a change applies only if it set this, so two at once never mix.
+    planRevision: text("plan_revision"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },

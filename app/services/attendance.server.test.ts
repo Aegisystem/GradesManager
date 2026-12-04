@@ -67,6 +67,14 @@ describe("schedule and sessions", () => {
     expect(after).toContain("2026-03-25");
   });
 
+  it("keeps a cancelled session cancelled when the schedule changes", async () => {
+    ok(await setSchedule(ctx, [1], "2026-01-01"));
+    const march2 = (await getSessions(ctx)).sessions.find((s) => s.date === "2026-03-02")!;
+    ok(await setSessionCancelled(ctx, march2.id, true));
+    ok(await setSchedule(ctx, [1, 3], "2026-02-20"));
+    expect((await getSessions(ctx)).sessions.find((s) => s.date === "2026-03-02")).toMatchObject({ cancelled: true });
+  });
+
   it("does not count cancelled sessions as planned, and counts extra ones", async () => {
     ok(await setSchedule(ctx, [1], "2026-01-01"));
     const first = (await getSessions(ctx)).sessions[0];
