@@ -36,6 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       section,
       withdrawn: mine.withdrawn,
       current: mine.current,
+      attendance: mine.attendance,
       bonus: mine.bonus.map(({ createdAt, ...b }) => ({ ...b, day: formatDay(createdAt) })),
       // Their own grade entries and every plan change, with times formatted here like every date on this page.
       history: mine.history.map(({ createdAt, ...e }) => ({ ...e, when: formatMoment(createdAt), day: formatDay(createdAt) })),
@@ -54,7 +55,7 @@ type Activity = Route.ComponentProps["loaderData"]["activities"][number];
 const NBSP = "\u00a0";
 
 export default function TusNotas({ loaderData }: Route.ComponentProps) {
-  const { section, activities, withdrawn, current, history, bonus } = loaderData;
+  const { section, activities, withdrawn, current, history, bonus, attendance } = loaderData;
   const planChanges = history.filter((e) => e.kind === "plan-change");
   // "Needed to pass" is for students still on the roster, once something is published.
   const showNeeded = activities.length > 0 && !withdrawn;
@@ -84,6 +85,17 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
             {section.teacherName ? ` · Docente: ${section.teacherName}` : ""}
           </p>
           {section.closedAt && <p className="font-semibold">Tu docente cerró este grupo: estas son tus notas finales.</p>}
+          {attendance.planned > 0 && (
+            <p className={attendance.failed || attendance.alert ? "font-semibold text-alert" : ""}>
+              Inasistencias: {attendance.unexcused} de {attendance.allowed} permitidas
+              {attendance.excused > 0 ? ` (más ${attendance.excused} justificada${attendance.excused === 1 ? "" : "s"})` : ""}.
+              {attendance.failed
+                ? " Superaste el 20 %: pierdes por inasistencia aunque tu nota sea aprobatoria."
+                : attendance.alert
+                  ? " Cuidado: ya llevas el 15 % o más de las sesiones."
+                  : ""}
+            </p>
+          )}
           {withdrawn && (
             <p className="font-semibold">Ya no estás en la lista de clase de este grupo. Tus notas publicadas siguen aquí.</p>
           )}

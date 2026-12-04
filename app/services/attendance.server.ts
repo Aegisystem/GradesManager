@@ -1,10 +1,12 @@
 import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
 
+import type { Db } from "~/db/client";
 import { runAll } from "~/db/batch";
-import { classSession, section, term } from "~/db/schema";
+import { absence, classSession, enrollment, section, term } from "~/db/schema";
 import { classDates } from "~/lib/attendance/holidays";
 import { CLOSED_ERROR, isClosed } from "./closing.server";
-import { assertCan } from "./forbidden";
+import { can } from "~/lib/permissions";
+import { assertCan, Forbidden } from "./forbidden";
 import type { PlanContext } from "./plan.server";
 import { sectionRoleOf } from "./sections.server";
 
@@ -135,4 +137,127 @@ export async function addExtraSession(ctx: PlanContext, rawDate: unknown): Promi
   }
   await ctx.db.insert(classSession).values({ id: crypto.randomUUID(), sectionId: ctx.sectionId, date, kind: "extra", createdAt: new Date() });
   return { ok: true };
+}
+
+// ---- Taking attendance (CONTEXT.md: Absence, Excused Absence, Attendance Failure) ----
+
+/** The roster for one session, with who was absent and whether it was excused. */
+export async function getSessionSheet(ctx: PlanContext, sessionId: string) {
+  const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
+  assertCan(ctx.actor, "takeAttendance", { role });
+  const session = await ctx.db
+    .select({ id: classSession.id, date: classSession.date, cancelledAt: classSession.cancelledAt, takenAt: classSession.takenAt })
+    .from(classSession)
+    .where(and(eq(classSession.id, sessionId), eq(classSession.sectionId, ctx.sectionId)))
+    .get();
+  if (!session) throw new Forbidden("takeAttendance");
+  const [students, absences, closed] = await Promise.all([
+    ctx.db
+      .select({ id: enrollment.id, code: enrollment.studentCode, name: enrollment.name })
+      .from(enrollment)
+      .where(and(eq(enrollment.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
+      .orderBy(asc(enrollment.position)),
+    ctx.db.select({ enrollmentId: absence.enrollmentId, excused: absence.excused }).from(absence).where(eq(absence.sessionId, sessionId)),
+    isClosed(ctx.db, ctx.sectionId),
+  ]);
+  return {
+    session: { id: session.id, date: session.date, cancelled: session.cancelledAt !== null, taken: session.takenAt !== null },
+    closed,
+    mayExcuse: can(ctx.actor, "excuseAbsence", { role }),
+    students: students.map((s) => {
+      const a = absences.find((x) => x.enrollmentId === s.id);
+      return { ...s, absent: a !== undefined, excused: a?.excused ?? false };
+    }),
+  };
+}
+
+/** Saves a whole session at once: everyone not listed was present. Excuses already given stay. */
+export async function saveAttendance(ctx: PlanContext, sessionId: string, absentIds: string[], authorId: string): Promise<Done> {
+  const sheet = await getSessionSheet(ctx, sessionId);
+  if (sheet.closed) return { ok: false, error: CLOSED_ERROR };
+  if (sheet.session.cancelled) return { ok: false, error: "Esta sesión está cancelada." };
+  const roster = new Set(sheet.students.map((s) => s.id));
+  const absent = new Set(absentIds.filter((id) => roster.has(id)));
+  const now = new Date();
+  const removed = sheet.students.filter((s) => s.absent && !absent.has(s.id)).map((s) => s.id);
+  const added = [...absent].filter((id) => !sheet.students.find((s) => s.id === id)?.absent);
+  await runAll(ctx.db, [
+    ctx.db.update(classSession).set({ takenAt: now }).where(eq(classSession.id, sessionId)),
+    ...(removed.length > 0 ? [ctx.db.delete(absence).where(and(eq(absence.sessionId, sessionId), inArray(absence.enrollmentId, removed)))] : []),
+    // 5 columns per row, within D1's 100 bound parameters.
+    ...chunks(added, 19).map((ids) =>
+      ctx.db.insert(absence).values(ids.map((enrollmentId) => ({ sessionId, enrollmentId, excused: false, recordedBy: authorId, recordedAt: now }))),
+    ),
+  ]);
+  return { ok: true };
+}
+
+const chunks = <T,>(items: T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
+
+/** Only the teacher (or an admin) excuses an absence. */
+export async function setExcused(ctx: PlanContext, sessionId: string, enrollmentId: string, excused: boolean): Promise<Done> {
+  assertCan(ctx.actor, "excuseAbsence", { role: await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId) });
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, error: CLOSED_ERROR };
+  const own = await ctx.db
+    .select({ id: classSession.id })
+    .from(classSession)
+    .where(and(eq(classSession.id, sessionId), eq(classSession.sectionId, ctx.sectionId)))
+    .get();
+  if (!own) return { ok: false, error: "Esa sesión no es de este grupo." };
+  const [changed] = await runAll(ctx.db, [
+    ctx.db.update(absence).set({ excused }).where(and(eq(absence.sessionId, sessionId), eq(absence.enrollmentId, enrollmentId))),
+  ]);
+  return changed === 0 ? { ok: false, error: "Ese estudiante no tiene inasistencia en esta sesión." } : { ok: true };
+}
+
+export type AttendanceStanding = {
+  planned: number;
+  unexcused: number;
+  excused: number;
+  /** The most unexcused absences that still pass: 20 % of planned sessions. */
+  allowed: number;
+  /** At 15 % of planned sessions or more. */
+  alert: boolean;
+  /** Strictly more than 20 % of planned sessions unexcused. */
+  failed: boolean;
+};
+
+/** Pure: a student's standing from the counts. */
+export function standing(planned: number, unexcused: number, excused: number): AttendanceStanding {
+  return {
+    planned,
+    unexcused,
+    excused,
+    allowed: Math.floor(planned / 5),
+    alert: planned > 0 && unexcused * 100 >= planned * 15,
+    failed: unexcused * 5 > planned,
+  };
+}
+
+/** Every active student's standing in the section (or one student's). Callers check access. */
+export async function attendanceStandings(db: Db, sectionId: string, enrollmentId?: string) {
+  const [sessions, absences] = await Promise.all([
+    db
+      .select({ id: classSession.id })
+      .from(classSession)
+      .where(and(eq(classSession.sectionId, sectionId), isNull(classSession.cancelledAt))),
+    db
+      .select({ enrollmentId: absence.enrollmentId, excused: absence.excused })
+      .from(absence)
+      .innerJoin(classSession, eq(classSession.id, absence.sessionId))
+      .where(
+        and(eq(classSession.sectionId, sectionId), isNull(classSession.cancelledAt), enrollmentId ? eq(absence.enrollmentId, enrollmentId) : undefined),
+      ),
+  ]);
+  const counts = new Map<string, { unexcused: number; excused: number }>();
+  for (const a of absences) {
+    const c = counts.get(a.enrollmentId) ?? { unexcused: 0, excused: 0 };
+    if (a.excused) c.excused++;
+    else c.unexcused++;
+    counts.set(a.enrollmentId, c);
+  }
+  return {
+    planned: sessions.length,
+    of: (id: string) => standing(sessions.length, counts.get(id)?.unexcused ?? 0, counts.get(id)?.excused ?? 0),
+  };
 }
