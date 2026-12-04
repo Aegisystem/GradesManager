@@ -97,6 +97,9 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
             <Link to={`/grupos/${section.id}/monitores`} className="inline-flex min-h-11 items-center font-semibold underline">
               Monitores
             </Link>
+            <Link to={`/grupos/${section.id}/asistencia`} className="inline-flex min-h-11 items-center font-semibold underline">
+              Asistencia
+            </Link>
           </p>
         </Placard>
 
