@@ -3,7 +3,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.detalle";
 import { BackLink } from "~/components/back-link";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -70,13 +70,11 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
         <BackLink to="/inicio">Tus grupos</BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination={section.subjectName}
+          title={section.subjectName}
           headingLevel={1}
-          enter
         >
           <p>
             Periodo {section.termCode} · {students.length} {students.length === 1 ? "estudiante" : "estudiantes"} en la lista de clase
@@ -115,7 +113,7 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
               </div>
             ))}
           </nav>
-        </Placard>
+        </Panel>
 
         <section className="mt-8 space-y-3" aria-labelledby="lista">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -149,7 +147,7 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
             </table>
           </div>
         </section>
-        <section className="mt-10 space-y-3 border-t border-rule-strong pt-6" aria-labelledby="cierre">
+        <section className="mt-10 space-y-3 border-t border-rule pt-6" aria-labelledby="cierre">
           <h2 id="cierre" className="text-xl font-bold">
             {closed ? "Grupo cerrado" : "Cerrar el grupo"}
           </h2>
@@ -181,7 +179,7 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
               </p>
               <details>
                 <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline">Cerrar el grupo…</summary>
-                <Form method="post" className="mt-2 space-y-3 border border-rule-strong bg-panel p-4">
+                <Form method="post" className="mt-2 space-y-3 rounded-md border border-rule bg-panel p-4">
                   <input type="hidden" name="intent" value="close" />
                   <p className="font-semibold">¿Cerrar {section.subjectCode} Gr {section.sectionNumber}? Nadie podrá cambiar notas hasta que lo reabras.</p>
                   <SecondaryButton type="submit" className="h-12">
@@ -194,7 +192,7 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
           <Notice tone="error">{sectionFailed && sectionFailed.field !== "reason" ? sectionFailed.error : undefined}</Notice>
         </section>
 
-        <section className="mt-10 space-y-3 border-t border-rule-strong pt-6" aria-labelledby="duplicar">
+        <section className="mt-10 space-y-3 border-t border-rule pt-6" aria-labelledby="duplicar">
           <h2 id="duplicar" className="text-xl font-bold">
             Duplicar este grupo
           </h2>
@@ -211,7 +209,7 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
                 id="dup-term"
                 name="termCode"
                 defaultValue={section.termCode}
-                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+                className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink"
               >
                 {termCodes.map((code) => (
                   <option key={code} value={code}>

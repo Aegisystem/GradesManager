@@ -15,14 +15,10 @@ Constraints: Spanish UI; light and dark themes, both first-class; self-hosted fo
 
 ## Direction contract
 
-THESIS: Each section is a bus route; its painted placard says where you are going and how far you are from 3.0. Refuses the LMS default of white cards with a blue progress bar.
+THESIS: A grade book is a serious document. White paper, grey rules, one dark-blue accent; the interface recedes so the grades read at a glance.
 
-OWN-WORLD: Enamel bus livery. Yellow #F5C518 header band with a blue-over-green double pinstripe; red #D62718 placards with white Bungee route lettering; ink #151515 on white (light) or white on graphite #17181A (dark), placards keep their enamel colours in both. One reserved blue #1D4FA6 marks only "what's next for you". Green #177A3F is the admin route's placard; the blank placard is an unlit sign, black #151515 with yellow lettering, in both themes. Archivo for everything else. 1px rules, no shadows, no radius.
+OWN-WORLD: Sobrio institucional (chosen by the owner on 2026-12-04, replacing "Letrero de buseta"). See DESIGN.md.
 
-STORY: The visitor recognises the bus-route placard, reads the route (section code) and destination (subject), finds their current grade and the next stop, and taps in. Signing in is one obvious button with the consent line under it.
+FIRST VIEWPORT: A plain white header bar with the wordmark and the person's name plus «Salir». On /inicio: "Tus grupos", then one bordered panel per section (subject name as the title, code and group under it, links below a rule), the "Cargar más grupos" and admin panels, or the empty state panel "No estás inscrito en ningún grupo" with the signed-in email. On /entrar: one panel with the Google button and the consent line.
 
-FIRST VIEWPORT: Yellow header band with the painted wordmark left and the person's name plus "Salir" right, pinstripe under it. On /inicio: a heading "Tus grupos" with the term beside it (no kicker), then either section placards stacked full width, or the empty state set as a blank destination placard ("SIN RUTA") with the explanation and the signed-in email. Admin sees an "Administración" placard first. On /entrar: a single destination placard "ENTRAR" with the Google button inside the white panel below it, consent line under the button.
-
-FORM: Letrero de buseta (assigned, candidate 5 of 7). seed:2b11404bb163e690. Raises kept: Publicar isolated by space; one reserved colour for next; straight route line with fixed-size stops; focused item expands while the rest dims; 1px rules, no shadows.
-
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: checked in light and dark, on a phone and a laptop.

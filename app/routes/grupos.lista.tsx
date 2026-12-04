@@ -5,7 +5,7 @@ import { data, Link, useFetcher } from "react-router";
 import type { Route } from "./+types/grupos.lista";
 import { BackLink } from "~/components/back-link";
 import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -81,7 +81,7 @@ function Changes({ title, items }: { title: string; items: string[] }) {
       <h3 className="font-bold">
         {title} ({items.length})
       </h3>
-      <ul className="mt-1 list-disc space-y-0.5 pl-6 text-sm marker:text-enamel-red">
+      <ul className="mt-1 list-disc space-y-0.5 pl-6 text-sm marker:text-ink-muted">
         {items.map((t) => (
           <li key={t}>{t}</li>
         ))}
@@ -135,13 +135,11 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
         <BackLink to={`/grupos/${section.id}`}>
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination="Actualizar lista de clase"
+          title="Actualizar lista de clase"
           headingLevel={1}
-          enter
         >
           <p>
             Sube la MATR43 más reciente. Antes de aplicar nada verás quién entra, quién sale y qué nombres o correos
@@ -161,7 +159,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => readFile(e.currentTarget.files?.[0])}
               aria-describedby={readError ? "matr43-error" : undefined}
-              className="block w-full border border-rule-strong bg-panel p-2 text-sm file:mr-3 file:h-10 file:cursor-pointer file:border file:border-rule-strong file:bg-ground file:px-3 file:font-semibold file:text-ink"
+              className="block w-full rounded-md border border-rule-strong bg-panel p-2 text-sm file:mr-3 file:h-10 file:cursor-pointer file:rounded file:border file:border-rule-strong file:bg-subtle file:px-3 file:font-semibold file:text-ink"
             />
             {busy && <p className="text-sm text-ink-muted">Comparando con la lista actual…</p>}
             {readError && (
@@ -170,7 +168,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
               </p>
             )}
           </div>
-        </Placard>
+        </Panel>
 
         <div ref={resultRef} tabIndex={-1} className="mt-8 space-y-5 outline-none">
           {result?.error && <Notice tone="error">{result.error}</Notice>}

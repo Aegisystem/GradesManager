@@ -5,7 +5,7 @@ import { data } from "react-router";
 import type { Route } from "./+types/grupos.exportar";
 import { BackLink } from "~/components/back-link";
 import { PrimaryButton, SecondaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -75,13 +75,13 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
         <BackLink to={`/grupos/${section.id}`}>
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
-        <Placard tone="red" route={section.subjectCode} suffix={`GR ${section.sectionNumber}`} destination="Exportar notas" headingLevel={1} enter>
+        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Exportar notas" headingLevel={1}>
           <p>Archivos de Excel con el código y la nota con 2 decimales, en el orden de la MATR43, listos para reportar.</p>
           <p className="text-sm text-ink-muted">
             Se generan en tu navegador. Los estudiantes retirados no aparecen. La pérdida por inasistencia se marca al lado de la
             definitiva, que se reporta igual.
           </p>
-        </Placard>
+        </Panel>
 
         {book.planTotal !== 10000 && (
           <p className="mt-6 border border-alert px-3 py-2 font-semibold">
@@ -98,7 +98,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
                 Nota de un corte
               </h2>
               {periods.length === 0 ? (
-                <p className="text-ink-muted">El plan aún no tiene componentes.</p>
+                <p className="text-ink-muted">El plan aún no tiene actividades.</p>
               ) : (
                 <>
                   <div className="space-y-1.5">
@@ -109,7 +109,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
                       id="export-period"
                       value={periodId}
                       onChange={(e) => setPeriodId(e.currentTarget.value)}
-                      className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink sm:w-64"
+                      className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink sm:w-64"
                     >
                       {periods.map((p) => (
                         <option key={p.id} value={p.id}>

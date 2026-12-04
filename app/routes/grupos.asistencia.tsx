@@ -4,7 +4,7 @@ import { data, Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.asistencia";
 import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -90,13 +90,13 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
         <BackLink to={mayManage ? `/grupos/${section.id}` : "/inicio"}>
           {mayManage ? `${section.subjectCode} · Gr ${section.sectionNumber}` : "Tus grupos"}
         </BackLink>
-        <Placard tone="red" route={section.subjectCode} suffix={`GR ${section.sectionNumber}`} destination="Asistencia" headingLevel={1} enter>
+        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Asistencia" headingLevel={1}>
           <p>
             {planned} {planned === 1 ? "sesión planeada" : "sesiones planeadas"} entre el {formatCalendarDate(startsOn)} y el{" "}
             {formatCalendarDate(endsOn)}. Quien falte a más del 20 % sin excusa pierde por inasistencia.
           </p>
           <p className="text-sm text-ink-muted">Los festivos de Colombia se saltan solos. Las sesiones canceladas no cuentan.</p>
-        </Placard>
+        </Panel>
 
         {mayManage && (
           <section className="mt-8 space-y-3" aria-labelledby="horario">
@@ -134,7 +134,7 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
           {sessions.length === 0 ? (
             <p className="text-ink-muted">{mayManage ? "Elige el horario para generar las sesiones." : "Tu docente aún no ha puesto el horario."}</p>
           ) : (
-            <ul className="border-t border-rule-strong">
+            <ul className="border-t border-rule">
               {sessions.map((s) => (
                 <li
                   key={s.id}

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { Link } from "react-router";
 
 import type { Route } from "./+types/inicio";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -37,29 +37,20 @@ const LINK = "inline-flex min-h-11 items-center font-semibold underline";
 export default function Inicio({ loaderData }: Route.ComponentProps) {
   const { name, email, canAdminister, isTeacher, teaching, enrolled, assisting } = loaderData;
   const nothing = !canAdminister && !isTeacher && enrolled.length === 0 && assisting.length === 0;
-  // Only the first placard on the page drops in.
-  let first = true;
-  const enter = () => {
-    const value = first;
-    first = false;
-    return value;
-  };
 
   return (
     <>
       <SiteHeader signedInName={name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <h1 className="text-2xl font-extrabold [font-stretch:90%] sm:text-3xl">Tus grupos</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">Tus grupos</h1>
 
         <div className="mt-6 space-y-6">
           {enrolled.map((s) => (
-            <Placard
+            <Panel
               key={s.id}
-              tone="red"
-              route={s.subjectCode}
+              code={s.subjectCode}
               suffix={`GR ${s.sectionNumber}`}
-              destination={s.subjectName}
-              enter={enter()}
+              title={s.subjectName}
             >
               <p>
                 Periodo {s.termCode}
@@ -71,17 +62,15 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                   Ver tus notas
                 </Link>
               </p>
-            </Placard>
+            </Panel>
           ))}
 
           {assisting.map((s) => (
-            <Placard
+            <Panel
               key={`monitor-${s.id}`}
-              tone="red"
-              route={s.subjectCode}
+              code={s.subjectCode}
               suffix={`GR ${s.sectionNumber}`}
-              destination={s.subjectName}
-              enter={enter()}
+              title={s.subjectName}
             >
               <p>Periodo {s.termCode} · eres monitor</p>
               {s.activities.length === 0 ? (
@@ -95,19 +84,17 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                   ))}
                 </p>
               )}
-            </Placard>
+            </Panel>
           ))}
 
           {isTeacher && (
             <>
               {teaching.map((s) => (
-                <Placard
+                <Panel
                   key={s.id}
-                  tone="red"
-                  route={s.subjectCode}
+                  code={s.subjectCode}
                   suffix={`GR ${s.sectionNumber}`}
-                  destination={s.subjectName}
-                  enter={enter()}
+                  title={s.subjectName}
                 >
                   <p>
                     Periodo {s.termCode} · {s.students} {s.students === 1 ? "estudiante" : "estudiantes"} · lo dictas tú
@@ -123,13 +110,10 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                       Sábana de notas
                     </Link>
                   </p>
-                </Placard>
+                </Panel>
               ))}
-              <Placard
-                tone="blank"
-                route="DOCENTE"
-                destination={teaching.length === 0 ? "Aún no dictas ningún grupo" : "Cargar más grupos"}
-                enter={enter()}
+              <Panel
+                title={teaching.length === 0 ? "Aún no dictas ningún grupo" : "Cargar más grupos"}
               >
                 <p>Crea tus grupos subiendo el reporte MATR43 del sistema académico.</p>
                 <p>
@@ -137,12 +121,12 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                     Cargar lista de clase (MATR43)
                   </Link>
                 </p>
-              </Placard>
+              </Panel>
             </>
           )}
 
           {canAdminister && (
-            <Placard tone="green" route="ADMIN" destination="Docentes y periodos académicos" enter={enter()}>
+            <Panel title="Docentes y periodos académicos">
               <p>Invita a los docentes y crea los periodos académicos.</p>
               <p className="flex flex-wrap gap-x-6 gap-y-1">
                 <Link to="/admin/docentes" className={LINK}>
@@ -152,11 +136,11 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                   Periodos
                 </Link>
               </p>
-            </Placard>
+            </Panel>
           )}
 
           {nothing && (
-            <Placard tone="blank" route="SIN RUTA" destination="No estás inscrito en ningún grupo" enter={enter()}>
+            <Panel title="No estás inscrito en ningún grupo">
               <p>
                 Cuando un docente cargue la lista de clase de su grupo con tu correo, el grupo aparece
                 aquí.
@@ -165,7 +149,7 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
                 Entraste como <span className="font-semibold text-ink">{email}</span>. Si tu docente
                 usó otro correo, por ejemplo el institucional, sal y entra con esa cuenta.
               </p>
-            </Placard>
+            </Panel>
           )}
         </div>
       </main>

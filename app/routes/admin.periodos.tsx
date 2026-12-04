@@ -155,7 +155,7 @@ function TermRow({
           className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3"
         >
           <span>
-            <span className="font-sign text-xl">{term.code}</span>
+            <span className="text-lg font-semibold">{term.code}</span>
             <span className="ml-3 text-ink-muted">
               {term.startsLabel} – {term.endsLabel}
             </span>

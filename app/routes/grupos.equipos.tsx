@@ -5,7 +5,7 @@ import { data, Form, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.equipos";
 import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton } from "~/components/form";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -70,7 +70,7 @@ function TeamPicker({ enrollmentId, teamId, teams, name }: { enrollmentId: strin
         aria-label={`Equipo de ${name}`}
         defaultValue={teamId ?? ""}
         onChange={(e) => fetcher.submit(e.currentTarget.form)}
-        className="h-11 border border-rule-strong bg-panel px-2 text-sm text-ink"
+        className="h-11 rounded-md border border-rule-strong bg-panel px-2 text-sm text-ink"
       >
         <option value="">Sin equipo</option>
         {teams.map((t) => (
@@ -100,10 +100,10 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
         <BackLink to={`/grupos/${section.id}`}>
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
-        <Placard tone="red" route={section.subjectCode} suffix={`GR ${section.sectionNumber}`} destination="Equipos" headingLevel={1} enter>
+        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Equipos" headingLevel={1}>
           <p>En las actividades por equipo calificas a cada equipo una vez y la nota se copia a sus integrantes.</p>
           <p className="text-sm text-ink-muted">Cambiar a alguien de equipo no cambia las notas que ya tiene.</p>
-        </Placard>
+        </Panel>
 
         <section className="mt-8 space-y-3" aria-labelledby="nuevo-equipo">
           <h2 id="nuevo-equipo" className="text-xl font-bold">
@@ -123,7 +123,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
             <h2 id="equipos" className="text-xl font-bold">
               Equipos
             </h2>
-            <ul className="border-t border-rule-strong">
+            <ul className="border-t border-rule">
               {teams.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule py-2">
                   <span>
@@ -152,7 +152,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
           {teams.length === 0 ? (
             <p className="text-ink-muted">Crea un equipo para empezar a asignar estudiantes.</p>
           ) : (
-            <ul className="border-t border-rule-strong">
+            <ul className="border-t border-rule">
               {students.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule py-1">
                   <span>

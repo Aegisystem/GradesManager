@@ -9,7 +9,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
     <>
       <SessionAwareSiteHeader />
       <main className="mx-auto max-w-3xl px-4 pt-10 leading-relaxed sm:px-6 sm:pt-14">
-        <h1 className="text-3xl font-extrabold [font-stretch:90%]">{title}</h1>
+        <h1 className="text-3xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-ink-muted">Vigente desde el {LEGAL.effectiveDate}.</p>
         <div className="mt-8 max-w-[70ch] space-y-4">{children}</div>
       </main>
@@ -28,5 +28,5 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 export function Bullets({ children }: { children: ReactNode }) {
-  return <ul className="list-disc space-y-2 pl-6 marker:text-enamel-red">{children}</ul>;
+  return <ul className="list-disc space-y-2 pl-6 marker:text-ink-muted">{children}</ul>;
 }

@@ -5,7 +5,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/grupos.plan.actividad";
 import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } from "~/components/form";
 import { BackLink } from "~/components/back-link";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { ReweightForm, weightsFrom } from "~/components/reweight-form";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
@@ -155,7 +155,7 @@ function CriterionForm({
           id={`${formKey}-kind`}
           name="kind"
           defaultValue={criterion?.kind ?? "scale"}
-          className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink"
+          className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink"
         >
           <option value="scale">de 0 a 5</option>
           <option value="points">por puntos</option>
@@ -194,13 +194,11 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
       <SiteHeader signedInName={loaderData.name} />
       <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
         <BackLink to={`/grupos/${section.id}/plan`}>Plan de evaluación</BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination={activity.name}
+          title={activity.name}
           headingLevel={1}
-          enter
         >
           {activity.briefUrl ? (
             <p>
@@ -223,7 +221,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
               <span className="text-ink-muted">Para calificar, agrega al menos un criterio a la rúbrica.</span>
             )}
           </p>
-        </Placard>
+        </Panel>
 
         <section className="mt-8 space-y-4" aria-labelledby="datos">
           <h2 id="datos" className="text-xl font-bold">
@@ -269,7 +267,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                 defaultValue={activity.categoryId}
                 aria-invalid={detailsResult && !detailsResult.ok && detailsResult.field === "categoryId" ? true : undefined}
                 aria-describedby={detailsResult && !detailsResult.ok && detailsResult.field === "categoryId" ? "activity-category-error" : undefined}
-                className="h-12 w-full border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
+                className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink aria-invalid:border-alert"
               >
                 {categories.filter((c) => c.kind === "group").map((c) => (
                   <option key={c.id} value={c.id}>
@@ -340,7 +338,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
           )}
           <ul className="space-y-4">
             {activity.criteria.map((c) => (
-              <li key={c.id} className="space-y-3 border border-rule-strong bg-panel p-4">
+              <li key={c.id} className="space-y-3 rounded-md border border-rule bg-panel p-4">
                 <p className="font-semibold">
                   {c.name} · {formatPercent(c.weight)} ·{" "}
                   {c.kind === "scale" ? "de 0 a 5" : `sobre ${points(c.maxPoints)} puntos`}
@@ -385,7 +383,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
         </section>
 
         {/* Deleting is irreversible: kept apart, at the end, with nothing next to it. */}
-        <section className="mt-16 border-t border-rule-strong pt-6" aria-labelledby="borrar">
+        <section className="mt-16 border-t border-rule pt-6" aria-labelledby="borrar">
           <h2 id="borrar" className="text-lg font-bold">
             Borrar esta actividad
           </h2>

@@ -1,115 +1,117 @@
 @import "tailwindcss" source(".");
 
 /*
- * Letrero de buseta: enamel bus livery. Placards keep their enamel colours
- * in both themes; ground, ink and rules flip. Direction contract:
- * .impeccable/surfaces/app-routes-inicio-tsx.md
+ * Sobrio institucional: white ground, greys, one dark-blue accent.
+ * The theme follows the system unless the person picked one in the footer
+ * (Claro / Oscuro / Sistema), which sets data-theme on <html>. See DESIGN.md.
  */
 :root {
   --ground: #ffffff;
   --panel: #ffffff;
-  --ink: #151515;
-  --ink-muted: #4a4a4a;
-  --rule: #d6d6d6;
-  --rule-strong: #151515;
-  --enamel-yellow: #f5c518;
-  --enamel-red: #d62718;
-  --enamel-blue: #1d4fa6;
-  --enamel-green: #177a3f;
-  --on-enamel: #ffffff;
-  --on-yellow: #151515;
-  --sign-black: #151515;
-  --alert: #b3200f;
-  --focus: #151515;
+  --subtle: #f3f4f6;
+  --ink: #1b1f24;
+  --ink-muted: #59616d;
+  --rule: #dfe2e6;
+  --rule-strong: #8b929c;
+  --accent: #1f3c6e;
+  --accent-hover: #162c52;
+  --accent-soft: #eaf0f8;
+  --on-accent: #ffffff;
+  --success: #1c7a49;
+  --alert: #b42318;
+  --focus: #1f3c6e;
   color-scheme: light;
 }
 
+/* Dark values, written twice: for an explicit choice, and for "Sistema" on a dark system. */
+:root[data-theme="dark"] {
+  --ground: #131518;
+  --panel: #1a1d21;
+  --subtle: #22262b;
+  --ink: #e6e8eb;
+  --ink-muted: #a4abb5;
+  --rule: #2f343b;
+  --rule-strong: #6b737e;
+  --accent: #9dbaf0;
+  --accent-hover: #bcd0f5;
+  --accent-soft: #1f2a3b;
+  --on-accent: #0e1a2f;
+  --success: #6fcf97;
+  --alert: #ff8a80;
+  --focus: #9dbaf0;
+  color-scheme: dark;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #17181a;
-    --panel: #202124;
-    --ink: #f2f2f0;
-    --ink-muted: #bdbdb8;
-    --rule: #3a3b3e;
-    --rule-strong: #f2f2f0;
+  :root:not([data-theme="light"]) {
+    --ground: #131518;
+    --panel: #1a1d21;
+    --subtle: #22262b;
+    --ink: #e6e8eb;
+    --ink-muted: #a4abb5;
+    --rule: #2f343b;
+    --rule-strong: #6b737e;
+    --accent: #9dbaf0;
+    --accent-hover: #bcd0f5;
+    --accent-soft: #1f2a3b;
+    --on-accent: #0e1a2f;
+    --success: #6fcf97;
     --alert: #ff8a80;
-    --focus: #f5c518;
+    --focus: #9dbaf0;
     color-scheme: dark;
   }
 }
 
 @theme {
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sign: "Bungee", "Archivo Variable", sans-serif;
   --color-ground: var(--ground);
   --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
-  --color-enamel-yellow: var(--enamel-yellow);
-  --color-enamel-red: var(--enamel-red);
-  --color-enamel-blue: var(--enamel-blue);
-  --color-enamel-green: var(--enamel-green);
-  --color-on-enamel: var(--on-enamel);
-  --color-on-yellow: var(--on-yellow);
-  --color-sign-black: var(--sign-black);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
   --color-alert: var(--alert);
-  --radius-*: initial;
   --shadow-*: initial;
 }
 
-html {
-  background: var(--ground);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-  caret-color: var(--enamel-red);
-  scrollbar-color: var(--ink-muted) var(--ground);
-}
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--accent);
+    scrollbar-color: var(--rule-strong) var(--ground);
+  }
 
-::selection {
-  background: var(--enamel-yellow);
-  color: var(--on-yellow);
-}
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
 
-:where(a) {
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 1px;
-}
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
 
-:where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-/* Double pinstripe under the yellow band, as painted on the bus. */
-.livery-stripe {
-  height: 6px;
-  background: linear-gradient(var(--enamel-blue) 0 3px, var(--enamel-green) 3px 6px);
+  :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 /*
- * A student's route (grupos/:id/notas): while one stop is open, the other
- * stops step back to muted ink. An instant colour swap, never a fade.
+ * A student's grades (grupos/:id/notas): while one activity is open, the
+ * others step back to muted ink.
  */
 .route:has(details[open]) .route-stop:not(:has(details[open])) {
   --color-ink: var(--ink-muted);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .placard-enter {
-    animation: placard-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-/* The placard drops into the windshield frame and settles. Visible from frame one. */
-@keyframes placard-in {
-  from {
-    transform: translateY(-8px);
-  }
-  to {
-    transform: translateY(0);
-  }
 }

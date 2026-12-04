@@ -4,7 +4,7 @@ import { data } from "react-router";
 import type { Route } from "./+types/grupos.historial";
 import { BackLink } from "~/components/back-link";
 import { HistoryEntry } from "~/components/history-entry";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -49,13 +49,11 @@ export default function Historial({ loaderData }: Route.ComponentProps) {
         <BackLink to={`/grupos/${section.id}`}>
           {section.subjectCode} · Gr {section.sectionNumber}
         </BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination="Historial"
+          title="Historial"
           headingLevel={1}
-          enter
         >
           <p>
             Cada publicación, modificación y cambio de plan del grupo, con quién lo hizo, cuándo y por qué. Nada se borra de
@@ -64,11 +62,11 @@ export default function Historial({ loaderData }: Route.ComponentProps) {
           <p className="text-sm text-ink-muted">
             Cada estudiante ve las entradas sobre sus propias notas y todos los cambios de plan.
           </p>
-        </Placard>
+        </Panel>
         {entries.length === 0 ? (
           <p className="mt-8 text-ink-muted">Aún no hay nada en el historial. Aparece en cuanto publiques una actividad.</p>
         ) : (
-          <ul className="mt-8 border-t border-rule-strong">
+          <ul className="mt-8 border-t border-rule">
             {entries.map((e) => (
               <HistoryEntry key={e.id} entry={e} showStudent />
             ))}

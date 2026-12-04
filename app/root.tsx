@@ -7,21 +7,24 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import "@fontsource/bungee/latin-400.css";
 import "@fontsource-variable/archivo/wdth.css";
 
 import type { Route } from "./+types/root";
 import { SiteFooter } from "./components/site-footer";
 import { SessionAwareSiteHeader } from "./components/site-header";
+import { THEME_SCRIPT } from "./components/theme-picker";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  // The theme script sets data-theme before hydration, hence suppressHydrationWarning on <html>.
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#f5c518" />
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#131518" media="(prefers-color-scheme: dark)" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Meta />
         <Links />
       </head>
@@ -58,7 +61,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <>
       <SessionAwareSiteHeader />
       <main className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
-        <h1 className="text-3xl font-extrabold [font-stretch:90%]">{message}</h1>
+        <h1 className="text-3xl font-semibold">{message}</h1>
         <p className="mt-3">{details}</p>
         {stack && (
           <pre className="mt-6 w-full overflow-x-auto border border-rule p-4 text-sm">

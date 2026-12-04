@@ -3,7 +3,7 @@ import { data } from "react-router";
 
 import type { Route } from "./+types/grupos.notas";
 import { BackLink } from "~/components/back-link";
-import { Placard } from "~/components/placard";
+import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -72,13 +72,11 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
       <SiteHeader signedInName={loaderData.name} />
       <main className="route mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
         <BackLink to="/inicio">Tus grupos</BackLink>
-        <Placard
-          tone="red"
-          route={section.subjectCode}
+        <Panel
+          code={section.subjectCode}
           suffix={`GR ${section.sectionNumber}`}
-          destination={section.subjectName}
+          title={section.subjectName}
           headingLevel={1}
-          enter
         >
           <p>
             Periodo {section.termCode}
@@ -109,7 +107,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
               {/* Current Grade: points accumulated toward 5.0 from what is published (ADR 0004). */}
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-semibold">Acumulado</span>
-                <span className="text-[1.75rem] leading-none font-extrabold [font-stretch:90%]">{formatGrade(current.points)}</span>
+                <span className="text-[1.75rem] leading-none font-semibold">{formatGrade(current.points)}</span>
                 <span className="text-ink-muted">de 5,00 · {current.evaluatedPercent}{NBSP}% evaluado</span>
                 {attendance.failed && <span className="font-semibold text-alert">· pérdida por inasistencia</span>}
               </p>
@@ -123,38 +121,38 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
               <p className="text-ink-muted">Solo tú ves estas notas. Toca una actividad para ver cómo se calculó.</p>
             </>
           )}
-        </Placard>
+        </Panel>
 
         {/* The next stop: the one reserved use of blue, for what is next for this student. */}
         {showNeeded && current.needed.state === "needs" && (
           <div className="mt-6">
-            <Placard
-              tone="blue"
-              route={formatGrade(current.needed.average)}
-              destination={`Para pasar: promedio en el ${current.openPercent}${NBSP}% que falta`}
+            <Panel
+              accent
+              figure={formatGrade(current.needed.average)}
+              title={`Para pasar: promedio en el ${current.openPercent}${NBSP}% que falta`}
             >
               <p>
                 Si sacas {formatGrade(current.needed.average)} o más en cada actividad que falta, tu definitiva llega al menos a
                 3,00. Es un promedio según el peso de cada actividad.
               </p>
-            </Placard>
+            </Panel>
           </div>
         )}
 
         {bonus.length > 0 && (
           <section aria-labelledby="puntos" className="mt-10">
-            <h2 id="puntos" className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
+            <h2 id="puntos" className="text-xl font-semibold sm:text-2xl">
               Puntos ganados
             </h2>
             <p className="mt-1 text-sm text-ink-muted">Se suman a tu definitiva, que nunca pasa de 5,00. Ya están en tu acumulado.</p>
-            <ul className="mt-3 border-t border-rule-strong">
+            <ul className="mt-3 border-t border-rule">
               {bonus.map((b) => (
                 <li key={b.id} className="flex items-baseline justify-between gap-4 border-b border-rule py-3">
                   <span>
                     {b.reason}
                     <span className="block text-sm text-ink-muted">{b.day}</span>
                   </span>
-                  <span className="shrink-0 text-xl font-extrabold">+{formatBonus(b.amount)}</span>
+                  <span className="shrink-0 text-xl font-semibold">+{formatBonus(b.amount)}</span>
                 </li>
               ))}
             </ul>
@@ -163,10 +161,10 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
 
         {planChanges.length > 0 && (
           <section aria-labelledby="cambios-plan" className="mt-10">
-            <h2 id="cambios-plan" className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
+            <h2 id="cambios-plan" className="text-xl font-semibold sm:text-2xl">
               Cambios del plan
             </h2>
-            <ul className="mt-3 border-t border-rule-strong">
+            <ul className="mt-3 border-t border-rule">
               {planChanges.map((e) => (
                 <HistoryEntry key={e.id} entry={e} />
               ))}
@@ -176,7 +174,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
 
         {periods.map((period) => (
           <section key={period.id} aria-labelledby={`corte-${period.id}`} className="mt-10">
-            <h2 id={`corte-${period.id}`} className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
+            <h2 id={`corte-${period.id}`} className="text-xl font-semibold sm:text-2xl">
               {period.name}
             </h2>
             {/* The route: a straight line from the first stop to the last, one fixed-size stop per published activity. */}
@@ -209,7 +207,7 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
       {/* A filled stop is graded; a hollow one is still pending. */}
       <span
         aria-hidden="true"
-        className={`absolute top-[22px] -left-[5px] z-10 size-[11px] border border-ink ${graded ? "bg-ink" : "bg-ground"}`}
+        className={`absolute top-[22px] -left-[5px] z-10 size-[11px] rounded-full border border-ink ${graded ? "bg-ink" : "bg-ground"}`}
       />
       {/* One stop open at a time: the rest of the route steps back (app.css, .route). */}
       <details name="paradas" className="group border-b border-rule">
@@ -225,7 +223,7 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
           </span>
           <span className="shrink-0 text-right">
             {a.grade.state === "graded" ? (
-              <span className="block text-[1.75rem] leading-none font-extrabold [font-stretch:90%]">
+              <span className="block text-[1.75rem] leading-none font-semibold">
                 {formatGrade(a.grade.fixed)}
               </span>
             ) : (
