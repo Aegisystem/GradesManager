@@ -81,11 +81,19 @@ export async function setSchedule(ctx: PlanContext, raw: unknown[], today = toda
     .select({ id: classSession.id, date: classSession.date })
     .from(classSession)
     .where(
-      and(eq(classSession.sectionId, ctx.sectionId), gte(classSession.date, today), eq(classSession.kind, "planned"), isNull(classSession.takenAt)),
+      and(
+        eq(classSession.sectionId, ctx.sectionId),
+        gte(classSession.date, today),
+        eq(classSession.kind, "planned"),
+        isNull(classSession.takenAt),
+        // A cancelled session stays cancelled: the new schedule must not bring it back.
+        isNull(classSession.cancelledAt),
+      ),
     );
   const replaced = new Set(replaceable.map((s) => s.date));
   const remaining = new Set(kept.map((s) => s.date).filter((d) => !replaced.has(d)));
-  const from = today > info.startsOn ? today : info.startsOn;
+  // The first schedule covers the whole term; later changes only rewrite what has not happened yet.
+  const from = kept.length === 0 || today < info.startsOn ? info.startsOn : today;
   const now = new Date();
   const fresh = classDates(from, info.endsOn, weekdays)
     .filter((d) => !remaining.has(d))
@@ -93,7 +101,14 @@ export async function setSchedule(ctx: PlanContext, raw: unknown[], today = toda
 
   const ids = replaceable.map((s) => s.id);
   const statements = [ctx.db.update(section).set({ schedule: weekdays }).where(eq(section.id, ctx.sectionId))];
-  for (let i = 0; i < ids.length; i += 90) statements.push(ctx.db.delete(classSession).where(inArray(classSession.id, ids.slice(i, i + 90))) as never);
+  // Re-checked inside the batch: attendance saved meanwhile keeps its session.
+  for (let i = 0; i < ids.length; i += 90) {
+    statements.push(
+      ctx.db
+        .delete(classSession)
+        .where(and(inArray(classSession.id, ids.slice(i, i + 90)), isNull(classSession.takenAt), eq(classSession.kind, "planned"))) as never,
+    );
+  }
   // 5 columns per row, within D1's 100 bound parameters.
   for (let i = 0; i < fresh.length; i += 19) statements.push(ctx.db.insert(classSession).values(fresh.slice(i, i + 19)) as never);
   await runAll(ctx.db, statements);
@@ -176,17 +191,23 @@ export async function saveAttendance(ctx: PlanContext, sessionId: string, absent
   const sheet = await getSessionSheet(ctx, sessionId);
   if (sheet.closed) return { ok: false, error: CLOSED_ERROR };
   if (sheet.session.cancelled) return { ok: false, error: "Esta sesión está cancelada." };
+  if (sheet.session.date > todayInColombia()) return { ok: false, error: "Esta sesión aún no ha ocurrido." };
   const roster = new Set(sheet.students.map((s) => s.id));
   const absent = new Set(absentIds.filter((id) => roster.has(id)));
   const now = new Date();
-  const removed = sheet.students.filter((s) => s.absent && !absent.has(s.id)).map((s) => s.id);
+  // Only the teacher can undo an excused absence: for anyone else an excused student stays absent.
+  const removed = sheet.students.filter((s) => s.absent && !absent.has(s.id) && (sheet.mayExcuse || !s.excused)).map((s) => s.id);
   const added = [...absent].filter((id) => !sheet.students.find((s) => s.id === id)?.absent);
   await runAll(ctx.db, [
     ctx.db.update(classSession).set({ takenAt: now }).where(eq(classSession.id, sessionId)),
-    ...(removed.length > 0 ? [ctx.db.delete(absence).where(and(eq(absence.sessionId, sessionId), inArray(absence.enrollmentId, removed)))] : []),
+    ...chunks(removed, 90).map((ids) => ctx.db.delete(absence).where(and(eq(absence.sessionId, sessionId), inArray(absence.enrollmentId, ids)))),
     // 5 columns per row, within D1's 100 bound parameters.
     ...chunks(added, 19).map((ids) =>
-      ctx.db.insert(absence).values(ids.map((enrollmentId) => ({ sessionId, enrollmentId, excused: false, recordedBy: authorId, recordedAt: now }))),
+      ctx.db
+        .insert(absence)
+        .values(ids.map((enrollmentId) => ({ sessionId, enrollmentId, excused: false, recordedBy: authorId, recordedAt: now })))
+        // Two people saving the same session at once: the second one's absences are already there.
+        .onConflictDoNothing(),
     ),
   ]);
   return { ok: true };

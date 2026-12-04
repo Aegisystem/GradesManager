@@ -48,6 +48,8 @@ export function colombianHolidays(year: number): Set<string> {
     addDays(easter, 39), // Ascensión del Señor
     addDays(easter, 60), // Corpus Christi
     addDays(easter, 68), // Sagrado Corazón
+    // Virgen de Chiquinquirá, created by Ley 2578 of 2026.
+    ...(year >= 2026 ? [utc(year, 7, 9)] : []),
   ].map(nextMonday);
   return new Set([...fixed, ...holyWeek, ...moved].map(iso));
 }

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNotNull, max, sum } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, max, sql, sum } from "drizzle-orm";
 
 import type { Db } from "~/db/client";
 import { activity, category, criterion, criterionGrade, gradingPeriod, section, term } from "~/db/schema";
@@ -9,7 +9,7 @@ import { parseReason } from "~/lib/reason";
 import { runAll } from "~/db/batch";
 import { assertCan, Forbidden } from "./forbidden";
 import { CLOSED_ERROR, isClosed } from "./closing.server";
-import { recordEntry } from "./history.server";
+import { recordEntry, recordEntryIf } from "./history.server";
 import { isUniqueViolation, sectionRoleOf } from "./sections.server";
 
 /**
@@ -494,7 +494,15 @@ async function reweight(
   ctx: PlanContext,
   rows: { id: string; name: string; weight: number }[],
   raw: Record<string, unknown>,
-  options: { needsReason: boolean; reason: unknown; authorId: string; scope: "plan" | "rubric"; activity?: { id: string; name: string } },
+  options: {
+    needsReason: boolean;
+    reason: unknown;
+    authorId: string;
+    scope: "plan" | "rubric";
+    activity?: { id: string; name: string };
+    /** The section's plan revision when the weights were read. */
+    readRevision: string | null;
+  },
 ): Promise<Reweighted> {
   const next = new Map<string, number>();
   for (const row of rows) {
@@ -516,14 +524,32 @@ async function reweight(
   const reason = options.needsReason ? parseReason(options.reason) : null;
   if (reason && !reason.ok) return { ok: false, error: reason.error, field: "reason" };
   const table = options.scope === "plan" ? category : criterion;
-  await runAll(ctx.db, [
+  // Claim the plan: only the change that sets a new revision over the one it read goes through, so two
+  // changes at once never mix weights and History's "before" is what was really replaced.
+  const revision = crypto.randomUUID();
+  const claimed = sql`exists (select 1 from ${section} where ${section.id} = ${ctx.sectionId} and ${section.planRevision} = ${revision})`;
+  const [won] = await runAll(ctx.db, [
+    ctx.db
+      .update(section)
+      .set({ planRevision: revision })
+      .where(
+        and(
+          eq(section.id, ctx.sectionId),
+          options.readRevision === null ? isNull(section.planRevision) : eq(section.planRevision, options.readRevision),
+          isNull(section.closedAt),
+          // The weights must still be the ones this change was computed from.
+          ...rows.map((r) =>
+            sql`exists (select 1 from ${table} where ${table.id} = ${r.id} and ${table.weight} = ${r.weight})`,
+          ),
+        ),
+      ),
     ...rows
       .filter((r) => next.get(r.id) !== r.weight)
-      .map((r) => ctx.db.update(table).set({ weight: next.get(r.id)! }).where(eq(table.id, r.id))),
+      .map((r) => ctx.db.update(table).set({ weight: next.get(r.id)! }).where(and(eq(table.id, r.id), claimed))),
     // Before anything is published the plan is still a draft: no Plan Change, nothing to record.
     ...(reason?.ok
       ? [
-          recordEntry(ctx.db, {
+          recordEntryIf(ctx.db, {
             sectionId: ctx.sectionId,
             kind: "plan-change",
             authorId: options.authorId,
@@ -531,11 +557,17 @@ async function reweight(
             reason: reason.value,
             createdAt: new Date(),
             details: { type: "weights", scope: options.scope, ...(options.activity ? { activity: options.activity.name } : {}), changes },
-          }),
+          }, claimed),
         ]
       : []),
   ]);
+  if (won === 0) return { ok: false, error: "Alguien cambió el plan mientras lo editabas. Recarga la página y vuelve a intentarlo." };
   return { ok: true };
+}
+
+async function planRevision(ctx: PlanContext) {
+  const row = await ctx.db.select({ r: section.planRevision }).from(section).where(eq(section.id, ctx.sectionId)).get();
+  return row?.r ?? null;
 }
 
 /** Sets every category's weight at once; after publishing it is a Plan Change that needs a reason. */
@@ -547,7 +579,7 @@ export async function reweightPlan(ctx: PlanContext, weights: Record<string, unk
     .from(category)
     .where(eq(category.sectionId, ctx.sectionId))
     .orderBy(asc(category.position));
-  return reweight(ctx, rows, weights, { needsReason: await anyPublished(ctx), reason, authorId, scope: "plan" });
+  return reweight(ctx, rows, weights, { needsReason: await anyPublished(ctx), reason, authorId, scope: "plan", readRevision: await planRevision(ctx) });
 }
 
 /** Sets every criterion's weight in an activity's rubric at once; once the activity is published it is a Plan Change. */
@@ -574,5 +606,6 @@ export async function reweightRubric(
     authorId,
     scope: "rubric",
     activity: { id: activityId, name: name?.name ?? "" },
+    readRevision: await planRevision(ctx),
   });
 }

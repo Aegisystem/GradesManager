@@ -21,9 +21,8 @@ async function authorize(ctx: PlanContext) {
 
 /** Teams with their members, and the active students in roster order with their team. */
 export async function listTeams(ctx: PlanContext) {
-  const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
-  // Teaching assistants see teams to grade team activities.
-  assertCan(ctx.actor, "gradeActivity", { role, assignedToActivity: true });
+  // Only the teacher manages teams; teaching assistants see them in the grid of an assigned team activity.
+  await authorize(ctx);
   const [teams, students] = await Promise.all([
     ctx.db.select({ id: team.id, name: team.name }).from(team).where(eq(team.sectionId, ctx.sectionId)).orderBy(asc(team.createdAt)),
     ctx.db
@@ -70,8 +69,14 @@ export async function setTeam(ctx: PlanContext, enrollmentId: string, teamId: st
 export async function deleteTeam(ctx: PlanContext, teamId: string): Promise<Done> {
   await authorize(ctx);
   if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, error: CLOSED_ERROR };
-  const members = await ctx.db.select({ id: teamMember.enrollmentId }).from(teamMember).where(eq(teamMember.teamId, teamId)).get();
-  if (members) return { ok: false, error: "Saca primero a sus integrantes." };
+  const active = await ctx.db
+    .select({ id: teamMember.enrollmentId })
+    .from(teamMember)
+    .innerJoin(enrollment, eq(enrollment.id, teamMember.enrollmentId))
+    .where(and(eq(teamMember.teamId, teamId), isNull(enrollment.withdrawnAt)))
+    .get();
+  if (active) return { ok: false, error: "Saca primero a sus integrantes." };
+  // Withdrawn members' memberships go with the team (cascade); their grades stay.
   await ctx.db.delete(team).where(and(eq(team.id, teamId), eq(team.sectionId, ctx.sectionId)));
   return { ok: true };
 }

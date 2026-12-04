@@ -60,7 +60,9 @@ export function shouldRevalidate({ formMethod, formAction, formData, currentUrl,
 
 type GradeResult = { ok: true; enrollmentId: string } | { ok: false; enrollmentId: string; errors: Record<string, string> };
 type PublishOutcome = { intent: "publish"; ok: true; pending: number } | { intent: "publish"; ok: false; error: string };
-type TeamOutcome = { intent: "team"; ok: true; skipped: string[] } | { intent: "team"; ok: false; errors: Record<string, string> };
+type TeamOutcome =
+  | { intent: "team"; ok: true; skipped: string[]; refused: string[] }
+  | { intent: "team"; ok: false; errors: Record<string, string> };
 
 export async function action({ request, params }: Route.ActionArgs): Promise<GradeResult | PublishOutcome | TeamOutcome> {
   const { user, ctx } = await context(request, params.sectionId);
@@ -68,8 +70,8 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Gra
   if (form.get("intent") === "team" || form.get("intent") === "clear-override") {
     try {
       if (form.get("intent") === "clear-override") {
-        await clearOverride(ctx, params.activityId, String(form.get("enrollmentId") ?? ""));
-        return { intent: "team", ok: true, skipped: [] };
+        const cleared = await clearOverride(ctx, params.activityId, String(form.get("enrollmentId") ?? ""));
+        return cleared.ok ? { intent: "team", ok: true, skipped: [], refused: [] } : { intent: "team", ok: false, errors: { row: cleared.error } };
       }
       let values: Record<string, string> = {};
       try {
@@ -90,7 +92,9 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Gra
         },
         user.id,
       );
-      return result.ok ? { intent: "team", ok: true, skipped: result.skipped } : { intent: "team", ok: false, errors: result.errors };
+      return result.ok
+        ? { intent: "team", ok: true, skipped: result.skipped, refused: result.refused }
+        : { intent: "team", ok: false, errors: result.errors };
     } catch (error) {
       if (error instanceof Forbidden) throw NOT_FOUND();
       throw error;
@@ -222,6 +226,27 @@ function GradeRow({
   // The row as the server last confirmed it, so «Cancelar» can put it back.
   const saved = useRef({ values, late, notSubmitted, feedback });
   const sent = useRef(saved.current);
+  // A team grade can reach this row from the server: take it, unless the teacher is editing the row right now.
+  const serverRow = JSON.stringify([row.values, row.late, row.notSubmitted, row.feedback, row.grade]);
+  const lastServerRow = useRef(serverRow);
+  useEffect(() => {
+    if (serverRow === lastServerRow.current) return;
+    lastServerRow.current = serverRow;
+    if (version !== savedVersion || amending || fetcher.state !== "idle") return;
+    const fresh = {
+      values: Object.fromEntries(criteria.map((c) => [c.id, valueInput(row.values[c.id] ?? null)])),
+      late: row.late,
+      notSubmitted: row.notSubmitted,
+      feedback: row.feedback,
+    };
+    setValues(fresh.values);
+    setLate(fresh.late);
+    setNotSubmitted(fresh.notSubmitted);
+    setFeedback(fresh.feedback);
+    saved.current = fresh;
+    setPendingOnServer(row.grade.state === "pending");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverRow]);
 
   const rowStatus: RowStatus = fetcher.state !== "idle" ? "saving" : dirty ? "unsaved" : null;
   useEffect(() => onStatusChange(row.enrollmentId, rowStatus), [rowStatus, onStatusChange, row.enrollmentId]);
@@ -646,8 +671,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
               <tbody>
                 {sheet.rows.map((row) => (
                   <GradeRow
-                    // Remount when the server's row changes (a team grade reached it), never on local edits.
-                    key={`${row.enrollmentId}:${JSON.stringify([row.values, row.late, row.notSubmitted, row.feedback, row.override])}`}
+                    key={row.enrollmentId}
                     activityId={activity.id}
                     row={row}
                     criteria={activity.criteria}
@@ -835,8 +859,8 @@ function OverrideBadge({ enrollmentId, name, disabled }: { enrollmentId: string;
         <fetcher.Form method="post" className="inline">
           <input type="hidden" name="intent" value="clear-override" />
           <input type="hidden" name="enrollmentId" value={enrollmentId} />
-          <button type="submit" className="ml-1 cursor-pointer underline" aria-label={`Volver a la nota del equipo para ${name}`}>
-            · usar la del equipo
+          <button type="submit" className="ml-1 cursor-pointer underline" aria-label={`Que ${name} vuelva a recibir la nota del equipo la próxima vez`}>
+            · seguir la nota del equipo
           </button>
         </fetcher.Form>
       )}
@@ -864,8 +888,8 @@ function TeamPanel({
         Calificar por equipo
       </h2>
       <p className="text-sm text-ink-muted">
-        La nota del equipo se copia a cada integrante al guardar. Quien tenga un ajuste individual conserva su nota; cambiar de
-        equipo después no cambia notas ya puestas.
+        La nota del equipo se copia a cada integrante al guardar; las casillas vacías no cambian lo que ya tengan. Quien tenga un
+        ajuste individual conserva su nota; cambiar de equipo después no cambia notas ya puestas.
       </p>
       {teams.length === 0 && <p className="text-sm font-semibold text-alert">Este grupo aún no tiene equipos. Créalos en «Equipos».</p>}
       {teams.map((t) => (
@@ -949,6 +973,7 @@ function TeamForm({
       {result?.ok && (
         <p className="text-sm" role="status">
           Guardado.{result.skipped.length > 0 ? ` Conservan su ajuste individual: ${result.skipped.join(", ")}.` : ""}
+          {result.refused.length > 0 ? ` No se guardó para ${result.refused.join(", ")}: su nota cambió mientras tanto; recarga y revisa.` : ""}
         </p>
       )}
     </fetcher.Form>

@@ -81,32 +81,40 @@ export default function Grupo({ loaderData, actionData }: Route.ComponentProps) 
           <p>
             Periodo {section.termCode} · {students.length} {students.length === 1 ? "estudiante" : "estudiantes"} en la lista de clase
           </p>
-          <p className="flex flex-wrap gap-x-6">
-            <Link to={`/grupos/${section.id}/plan`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Plan de evaluación
-            </Link>
-            <Link to={`/grupos/${section.id}/sabana`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Sábana de notas
-            </Link>
-            <Link to={`/grupos/${section.id}/historial`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Historial
-            </Link>
-            <Link to={`/grupos/${section.id}/puntos`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Puntos ganados
-            </Link>
-            <Link to={`/grupos/${section.id}/monitores`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Monitores
-            </Link>
-            <Link to={`/grupos/${section.id}/equipos`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Equipos
-            </Link>
-            <Link to={`/grupos/${section.id}/exportar`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Exportar
-            </Link>
-            <Link to={`/grupos/${section.id}/asistencia`} className="inline-flex min-h-11 items-center font-semibold underline">
-              Asistencia
-            </Link>
-          </p>
+          {/* Two groups so nine destinations stay scannable: what concerns grades, and what concerns the class itself. */}
+          <nav aria-label={`Páginas de ${section.subjectCode} Gr ${section.sectionNumber}`} className="space-y-1 border-t border-rule pt-3">
+            {[
+              {
+                label: "Notas",
+                links: [
+                  ["plan", "Plan de evaluación"],
+                  ["sabana", "Sábana"],
+                  ["historial", "Historial"],
+                  ["puntos", "Puntos ganados"],
+                  ["exportar", "Exportar"],
+                ],
+              },
+              {
+                label: "Clase",
+                links: [
+                  ["asistencia", "Asistencia"],
+                  ["equipos", "Equipos"],
+                  ["monitores", "Monitores"],
+                ],
+              },
+            ].map((group) => (
+              <div key={group.label} className="grid grid-cols-[3.5rem_1fr] items-baseline">
+                <span className="text-sm font-semibold text-ink-muted">{group.label}</span>
+                <span className="flex flex-wrap gap-x-5">
+                  {group.links.map(([path, text]) => (
+                    <Link key={path} to={`/grupos/${section.id}/${path}`} className="inline-flex min-h-11 items-center font-semibold underline">
+                      {text}
+                    </Link>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </nav>
         </Placard>
 
         <section className="mt-8 space-y-3" aria-labelledby="lista">

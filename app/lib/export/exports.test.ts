@@ -24,7 +24,8 @@ const book: ExportBook = {
       bonus: 1,
       final: { grade: "3.00", complete: true },
       attendance: { failed: true, unexcused: 5, planned: 16 },
-      values: { x: "2,99" },
+      values: { x: 299 },
+      marks: { a: { late: false, notSubmitted: false, feedback: "Bien" } },
     },
     {
       code: "2220270002",
@@ -37,6 +38,7 @@ const book: ExportBook = {
       final: { grade: "0.00", complete: false },
       attendance: { failed: false, unexcused: 0, planned: 16 },
       values: {},
+      marks: {},
     },
   ],
 };
@@ -50,7 +52,8 @@ describe("exports", () => {
     ]);
     expect(periodSheet(book, "c1")[0].rows.slice(1)).toEqual([
       ["2220270001", 2.99],
-      ["2220270002", 0],
+      // Nothing graded in the period: an empty cell, not a silent 0 (ADR 0003).
+      ["2220270002", null],
     ]);
   });
 
@@ -62,7 +65,7 @@ describe("exports", () => {
   it("back up the whole gradebook: a summary sheet plus one sheet per activity with its criteria", () => {
     const sheets = gradebookSheets(book);
     expect(sheets.map((s) => s.name)).toEqual(["Sábana", "Parcial 1"]);
-    expect(sheets[1].rows[0]).toEqual(["Código", "Nombre", "Total", "Nota"]);
-    expect(sheets[1].rows[1]).toEqual(["2220270001", "ANA PRUEBA", "2,99", 2.99]);
+    expect(sheets[1].rows[0]).toEqual(["Código", "Nombre", "Total", "Tarde", "No entregó", "Nota", "Observación"]);
+    expect(sheets[1].rows[1]).toEqual(["2220270001", "ANA PRUEBA", 2.99, null, null, 2.99, "Bien"]);
   });
 });

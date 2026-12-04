@@ -1,0 +1,1 @@
+ALTER TABLE `section` ADD `plan_revision` text;

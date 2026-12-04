@@ -47,14 +47,16 @@ function download(fileName: string, sheets: OutSheet[]) {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  // Safari can cancel the download if the URL goes away at once.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function PendingWarning({ count }: { count: number }) {
   if (count === 0) return <p className="text-sm text-ink-muted">Todos los estudiantes tienen todas sus notas.</p>;
   return (
     <p className="border border-alert px-3 py-2 text-sm font-semibold">
-      {count} {count === 1 ? "estudiante tiene" : "estudiantes tienen"} notas pendientes: en este archivo cuentan como 0. Revísalas antes de reportar.
+      {count} {count === 1 ? "estudiante tiene" : "estudiantes tienen"} notas pendientes: en este archivo cuentan como 0 (o quedan vacías si no
+      hay ninguna nota). Revísalas antes de reportar.
     </p>
   );
 }
@@ -80,6 +82,12 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
             definitiva, que se reporta igual.
           </p>
         </Placard>
+
+        {book.planTotal !== 10000 && (
+          <p className="mt-6 border border-alert px-3 py-2 font-semibold">
+            El plan de evaluación no suma 100 %: las notas de este archivo no son confiables hasta que lo ajustes.
+          </p>
+        )}
 
         {book.rows.length === 0 ? (
           <p className="mt-8 text-ink-muted">Este grupo no tiene estudiantes en la lista de clase.</p>

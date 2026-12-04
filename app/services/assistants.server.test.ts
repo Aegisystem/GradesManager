@@ -97,6 +97,10 @@ describe("teaching assistants", () => {
     await expect(listAssistants(tactx)).rejects.toBeInstanceOf(Forbidden);
   });
 
+  it("cannot be a student of the same section", async () => {
+    expect(await inviteAssistant(ctx, "ana@example.edu")).toMatchObject({ ok: false, field: "email" });
+  });
+
   it("lose access when removed", async () => {
     const [a] = await listAssistants(ctx);
     ok(await removeAssistant(ctx, a.id));

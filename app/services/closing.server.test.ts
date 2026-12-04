@@ -58,8 +58,10 @@ describe("a closed section", () => {
     expect(await plan.addActivity(ctx, { categoryId: cat, name: "Parcial 2", briefUrl: "" })).toMatchObject({ ok: false, error: CLOSED_ERROR });
     expect(await plan.reweightPlan(ctx, { [cat]: "100" }, "x", "u1")).toMatchObject({ ok: false, error: CLOSED_ERROR });
     expect(await plan.reweightRubric(ctx, act, { [crit]: "100" }, "Ajuste", "u1")).toMatchObject({ ok: false, error: CLOSED_ERROR });
-    const diff = await diffRoster(db, teacherActor, TEACHER, ctx.sectionId, [ana, { code: "2220270009", name: "ZOE PRUEBA", email: "zoe@example.edu" }]);
-    expect(await applyRoster(db, teacherActor, TEACHER, ctx.sectionId, [ana], diff.signature)).toMatchObject({ ok: false });
+    const next = [ana, { code: "2220270009", name: "ZOE PRUEBA", email: "zoe@example.edu" }];
+    const diff = await diffRoster(db, teacherActor, TEACHER, ctx.sectionId, next);
+    expect(await applyRoster(db, teacherActor, TEACHER, ctx.sectionId, next, diff.signature)).toMatchObject({ ok: false, closed: true });
+    expect(await publishActivity(ctx, act, "u1")).toMatchObject({ ok: false });
     expect((await getGradingSheet(ctx, act)).closed).toBe(true);
     expect((await getGradingSheet(ctx, act)).rows[0].grade).toEqual({ state: "graded", fixed: "4.00" });
   });

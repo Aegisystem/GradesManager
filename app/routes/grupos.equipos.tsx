@@ -59,9 +59,10 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 function TeamPicker({ enrollmentId, teamId, teams, name }: { enrollmentId: string; teamId: string | null; teams: { id: string; name: string }[]; name: string }) {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<typeof action>();
+  const failed = fetcher.state === "idle" && fetcher.data && !fetcher.data.ok ? fetcher.data.error : undefined;
   return (
-    <fetcher.Form method="post">
+    <fetcher.Form method="post" className="text-right">
       <input type="hidden" name="intent" value="move" />
       <input type="hidden" name="enrollmentId" value={enrollmentId} />
       <select
@@ -78,6 +79,7 @@ function TeamPicker({ enrollmentId, teamId, teams, name }: { enrollmentId: strin
           </option>
         ))}
       </select>
+      {failed && <span className="block text-xs font-semibold text-alert">{failed}</span>}
     </fetcher.Form>
   );
 }

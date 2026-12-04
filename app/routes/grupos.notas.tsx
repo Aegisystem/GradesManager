@@ -87,10 +87,10 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
           {section.closedAt && <p className="font-semibold">Tu docente cerró este grupo: estas son tus notas finales.</p>}
           {attendance.planned > 0 && (
             <p className={attendance.failed || attendance.alert ? "font-semibold text-alert" : ""}>
-              Inasistencias: {attendance.unexcused} de {attendance.allowed} permitidas
+              {attendance.unexcused} de {attendance.allowed} inasistencias permitidas
               {attendance.excused > 0 ? ` (más ${attendance.excused} justificada${attendance.excused === 1 ? "" : "s"})` : ""}.
               {attendance.failed
-                ? " Superaste el 20 %: pierdes por inasistencia aunque tu nota sea aprobatoria."
+                ? " Superaste el 20 %: pérdida por inasistencia, aunque tu nota sea aprobatoria."
                 : attendance.alert
                   ? " Cuidado: ya llevas el 15 % o más de las sesiones."
                   : ""}
@@ -111,6 +111,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
                 <span className="font-semibold">Acumulado</span>
                 <span className="text-[1.75rem] leading-none font-extrabold [font-stretch:90%]">{formatGrade(current.points)}</span>
                 <span className="text-ink-muted">de 5,00 · {current.evaluatedPercent}{NBSP}% evaluado</span>
+                {attendance.failed && <span className="font-semibold text-alert">· pérdida por inasistencia</span>}
               </p>
               {showNeeded && current.needed.state === "reached" && <p className="font-semibold">Ya alcanzaste 3,00 con lo evaluado.</p>}
               {showNeeded && current.needed.state === "unreachable" && (
