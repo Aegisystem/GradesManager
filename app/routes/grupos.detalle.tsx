@@ -67,9 +67,14 @@ export default function Grupo({ loaderData }: Route.ComponentProps) {
         </Placard>
 
         <section className="mt-8 space-y-3" aria-labelledby="lista">
-          <h2 id="lista" className="text-xl font-bold">
-            Lista de clase
-          </h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="lista" className="text-xl font-bold">
+              Lista de clase
+            </h2>
+            <Link to={`/grupos/${section.id}/lista`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+              Actualizar desde la MATR43
+            </Link>
+          </div>
           <div className="overflow-x-auto border border-rule" role="region" aria-labelledby="lista" tabIndex={0}>
             <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
               <thead>

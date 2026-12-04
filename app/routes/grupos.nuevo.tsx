@@ -53,7 +53,7 @@ export async function action({ request }: Route.ActionArgs) {
 const STATUS_TEXT: Record<ImportStatus, string> = {
   created: "Grupo creado con su lista de clase.",
   filled: "Lista de clase cargada en el grupo que ya existía.",
-  "already-has-roster": "Este grupo ya tiene lista de clase; no se cambió.",
+  "already-has-roster": "Este grupo ya tiene lista de clase; no se cambió. Para actualizarla, abre el grupo y usa «Actualizar desde la MATR43».",
   "unknown-term": "El periodo no existe. Pídele al administrador que lo cree.",
   "owned-by-other": "Otro docente ya creó este grupo.",
   "not-a-teacher": "Para crear grupos necesitas que el administrador te invite como docente.",
@@ -74,7 +74,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
   function blockProblem(b: Matr43Block): string | null {
     if (!b.termCode) return "No encontramos el periodo en el archivo.";
     if (!termCodes.has(b.termCode)) return `El periodo ${b.termCode} no existe. Pídele al administrador que lo cree.`;
-    if ((loaderData.mine[keyOf(b)] ?? 0) > 0) return "Ya tienes este grupo con su lista de clase.";
+    if ((loaderData.mine[keyOf(b)] ?? 0) > 0) return "Ya tienes este grupo. Para actualizar su lista, ábrelo y usa «Actualizar desde la MATR43».";
     if (b.students.length === 0) return "El bloque no tiene estudiantes.";
     return null;
   }
