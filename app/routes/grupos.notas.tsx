@@ -36,6 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       section,
       withdrawn: mine.withdrawn,
       current: mine.current,
+      bonus: mine.bonus.map(({ createdAt, ...b }) => ({ ...b, day: formatDay(createdAt) })),
       // Their own grade entries and every plan change, with times formatted here like every date on this page.
       history: mine.history.map(({ createdAt, ...e }) => ({ ...e, when: formatMoment(createdAt), day: formatDay(createdAt) })),
       // Dates are formatted here so the server and the browser render the same text.
@@ -53,7 +54,7 @@ type Activity = Route.ComponentProps["loaderData"]["activities"][number];
 const NBSP = "\u00a0";
 
 export default function TusNotas({ loaderData }: Route.ComponentProps) {
-  const { section, activities, withdrawn, current, history } = loaderData;
+  const { section, activities, withdrawn, current, history, bonus } = loaderData;
   const planChanges = history.filter((e) => e.kind === "plan-change");
   // "Needed to pass" is for students still on the roster, once something is published.
   const showNeeded = activities.length > 0 && !withdrawn;
@@ -125,6 +126,26 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
               </p>
             </Placard>
           </div>
+        )}
+
+        {bonus.length > 0 && (
+          <section aria-labelledby="puntos" className="mt-10">
+            <h2 id="puntos" className="text-xl font-extrabold [font-stretch:90%] sm:text-2xl">
+              Puntos ganados
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">Se suman a tu definitiva, que nunca pasa de 5,00. Ya están en tu acumulado.</p>
+            <ul className="mt-3 border-t border-rule-strong">
+              {bonus.map((b) => (
+                <li key={b.id} className="flex items-baseline justify-between gap-4 border-b border-rule py-3">
+                  <span>
+                    {b.reason}
+                    <span className="block text-sm text-ink-muted">{b.day}</span>
+                  </span>
+                  <span className="shrink-0 text-xl font-extrabold">+{formatGrade((b.amount / 100).toFixed(2))}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {planChanges.length > 0 && (

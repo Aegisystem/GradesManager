@@ -216,3 +216,27 @@ export const historyEntry = sqliteTable(
   },
   (t) => [index("history_section_idx").on(t.sectionId, t.createdAt), index("history_enrollment_idx").on(t.enrollmentId)],
 );
+
+/**
+ * Bonus Points (CONTEXT.md): hundredths added to a student's final grade, each
+ * with a reason. Removing one keeps the row (removedAt), so nothing is lost.
+ */
+export const bonusPoint = sqliteTable(
+  "bonus_point",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id),
+    enrollmentId: text("enrollment_id")
+      .notNull()
+      .references(() => enrollment.id),
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    removedBy: text("removed_by"),
+    removedAt: integer("removed_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("bonus_point_section_idx").on(t.sectionId), index("bonus_point_enrollment_idx").on(t.enrollmentId)],
+);

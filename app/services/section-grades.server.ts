@@ -4,7 +4,8 @@ import type { Db } from "~/db/client";
 import { activity, activityMark, category, criterion, criterionGrade, enrollment, gradingPeriod } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { Ratio } from "~/lib/grades/ratio";
-import { neededToPass, sectionGrade, type CountedGrades, type PlanShape } from "~/lib/grades/section-grade";
+import { neededToPass, sectionGrade, withBonus, type CountedGrades, type PlanShape } from "~/lib/grades/section-grade";
+import { listBonus } from "./bonus.server";
 import { assertCan } from "./forbidden";
 import type { PlanContext } from "./plan.server";
 import { sectionRoleOf } from "./sections.server";
@@ -112,13 +113,14 @@ export function publishedIds(plan: Plan): ReadonlySet<string> {
 const HUNDRED = Ratio.of(100);
 
 /** A student's Current Grade: published, graded activities only (ADR 0004). */
-export function currentGrade(plan: Plan, published: ReadonlySet<string>, grades: ReadonlyMap<string, Ratio | null>) {
+export function currentGrade(plan: Plan, published: ReadonlySet<string>, grades: ReadonlyMap<string, Ratio | null>, bonus = 0) {
   const counted: CountedGrades = Object.fromEntries([...grades].filter(([id]) => published.has(id)));
   const s = sectionGrade(plan.shape, counted);
   // Whole percents for display: open rounds up, so a sliver still open never shows as "100 % evaluado".
   const openPercent = Math.max(0, Number(s.open.mul(HUNDRED).ceilFixed(0)));
   return {
-    points: s.points.toFixed(2),
+    // Bonus points count in what the student has, capped at 5.0; "needed to pass" leaves them out (ADR 0004).
+    points: withBonus(s.points, bonus).toFixed(2),
     // With a complete plan the two always add up to 100.
     evaluatedPercent: s.planComplete ? 100 - openPercent : Number(s.evaluated.mul(HUNDRED).toFixed(0)),
     openPercent,
@@ -156,7 +158,7 @@ export async function getGradebook(ctx: PlanContext) {
   const role = await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId);
   assertCan(ctx.actor, "viewCurrentAndFinalGrades", { role });
   const { db, sectionId } = ctx;
-  const [plan, criteria, students, grades, marks] = await Promise.all([
+  const [plan, criteria, students, grades, marks, bonus] = await Promise.all([
     readPlan(db, sectionId),
     criteriaBySection(db, sectionId),
     db
@@ -175,8 +177,11 @@ export async function getGradebook(ctx: PlanContext) {
       .from(activityMark)
       .innerJoin(enrollment, eq(enrollment.id, activityMark.enrollmentId))
       .where(and(eq(enrollment.sectionId, sectionId), isNull(enrollment.withdrawnAt))),
+    listBonus(db, sectionId),
   ]);
 
+  const bonusOf = new Map<string, number>();
+  for (const b of bonus) bonusOf.set(b.enrollmentId, (bonusOf.get(b.enrollmentId) ?? 0) + b.amount);
   // Workers Free allows little CPU per request: group the rows once instead of rescanning them per student.
   const records = recordsByStudent(grades, marks);
   const published = publishedIds(plan);
@@ -192,8 +197,9 @@ export async function getGradebook(ctx: PlanContext) {
         [...all.categories].map(([id, c]) => [id, { grade: c.grade ? c.grade.toFixed(2) : null, complete: c.total > 0 && c.counted === c.total }]),
       ),
       periods: Object.fromEntries([...all.periods].map(([id, p]) => [id, { grade: p.grade ? p.grade.toFixed(2) : null, complete: p.complete }])),
-      current: currentGrade(plan, published, byActivity),
-      final: { grade: all.points.toFixed(2), complete: all.complete },
+      current: currentGrade(plan, published, byActivity, bonusOf.get(s.id) ?? 0),
+      bonus: bonusOf.get(s.id) ?? 0,
+      final: { grade: withBonus(all.points, bonusOf.get(s.id) ?? 0).toFixed(2), complete: all.complete },
     };
   });
 

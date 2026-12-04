@@ -138,6 +138,11 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                       Acumulado
                     </th>
                     <th scope="col" rowSpan={3} className="px-3 py-2 text-right font-semibold">
+                      <Link to={`/grupos/${section.id}/puntos`} className="underline">
+                        Puntos
+                      </Link>
+                    </th>
+                    <th scope="col" rowSpan={3} className="px-3 py-2 text-right font-semibold">
                       Definitiva
                     </th>
                   </tr>
@@ -212,6 +217,9 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                           {r.current.evaluatedPercent}
                           {NBSP}% evaluado
                         </span>
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        {r.bonus > 0 ? `+${formatGrade((r.bonus / 100).toFixed(2))}` : <span className="text-ink-muted">—</span>}
                       </td>
                       <td className="px-3 py-2 text-right text-base font-extrabold">
                         <Grade fixed={r.final.grade} incomplete={!r.final.complete} />
