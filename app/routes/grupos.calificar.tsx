@@ -149,10 +149,12 @@ function GradeRow({
   criteria,
   requiresOnTime,
   published,
+  closed,
   announce,
   onStatusChange,
   onPendingChange,
 }: {
+  closed: boolean;
   activityId: string;
   row: Row;
   criteria: Criterion[];
@@ -179,10 +181,10 @@ function GradeRow({
   const [pendingOnServer, setPendingOnServer] = useState(row.grade.state === "pending");
   const sentPending = useRef(pendingOnServer);
   // Any other published grade changes only as an Amendment: «Modificar» unlocks the row and asks for the reason.
-  const amendable = published && !pendingOnServer;
+  const amendable = published && !pendingOnServer && !closed;
   const [amending, setAmending] = useState(false);
   const [reason, setReason] = useState("");
-  const locked = amendable && !amending;
+  const locked = closed || (amendable && !amending);
   // The row as the server last confirmed it, so «Cancelar» can put it back.
   const saved = useRef({ values, late, notSubmitted, feedback });
   const sent = useRef(saved.current);
@@ -466,7 +468,8 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(
     () => new Set(sheet.rows.filter((r) => r.grade.state === "pending").map((r) => r.enrollmentId)),
   );
-  const published = activity.published;
+  // A closed section is read-only: every row behaves as published and nothing opens for amending.
+  const published = activity.published || sheet.closed;
   const pending = pendingIds.size;
   const busyRows = saving.size + unsaved.size;
   const rubricTotal = activity.criteria.reduce((sum, c) => sum + c.weight, 0);
@@ -535,7 +538,12 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
           </Placard>
         </div>
 
-        {sheet.mayPublish && activity.criteria.length > 0 && (
+        {sheet.closed && (
+          <div className="mt-6 max-w-3xl">
+            <Notice tone="error">Este grupo está cerrado: sus notas son de solo lectura. Para cambiar algo, reábrelo desde la página del grupo.</Notice>
+          </div>
+        )}
+        {sheet.mayPublish && !sheet.closed && activity.criteria.length > 0 && (
           <PublishBar
             sectionId={section.id}
             activity={activity}
@@ -601,6 +609,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
                     criteria={activity.criteria}
                     requiresOnTime={activity.requiresOnTime}
                     published={published}
+                    closed={sheet.closed}
                     announce={announce}
                     onStatusChange={onStatusChange}
                     onPendingChange={onPendingChange}

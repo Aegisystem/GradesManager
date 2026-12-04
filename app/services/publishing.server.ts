@@ -5,6 +5,7 @@ import { activity, activityMark, criterion, criterionGrade, enrollment } from "~
 import { normalizeEmail } from "~/lib/email";
 import { valueInput } from "~/lib/grades/grade-input";
 import { FULL } from "~/lib/plan/weights";
+import { CLOSED_ERROR, isClosed } from "./closing.server";
 import { assertCan, Forbidden } from "./forbidden";
 import { listStudentHistory, recordEntryIf } from "./history.server";
 import { criteriaOf, readRows, rowGrade } from "./grading.server";
@@ -31,6 +32,7 @@ export async function publishActivity(ctx: PlanContext, activityId: string, publ
   if (!found) throw new Forbidden("publishGrades");
   assertCan(ctx.actor, "publishGrades", { role: await sectionRoleOf(ctx.db, ctx.person, ctx.sectionId) });
   if (found.publishedAt) return { ok: false, error: ALREADY_PUBLISHED };
+  if (await isClosed(ctx.db, ctx.sectionId)) return { ok: false, error: CLOSED_ERROR };
 
   // Grades can be published only on a complete plan and a complete rubric.
   const [planComplete, criteria] = await Promise.all([isPlanComplete(ctx.db, ctx.sectionId), criteriaOf(ctx.db, activityId)]);

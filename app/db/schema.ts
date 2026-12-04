@@ -46,6 +46,8 @@ export const section = sqliteTable(
       .references(() => teacher.id),
     // The teacher's name as printed on the MATR43, for students to read.
     teacherName: text("teacher_name"),
+    // Closed after final grades are reported: read-only until reopened with a reason (CONTEXT.md: Closed).
+    closedAt: integer("closed_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -202,7 +204,7 @@ export const historyEntry = sqliteTable(
     sectionId: text("section_id")
       .notNull()
       .references(() => section.id),
-    kind: text("kind", { enum: ["amendment", "first-grade", "plan-change", "publication", "reopening"] }).notNull(),
+    kind: text("kind", { enum: ["amendment", "first-grade", "plan-change", "publication", "closing", "reopening", "bonus"] }).notNull(),
     // The user who made the change (an admin appears under their own name).
     authorId: text("author_id").notNull(),
     // Set for entries about one student's grade; plan changes and publications concern everyone.
