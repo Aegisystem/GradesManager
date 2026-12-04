@@ -14,6 +14,7 @@ export default [
   route("grupos/:sectionId/monitores", "routes/grupos.monitores.tsx"),
   route("grupos/:sectionId/equipos", "routes/grupos.equipos.tsx"),
   route("grupos/:sectionId/exportar", "routes/grupos.exportar.tsx"),
+  route("grupos/:sectionId/exportar/datos", "routes/grupos.exportar.datos.ts"),
   route("grupos/:sectionId/asistencia", "routes/grupos.asistencia.tsx"),
   route("grupos/:sectionId/asistencia/:sessionId", "routes/grupos.asistencia.sesion.tsx"),
   route("grupos/:sectionId/plan", "routes/grupos.plan.tsx"),

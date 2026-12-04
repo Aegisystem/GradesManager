@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { data, Link, useBeforeUnload, useBlocker, useFetcher, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import type { Route } from "./+types/grupos.calificar";
+import { ExportButtons, fetchExport } from "~/components/export-buttons";
 import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
 import { Panel } from "~/components/panel";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { displayName } from "~/lib/display-name";
+import { activityDoc } from "~/lib/export/document";
 import { activityGrade } from "~/lib/grades/activity-grade";
 import { formatGrade, parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
@@ -598,12 +600,13 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
                 <Link to={`/grupos/${section.id}/plan/actividades/${activity.id}`} className="text-sm font-semibold">
                   Rúbrica y enunciado
                 </Link>
-                <span aria-hidden="true" className="text-rule-strong">
-                  ·
-                </span>
-                <Link to={`/grupos/${section.id}/exportar?actividad=${activity.id}`} className="text-sm font-semibold">
-                  Exportar notas
-                </Link>
+                <ExportButtons
+                  what={`las notas de ${activity.name}`}
+                  make={async () => {
+                    const { book, section: info } = await fetchExport(section.id);
+                    return activityDoc(book, info, activity.id);
+                  }}
+                />
               </>
             ) : undefined
           }

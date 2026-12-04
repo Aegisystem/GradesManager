@@ -3,9 +3,11 @@ import { Fragment } from "react";
 import { data, Link } from "react-router";
 
 import type { Route } from "./+types/grupos.sabana";
+import { ExportButtons, fetchExport } from "~/components/export-buttons";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { displayName } from "~/lib/display-name";
+import { gradebookDoc } from "~/lib/export/document";
 import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
@@ -80,7 +82,20 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <SectionShell name={loaderData.name} section={section} current="sabana">
-        <PageHeader title="Sábana de notas">
+        <PageHeader
+          title="Sábana de notas"
+          actions={
+            book.rows.length > 0 && (
+              <ExportButtons
+                what="la sábana"
+                make={async () => {
+                  const data = await fetchExport(section.id);
+                  return gradebookDoc(data.book, data.section);
+                }}
+              />
+            )
+          }
+        >
           <p>Todas las notas, publicadas o no. «Acumulado» es lo que ve cada estudiante: solo cuenta lo publicado. «Definitiva» cuenta todo lo calificado.</p>
             {planOff && (
               <p className="font-semibold text-alert">

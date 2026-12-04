@@ -1,5 +1,5 @@
 import { displayName } from "~/lib/display-name";
-import { valueInput } from "~/lib/grades/grade-input";
+import { formatBonus, formatGrade, valueInput } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 
 /**
@@ -72,6 +72,8 @@ export type DocTable = {
   name: string;
   /** A heading above the table in the PDF, when a document has several. */
   heading?: string;
+  /** In the PDF, starts on a page of its own (each period of the Sábana). */
+  newPage?: boolean;
   bands?: Band[];
   columns: Column[];
   rows: Cell[][];
@@ -315,7 +317,16 @@ function periodDetail(book: ExportBook, period: ExportBook["periods"][number]): 
     cells.push(gradeCell(r.periods[period.id]?.grade ?? null, { incomplete: !r.periods[period.id]?.complete, strong: true }));
     return cells;
   });
-  return { name: period.name, heading: `${period.name} · ${formatPercent(period.weight)}`, bands: [band], columns, rows, legend: legendFor(rows), fixed: 2 };
+  return {
+    name: period.name,
+    heading: `${period.name} · ${formatPercent(period.weight)}`,
+    newPage: true,
+    bands: [band],
+    columns,
+    rows,
+    legend: legendFor(rows),
+    fixed: 2,
+  };
 }
 
 /** The whole Sábana in one sheet: every activity, average, period, current and final grade. */
@@ -373,6 +384,77 @@ export function gradebookDoc(book: ExportBook, section: SectionInfo): ExportDoc 
     orientation: "landscape",
     pdf: [{ ...summary, heading: "Resumen" }, ...periods.map((p) => periodDetail(book, p))],
     excel: [fullSheet(book), ...periods.flatMap((p) => p.categories.flatMap((c) => c.activities.map((a) => activityTable(book, a, c))))],
+    signature: false,
+  };
+}
+
+/** One student's published grades, as their Notas page shows them (getMyGrades). */
+export type StudentGrades = {
+  name: string;
+  current: { points: string; evaluatedPercent: number };
+  attendance: { failed: boolean; unexcused: number; allowed: number; planned: number };
+  bonus: { amount: number }[];
+  activities: {
+    name: string;
+    category: string;
+    standaloneWeight: number | null;
+    period: string;
+    feedback: string;
+    grade: { state: "pending" } | { state: "exempt" } | { state: "graded"; fixed: string; reason?: "late" | "not-submitted" };
+    criteria: { name: string; weight: number; shown: string }[];
+  }[];
+};
+
+const REASON = { late: "Entrega tarde: vale 0.", "not-submitted": "No entregó: vale 0." } as const;
+
+/** A student's own grades: every published activity with its grade and feedback, then each criterion. */
+export function studentDoc(mine: StudentGrades, section: SectionInfo): ExportDoc {
+  const who = displayName(mine.name);
+  const bonus = mine.bonus.reduce((n, b) => n + b.amount, 0);
+  const grades: DocTable = {
+    name: "Notas",
+    columns: [
+      { label: "Corte", width: 10 },
+      { label: "Actividad", width: 30 },
+      { label: "Parte del plan", width: 22 },
+      grade("Nota", undefined, true),
+      { label: "Observación", width: 44 },
+    ],
+    rows: mine.activities.map((a) => {
+      const g = a.grade;
+      const note = g.state === "graded" && g.reason ? REASON[g.reason] : "";
+      return [
+        a.period,
+        a.name,
+        a.standaloneWeight === null ? a.category : `${formatPercent(a.standaloneWeight)} de la nota`,
+        g.state === "graded" ? gradeCell(g.fixed, { strong: true }) : { v: g.state === "exempt" ? "No cuenta" : "Pendiente", tone: "muted" },
+        [note, a.feedback].filter(Boolean).join(" ") || null,
+      ];
+    }),
+    legend: mine.activities.some((a) => a.grade.state === "exempt") ? ["No cuenta: la actividad no entra en tu promedio del grupo."] : [],
+    fixed: 2,
+  };
+  const criteria: DocTable = {
+    name: "Criterios",
+    heading: "Detalle por criterio",
+    columns: [{ label: "Actividad", width: 30 }, { label: "Criterio", width: 30 }, grade("Peso"), { label: "Valor", align: "right", width: 14 }],
+    rows: mine.activities.flatMap((a) => a.criteria.map((c): Cell[] => [a.name, c.name, formatPercent(c.weight), c.shown])),
+    fixed: 1,
+  };
+  return {
+    fileName: `${baseName(section)}-notas-${who}`,
+    title: `Notas de ${who}`,
+    section,
+    facts: [
+      `Acumulado: ${formatGrade(mine.current.points)} de 5,00 · ${mine.current.evaluatedPercent}\u00a0% evaluado`,
+      ...(bonus > 0 ? [`Incluye +${formatBonus(bonus)} en puntos ganados`] : []),
+      ...(mine.attendance.planned > 0 ? [`${mine.attendance.unexcused} de ${mine.attendance.allowed} inasistencias permitidas`] : []),
+      "Solo notas publicadas",
+    ],
+    warnings: mine.attendance.failed ? ["Pérdida por inasistencia: superó el 20\u00a0% de las sesiones."] : [],
+    orientation: "portrait",
+    pdf: criteria.rows.length > 0 ? [grades, criteria] : [grades],
+    excel: criteria.rows.length > 0 ? [grades, criteria] : [grades],
     signature: false,
   };
 }

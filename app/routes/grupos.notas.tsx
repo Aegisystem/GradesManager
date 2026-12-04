@@ -3,11 +3,13 @@ import { data } from "react-router";
 
 import type { Route } from "./+types/grupos.notas";
 import { BackLink } from "~/components/back-link";
+import { ExportButtons } from "~/components/export-buttons";
 import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { displayName } from "~/lib/display-name";
+import { studentDoc } from "~/lib/export/document";
 import { formatDay, formatMoment } from "~/lib/dates";
 import { HistoryEntry } from "~/components/history-entry";
 import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
@@ -117,6 +119,13 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
                 <p>Tu docente está ajustando el plan de evaluación. Lo que necesitas para pasar aparece cuando el plan sume 100{NBSP}%.</p>
               )}
               <p className="text-ink-muted">Solo tú ves estas notas. Toca una actividad para ver cómo se calculó.</p>
+              {/* Students take their own grades as data only: the PDF, which reads like an official record, is the teacher's. */}
+              <ExportButtons
+                what="tus notas"
+                formats={["excel"]}
+                align="start"
+                make={() => studentDoc({ name: loaderData.name, current, attendance, bonus, activities }, section)}
+              />
             </>
           )}
         </Panel>
