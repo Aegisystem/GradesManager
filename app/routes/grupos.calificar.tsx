@@ -594,9 +594,17 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
         <PageHeader title={`Calificar: ${activity.name}`}
           actions={
             sheet.mayEditPlan ? (
-              <Link to={`/grupos/${section.id}/plan/actividades/${activity.id}`} className="text-sm font-semibold">
-                Rúbrica y enunciado
-              </Link>
+              <>
+                <Link to={`/grupos/${section.id}/plan/actividades/${activity.id}`} className="text-sm font-semibold">
+                  Rúbrica y enunciado
+                </Link>
+                <span aria-hidden="true" className="text-rule-strong">
+                  ·
+                </span>
+                <Link to={`/grupos/${section.id}/exportar?actividad=${activity.id}`} className="text-sm font-semibold">
+                  Exportar notas
+                </Link>
+              </>
             ) : undefined
           }
         >

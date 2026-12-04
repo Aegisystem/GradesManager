@@ -243,7 +243,9 @@ export async function getGradebook(ctx: PlanContext, { detail = false } = {}) {
           id: a.id,
           name: a.name,
           published: a.publishedAt !== null,
-          ...(detail ? { criteria: (criteria.get(a.id) ?? []).map((cr) => ({ id: cr.id, name: cr.name })) } : {}),
+          ...(detail
+            ? { criteria: (criteria.get(a.id) ?? []).map((cr) => ({ id: cr.id, name: cr.name, weight: cr.weight, kind: cr.kind, maxPoints: cr.maxPoints })) }
+            : {}),
         })),
       })),
     })),
