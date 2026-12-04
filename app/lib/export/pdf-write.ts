@@ -270,11 +270,13 @@ export async function writePdf(doc: ExportDoc, { generatedAt, loadFont = fromSit
   let y = head(pdf, doc, generatedAt);
   for (const [i, table] of doc.pdf.entries()) {
     if (table.heading) {
-      // Each part after the first starts on its own page.
-      if (i > 0) {
+      // A part that asks for its own page gets one; otherwise it follows, unless its heading would sit alone at the foot.
+      if (i > 0 && (table.newPage || y + 30 > pdf.internal.pageSize.getHeight() - 20)) {
         pdf.addPage();
         runningHead(pdf, doc);
         y = 20;
+      } else if (i > 0) {
+        y += 8;
       }
       pdf.setFont("SourceSerif", "bold");
       pdf.setFontSize(13);

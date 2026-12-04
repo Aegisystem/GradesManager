@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BOOK, SECTION } from "~/test/export-book";
-import { activityDoc, finalDoc, gradebookDoc, pendingIn, periodDoc, type DocTable, type ExportDoc } from "./document";
+import { activityDoc, finalDoc, gradebookDoc, pendingIn, periodDoc, studentDoc, type DocTable, type ExportDoc, type StudentGrades } from "./document";
 
 const labels = (t: DocTable) => t.columns.map((c) => c.label);
 
@@ -95,5 +95,63 @@ describe("export documents", () => {
   it("refuses an activity or a period that is not in the plan", () => {
     expect(() => activityDoc(BOOK, SECTION, "nope")).toThrow(RangeError);
     expect(() => periodDoc(BOOK, SECTION, "nope")).toThrow(RangeError);
+  });
+
+  it("gives a student their own published grades, feedback and criteria", () => {
+    const mine: StudentGrades = {
+      name: "ANA PRUEBA",
+      current: { points: "1.14", evaluatedPercent: 30 },
+      attendance: { failed: true, unexcused: 7, allowed: 6, planned: 32 },
+      bonus: [{ amount: 17 }],
+      activities: [
+        {
+          name: "Taller 1",
+          category: "Talleres",
+          standaloneWeight: null,
+          period: "Corte 1",
+          feedback: "Buen trabajo",
+          grade: { state: "graded", fixed: "4.20" },
+          criteria: [{ name: "Diagrama", weight: 6000, shown: "4,5 de 5" }],
+        },
+        { name: "Taller 2", category: "Talleres", standaloneWeight: null, period: "Corte 1", feedback: "", grade: { state: "exempt" }, criteria: [] },
+        {
+          name: "Parcial 1",
+          category: "Parcial 1",
+          standaloneWeight: 1000,
+          period: "Corte 1",
+          feedback: "",
+          grade: { state: "graded", fixed: "0.00", reason: "not-submitted" },
+          criteria: [],
+        },
+      ],
+    };
+    const doc = studentDoc(mine, SECTION);
+    expectWellFormed(doc);
+    expect(doc.title).toBe("Notas de Ana Prueba");
+    expect(doc.fileName).toBe("ISI-301-Gr01-2026B-notas-Ana Prueba");
+    expect(doc.facts).toEqual([
+      "Acumulado: 1,14 de 5,00 · 30\u00a0% evaluado",
+      "Incluye +0,017 en puntos ganados",
+      "7 de 6 inasistencias permitidas",
+      "Solo notas publicadas",
+    ]);
+    expect(doc.warnings).toEqual(["Pérdida por inasistencia: superó el 20\u00a0% de las sesiones."]);
+    const [grades, criteria] = doc.excel;
+    expect(grades.rows).toEqual([
+      ["Corte 1", "Taller 1", "Talleres", { v: 4.2, strong: true }, "Buen trabajo"],
+      ["Corte 1", "Taller 2", "Talleres", { v: "No cuenta", tone: "muted" }, null],
+      ["Corte 1", "Parcial 1", "10\u00a0% de la nota", { v: 0, strong: true }, "No entregó: vale 0."],
+    ]);
+    expect(criteria.rows).toEqual([["Taller 1", "Diagrama", "60\u00a0%", "4,5 de 5"]]);
+    expect(doc.pdf.map((t) => t.newPage ?? false)).toEqual([false, false]);
+  });
+
+  it("leaves out the criteria table when nothing has criteria", () => {
+    const doc = studentDoc(
+      { name: "BRUNO ENSAYO", current: { points: "0.00", evaluatedPercent: 0 }, attendance: { failed: false, unexcused: 0, allowed: 0, planned: 0 }, bonus: [], activities: [] },
+      SECTION,
+    );
+    expect(doc.excel.map((t) => t.name)).toEqual(["Notas"]);
+    expect(doc.facts).toEqual(["Acumulado: 0,00 de 5,00 · 0\u00a0% evaluado", "Solo notas publicadas"]);
   });
 });

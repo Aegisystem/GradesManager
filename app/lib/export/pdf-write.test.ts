@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import { BOOK, SECTION } from "~/test/export-book";
-import { activityDoc, finalDoc, gradebookDoc, periodDoc } from "./document";
+import { activityDoc, finalDoc, gradebookDoc, periodDoc, studentDoc } from "./document";
 import { cellText, writePdf, type FontLoader } from "./pdf-write";
 
 const fromDisk: FontLoader = async (file) => {
@@ -29,6 +29,21 @@ describe("writePdf", () => {
     ["the final grades", finalDoc(BOOK, SECTION)],
     ["an activity", activityDoc(BOOK, SECTION, "t1")],
     ["the Sábana", gradebookDoc(BOOK, SECTION)],
+    [
+      "a student's grades",
+      studentDoc(
+        {
+          name: "ANA PRUEBA",
+          current: { points: "4.20", evaluatedPercent: 20 },
+          attendance: { failed: false, unexcused: 0, allowed: 6, planned: 32 },
+          bonus: [],
+          activities: [
+            { name: "Taller 1", category: "Talleres", standaloneWeight: null, period: "Corte 1", feedback: "", grade: { state: "graded", fixed: "4.20" }, criteria: [{ name: "Diagrama", weight: 10000, shown: "4,2 de 5" }] },
+          ],
+        },
+        SECTION,
+      ),
+    ],
   ])("writes %s as a PDF with the app's fonts", async (_, doc) => {
     const blob = await writePdf(doc, { generatedAt: "4 dic 2026, 10:00", loadFont: fromDisk });
     const head = new TextDecoder("latin1").decode(new Uint8Array(await blob.arrayBuffer()).subarray(0, 2048));
