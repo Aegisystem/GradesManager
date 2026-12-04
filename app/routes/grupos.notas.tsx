@@ -7,6 +7,7 @@ import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
+import { displayName } from "~/lib/display-name";
 import { formatDay, formatMoment } from "~/lib/dates";
 import { HistoryEntry } from "~/components/history-entry";
 import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
@@ -74,14 +75,11 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
         <BackLink to="/inicio">Tus grupos</BackLink>
         <Panel
           code={section.subjectCode}
-          suffix={`GR ${section.sectionNumber}`}
-          title={section.subjectName}
+          suffix={`GRUPO ${section.sectionNumber} · ${section.termCode}`}
+          title={displayName(section.subjectName)}
           headingLevel={1}
         >
-          <p>
-            Periodo {section.termCode}
-            {section.teacherName ? ` · Docente: ${section.teacherName}` : ""}
-          </p>
+          {section.teacherName && <p>Docente: {displayName(section.teacherName)}</p>}
           {section.closedAt && <p className="font-semibold">Tu docente cerró este grupo: estas son tus notas finales.</p>}
           {attendance.planned > 0 && (
             <p className={attendance.failed || attendance.alert ? "font-semibold text-alert" : ""}>
@@ -141,7 +139,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
 
         {bonus.length > 0 && (
           <section aria-labelledby="puntos" className="mt-10">
-            <h2 id="puntos" className="text-xl font-semibold sm:text-2xl">
+            <h2 id="puntos" className="font-serif text-xl font-semibold sm:text-2xl">
               Puntos ganados
             </h2>
             <p className="mt-1 text-sm text-ink-muted">Se suman a tu definitiva, que nunca pasa de 5,00. Ya están en tu acumulado.</p>
@@ -161,7 +159,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
 
         {planChanges.length > 0 && (
           <section aria-labelledby="cambios-plan" className="mt-10">
-            <h2 id="cambios-plan" className="text-xl font-semibold sm:text-2xl">
+            <h2 id="cambios-plan" className="font-serif text-xl font-semibold sm:text-2xl">
               Cambios del plan
             </h2>
             <ul className="mt-3 border-t border-rule">
@@ -174,7 +172,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
 
         {periods.map((period) => (
           <section key={period.id} aria-labelledby={`corte-${period.id}`} className="mt-10">
-            <h2 id={`corte-${period.id}`} className="text-xl font-semibold sm:text-2xl">
+            <h2 id={`corte-${period.id}`} className="font-serif text-xl font-semibold sm:text-2xl">
               {period.name}
             </h2>
             {/* The route: a straight line from the first stop to the last, one fixed-size stop per published activity. */}

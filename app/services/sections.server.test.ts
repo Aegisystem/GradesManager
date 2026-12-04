@@ -8,6 +8,8 @@ import type { Actor } from "~/lib/permissions";
 import { createTestDb } from "~/test/db";
 import { Forbidden } from "./forbidden";
 import { getSectionRoster, importRoster, isUniqueViolation, listMySections, sectionRoleOf } from "./sections.server";
+import { getSessions, setSchedule, setSessionCancelled } from "./attendance.server";
+import * as plan from "./plan.server";
 import { inviteTeacher, listTeachers, setTeacherActive } from "./teachers.server";
 import { createTerm } from "./terms.server";
 
@@ -118,6 +120,21 @@ describe("listMySections", () => {
       teaching: [],
       enrolled: [],
     });
+  });
+
+  it("tells the teacher how much of the plan is weighed and when the next session is", async () => {
+    await importRoster(db, teacherActor, TEACHER.email, [block("01")]);
+    const [s] = (await listMySections(db, teacherActor, TEACHER, { today: "2027-02-03" })).teaching;
+    expect(s).toMatchObject({ planTotal: 0, nextSession: null });
+    const ctx = { db, actor: teacherActor, person: TEACHER, sectionId: s.id };
+    const [c1] = (await plan.getPlan(ctx)).periods;
+    await plan.addStandaloneActivity(ctx, { periodId: c1.id, name: "Parcial 1", weight: "30" });
+    // Mondays from 2027-02-01; the one on the 8th is cancelled, so the next is the 15th.
+    await setSchedule(ctx, [1], "2027-01-01");
+    const eighth = (await getSessions(ctx)).sessions.find((x) => x.date === "2027-02-08")!;
+    await setSessionCancelled(ctx, eighth.id, true);
+    const [again] = (await listMySections(db, teacherActor, TEACHER, { today: "2027-02-03" })).teaching;
+    expect(again).toMatchObject({ planTotal: 3000, nextSession: "2027-02-15", students: 2 });
   });
 
   it("shows nothing for an unverified email", async () => {

@@ -83,7 +83,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
         ) : (
           <div className="mt-8 space-y-10">
             <section className="space-y-3" aria-labelledby="corte">
-              <h2 id="corte" className="text-lg font-semibold">
+              <h2 id="corte" className="font-serif text-lg font-semibold">
                 Nota de un corte
               </h2>
               {periods.length === 0 ? (
@@ -116,7 +116,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
             </section>
 
             <section className="space-y-3" aria-labelledby="definitivas">
-              <h2 id="definitivas" className="text-lg font-semibold">
+              <h2 id="definitivas" className="font-serif text-lg font-semibold">
                 Definitivas
               </h2>
               <PendingWarning count={pendingIn(book)} />
@@ -126,7 +126,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
             </section>
 
             <section className="space-y-3" aria-labelledby="copia">
-              <h2 id="copia" className="text-lg font-semibold">
+              <h2 id="copia" className="font-serif text-lg font-semibold">
                 Copia de la sábana
               </h2>
               <p className="text-sm text-ink-muted">Una hoja con la sábana completa y una hoja por actividad con sus criterios.</p>

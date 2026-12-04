@@ -73,7 +73,7 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
         </PageHeader>
 
         <section className="mt-8 space-y-3" aria-labelledby="invitar">
-          <h2 id="invitar" className="text-lg font-semibold">
+          <h2 id="invitar" className="font-serif text-lg font-semibold">
             Invitar monitor
           </h2>
           <Form ref={inviteRef} method="post" noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -94,7 +94,7 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
         </section>
 
         <section className="mt-10 space-y-4" aria-labelledby="actuales">
-          <h2 id="actuales" className="text-lg font-semibold">
+          <h2 id="actuales" className="font-serif text-lg font-semibold">
             Monitores del grupo
           </h2>
           {assistants.length === 0 && <p className="text-ink-muted">Este grupo aún no tiene monitores.</p>}

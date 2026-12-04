@@ -5,6 +5,7 @@ import { data, Link } from "react-router";
 import type { Route } from "./+types/grupos.sabana";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
+import { displayName } from "~/lib/display-name";
 import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
@@ -190,7 +191,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                   {book.rows.map((r) => (
                     <tr key={r.enrollmentId} className="border-b border-rule last:border-b-0">
                       <th scope="row" className={`${STICKY} px-3 py-2 text-left font-semibold`}>
-                        <span className="block">{r.name}</span>
+                        <span className="block">{displayName(r.name)}</span>
                         <span className="block text-xs font-normal text-ink-muted">{r.code}</span>
                       </th>
                       {periods.map((p) => (

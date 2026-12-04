@@ -1,14 +1,15 @@
 @import "tailwindcss" source(".");
 
 /*
- * Sobrio institucional: white ground, greys, one dark-blue accent.
- * The theme follows the system unless the person picked one in the footer
- * (Claro / Oscuro / Sistema), which sets data-theme on <html>. See DESIGN.md.
+ * Acta: the university's grade record. A grey desk, white sheets and fichas,
+ * a navy masthead, serif titles. The theme follows the system unless the
+ * person picked one in the footer (Claro / Oscuro / Sistema), which sets
+ * data-theme on <html>. See DESIGN.md.
  */
 :root {
-  --ground: #ffffff;
+  --ground: #f1f3f5;
   --panel: #ffffff;
-  --subtle: #f3f4f6;
+  --subtle: #f5f6f8;
   --ink: #1b1f24;
   --ink-muted: #59616d;
   --rule: #dfe2e6;
@@ -17,6 +18,8 @@
   --accent-hover: #162c52;
   --accent-soft: #eaf0f8;
   --on-accent: #ffffff;
+  --masthead: #1f3c6e;
+  --on-masthead: #ffffff;
   --success: #1c7a49;
   --alert: #b42318;
   --focus: #1f3c6e;
@@ -25,17 +28,19 @@
 
 /* Dark values, written twice: for an explicit choice, and for "Sistema" on a dark system. */
 :root[data-theme="dark"] {
-  --ground: #131518;
-  --panel: #1a1d21;
-  --subtle: #22262b;
+  --ground: #0f1114;
+  --panel: #181b1f;
+  --subtle: #20242a;
   --ink: #e6e8eb;
   --ink-muted: #a4abb5;
-  --rule: #2f343b;
+  --rule: #2c3138;
   --rule-strong: #6b737e;
   --accent: #9dbaf0;
   --accent-hover: #bcd0f5;
-  --accent-soft: #1f2a3b;
+  --accent-soft: #1c2738;
   --on-accent: #0e1a2f;
+  --masthead: #15253f;
+  --on-masthead: #ffffff;
   --success: #6fcf97;
   --alert: #ff8a80;
   --focus: #9dbaf0;
@@ -44,17 +49,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #131518;
-    --panel: #1a1d21;
-    --subtle: #22262b;
+    --ground: #0f1114;
+    --panel: #181b1f;
+    --subtle: #20242a;
     --ink: #e6e8eb;
     --ink-muted: #a4abb5;
-    --rule: #2f343b;
+    --rule: #2c3138;
     --rule-strong: #6b737e;
     --accent: #9dbaf0;
     --accent-hover: #bcd0f5;
-    --accent-soft: #1f2a3b;
+    --accent-soft: #1c2738;
     --on-accent: #0e1a2f;
+    --masthead: #15253f;
+    --on-masthead: #ffffff;
     --success: #6fcf97;
     --alert: #ff8a80;
     --focus: #9dbaf0;
@@ -64,6 +71,7 @@
 
 @theme {
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
   --color-ground: var(--ground);
   --color-panel: var(--panel);
   --color-subtle: var(--subtle);
@@ -75,6 +83,8 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
+  --color-masthead: var(--masthead);
+  --color-on-masthead: var(--on-masthead);
   --color-success: var(--success);
   --color-alert: var(--alert);
   --shadow-*: initial;

@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-12-02T14:42:49.761Z",
         "reason": "assistant decision: spent decision-round sketch that intentionally uses its candidate world's fonts; not app UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/sobrio-mas-estilo.html"
+        ],
+        "createdAt": "2026-12-04T17:56:59.221Z",
+        "reason": "decision sketch: direction A tries a serif title face before the owner picks; not app UI"
       }
     ]
   }

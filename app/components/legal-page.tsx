@@ -9,7 +9,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
     <>
       <SessionAwareSiteHeader />
       <main className="mx-auto max-w-3xl px-4 pt-10 leading-relaxed sm:px-6 sm:pt-14">
-        <h1 className="text-3xl font-semibold">{title}</h1>
+        <h1 className="font-serif text-3xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-ink-muted">Vigente desde el {LEGAL.effectiveDate}.</p>
         <div className="mt-8 max-w-[70ch] space-y-4">{children}</div>
       </main>
@@ -21,7 +21,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3 pt-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="font-serif text-lg font-semibold">{title}</h2>
       {children}
     </section>
   );
