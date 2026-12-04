@@ -87,7 +87,7 @@ export function gradebookSheets(book: ExportBook): OutSheet[] {
           }
           row.push(num(r.periods[p.id]?.grade ?? null));
         }
-        row.push(num(r.current.points), r.bonus > 0 ? r.bonus / 100 : null, num(r.final.grade), r.attendance.failed ? "Sí" : "No");
+        row.push(num(r.current.points), r.bonus > 0 ? r.bonus / 1000 : null, num(r.final.grade), r.attendance.failed ? "Sí" : "No");
         return row;
       }),
     ],

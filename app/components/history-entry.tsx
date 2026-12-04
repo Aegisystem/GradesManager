@@ -1,4 +1,4 @@
-import { formatGrade } from "~/lib/grades/grade-input";
+import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 import type { GradeSnapshot, HistoryDetails, HistoryKind } from "~/services/history.server";
 
@@ -90,7 +90,7 @@ export function HistoryEntry({ entry, showStudent = false }: { entry: ShownEntry
       {d.type === "bonus" && (
         <p>
           {d.action === "added" ? "+" : "−"}
-          {formatGrade((d.amount / 100).toFixed(2))} en la definitiva
+          {formatBonus(d.unit === 1000 ? d.amount : d.amount * 10)} en la definitiva
         </p>
       )}
       {entry.reason && (

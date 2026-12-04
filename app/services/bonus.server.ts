@@ -18,12 +18,14 @@ import { sectionRoleOf } from "./sections.server";
 
 type Done = { ok: true } | { ok: false; error: string; field?: string };
 
-/** "0,3" or "0.3" → 30 hundredths; from 0,01 to 5,00. */
+const BONUS_FORMAT = "Escribe los puntos como un número de 0,001 a 5, con hasta 3 decimales, por ejemplo 0,3.";
+
+/** "0,3" or "0.3" → 300 thousandths; from 0,001 to 5. */
 export function parseBonus(raw: unknown): { ok: true; value: number } | { ok: false; error: string } {
   const text = typeof raw === "string" ? raw.trim().replace(",", ".") : "";
-  if (!/^\d(\.\d{1,2})?$/.test(text)) return { ok: false, error: "Escribe los puntos como un número de 0,01 a 5, por ejemplo 0,3." };
-  const value = Math.round(Number(text) * 100);
-  if (value <= 0 || value > 500) return { ok: false, error: "Escribe los puntos como un número de 0,01 a 5, por ejemplo 0,3." };
+  if (!/^\d(\.\d{1,3})?$/.test(text)) return { ok: false, error: BONUS_FORMAT };
+  const value = Math.round(Number(text) * 1000);
+  if (value <= 0 || value > 5000) return { ok: false, error: BONUS_FORMAT };
   return { ok: true, value };
 }
 
@@ -72,7 +74,7 @@ export async function addBonus(ctx: PlanContext, enrollmentId: string, input: { 
             enrollmentId,
             reason: reason.value,
             createdAt: now,
-            details: { type: "bonus", action: "added", student: student.name, amount: amount.value },
+            details: { type: "bonus", action: "added", student: student.name, amount: amount.value, unit: 1000 },
           }),
         ]
       : []),
@@ -109,7 +111,7 @@ export async function removeBonus(ctx: PlanContext, bonusId: string, authorId: s
               enrollmentId: found.enrollmentId,
               reason: found.reason,
               createdAt: now,
-              details: { type: "bonus", action: "removed", student: found.student, amount: found.amount },
+              details: { type: "bonus", action: "removed", student: found.student, amount: found.amount, unit: 1000 },
             },
             sql`changes() = 1`,
           ),

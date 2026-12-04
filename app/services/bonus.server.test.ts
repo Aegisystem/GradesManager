@@ -55,7 +55,9 @@ beforeEach(async () => {
 
 describe("bonus points", () => {
   it("need an amount and a reason", async () => {
-    expect(parseBonus("0,3")).toEqual({ ok: true, value: 30 });
+    expect(parseBonus("0,3")).toEqual({ ok: true, value: 300 });
+    expect(parseBonus("0,017")).toEqual({ ok: true, value: 17 });
+    expect(parseBonus("0,0001")).toMatchObject({ ok: false });
     expect(await addBonus(ctx, row, { amount: "", reason: "Exposición" }, "u1")).toMatchObject({ ok: false, field: "amount" });
     expect(await addBonus(ctx, row, { amount: "0,3", reason: "" }, "u1")).toMatchObject({ ok: false, field: "reason" });
     expect(await addBonus(ctx, row, { amount: "6", reason: "Exposición" }, "u1")).toMatchObject({ ok: false, field: "amount" });
@@ -66,12 +68,12 @@ describe("bonus points", () => {
     ok(await addBonus(ctx, row, { amount: "0.3", reason: "Mejor proyecto del grupo" }, "u1"));
     const [ana] = (await getGradebook(ctx)).rows;
     // 4.80 + 0.40 would be 5.20: capped at 5.00.
-    expect(ana).toMatchObject({ bonus: 40, final: { grade: "5.00" } });
+    expect(ana).toMatchObject({ bonus: 400, final: { grade: "5.00" } });
     ok(await publishActivity(ctx, act, "u1"));
     const mine = await getMyGrades({ db, actor: nobody, person: ANA, sectionId: ctx.sectionId });
     expect(mine.bonus.map((b) => [b.amount, b.reason])).toEqual([
-      [10, "Participación en clase"],
-      [30, "Mejor proyecto del grupo"],
+      [100, "Participación en clase"],
+      [300, "Mejor proyecto del grupo"],
     ]);
     expect(mine.current.points).toBe("5.00");
   });
@@ -82,11 +84,11 @@ describe("bonus points", () => {
     ok(await publishActivity(ctx, act, "u1"));
     ok(await addBonus(ctx, row, { amount: "0,1", reason: "Monitoría voluntaria" }, "u1"));
     const before = (await getGradebook(ctx)).rows[0].bonus;
-    expect(before).toBe(30);
+    expect(before).toBe(300);
     const added = (await getMyGrades({ db, actor: nobody, person: ANA, sectionId: ctx.sectionId })).bonus[1];
     ok(await removeBonus(ctx, added.id, "u1"));
     expect(await removeBonus(ctx, added.id, "u1")).toMatchObject({ ok: false });
-    expect((await getGradebook(ctx)).rows[0].bonus).toBe(20);
+    expect((await getGradebook(ctx)).rows[0].bonus).toBe(200);
     const kinds = (await listSectionHistory(ctx)).map((e) => [e.kind, (e.details as { action?: string }).action]);
     expect(kinds).toEqual([
       ["bonus", "removed"],

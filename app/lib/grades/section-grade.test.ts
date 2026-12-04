@@ -132,8 +132,10 @@ describe("neededToPass", () => {
 
 describe("withBonus", () => {
   it("adds bonus points to the final grade and never goes above 5.0", () => {
-    expect(withBonus(g(42, 10), 30).toFixed(2)).toBe("4.50");
-    expect(withBonus(g(48, 10), 50).toFixed(2)).toBe("5.00");
+    expect(withBonus(g(42, 10), 300).toFixed(2)).toBe("4.50");
+    expect(withBonus(g(48, 10), 500).toFixed(2)).toBe("5.00");
+    // Thousandths count before the final rounding: 4.4158 + 0.017 = 4.4328 → 4.43.
+    expect(withBonus(g(44158, 10000), 17).toFixed(2)).toBe("4.43");
     expect(withBonus(g(5), 0).toFixed(2)).toBe("5.00");
     expect(withBonus(Ratio.zero(), 0).toFixed(2)).toBe("0.00");
   });
