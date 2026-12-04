@@ -164,7 +164,13 @@ Archivo Variable (self-hosted through Fontsource) at normal width for everything
 
 ## Layout
 
-A single 48rem column for most pages; 72rem for the wide tables (grading grid, Sábana), where header, main and footer widen together so they share one left edge. 16px side gutter on phones, 24px from 640px.
+Pages show as much as fits on one laptop screen; explanations are one line at most.
+
+- **Inside a section** (every teacher page under `/grupos/:id`): `SectionShell`. From 1024px, a 13rem sidebar on the left holds «Tus grupos», the subject, code, group and term, and the section's pages (Sábana, Plan de evaluación, Asistencia, Lista de clase, Puntos ganados, Equipos, Monitores, Historial, Exportar); the page takes the rest of a 80rem frame. Below 1024px the pages become one scrolling row under the section name.
+- **Home** (`/inicio`): one line per section in a bordered list, grouped by role, in a 56rem column on the same 80rem frame.
+- **Student pages, sign-in and legal pages:** a single 48rem column, phone first.
+- Side gutter 16px on phones, 24px from 640px.
+- Wide pages lay related parts side by side from 1280px: activity data beside its rubric, the attendance schedule beside its sessions (sessions in two columns from 768px).
 
 ## Elevation & Depth
 
@@ -180,9 +186,17 @@ None beyond the browser's own. On the student grades page, opening one activity 
 
 ## Components
 
+### Page header
+
+`PageHeader` in `app/components/section-shell.tsx`: the title (h1, 1.5rem, weight 600), at most one or two short muted lines under it for status, and the page's actions on the right (small outlined buttons, 36px). A rule under it. It replaces the big title panels; never put an explanatory paragraph in it.
+
+### Inline forms
+
+Adding or editing opens a one-line form in place, on a `subtle` grey ground, with «Agregar» / «Guardar» and «Cancelar». Nothing is open by default. In the plan, each period's header carries «+ Actividad» and «+ Grupo de actividades», equally visible, and «Editar»; each item is one row (name, rubric state, Calificar, weight, actions), a group's activities indented under it.
+
 ### Panel
 
-`app/components/panel.tsx`. A bordered white panel: the title (h1 or h2), an optional code line under it (`22A57 · GR 01`), then the content below a rule. `accent` gives the header the soft blue fill and the border the accent colour; `figure` shows a number large under the title. Only the "Para pasar" panel on the student grades page uses `accent`.
+`app/components/panel.tsx`. Now only on the student, sign-in and confirmation screens. A bordered white panel: the title (h1 or h2), an optional code line under it (`22A57 · GR 01`), then the content below a rule. `accent` gives the header the soft blue fill and the border the accent colour; `figure` shows a number large under the title. Only the "Para pasar" panel on the student grades page uses `accent`.
 
 ### Site header
 

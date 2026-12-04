@@ -2,7 +2,6 @@ import { env } from "cloudflare:workers";
 import { Link } from "react-router";
 
 import type { Route } from "./+types/inicio";
-import { Panel } from "~/components/panel";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
@@ -32,7 +31,29 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-const LINK = "inline-flex min-h-11 items-center font-semibold underline";
+/** One section per line: what it is on the left, where to go on the right. */
+const ROW = "flex flex-col gap-x-6 gap-y-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between";
+const LINKS = "flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold";
+
+function SectionName({ s }: { s: { subjectName: string; subjectCode: string; sectionNumber: string } }) {
+  return (
+    <>
+      <span className="font-semibold">{s.subjectName}</span>{" "}
+      <span className="text-sm whitespace-nowrap text-ink-muted">
+        {s.subjectCode} · GR {s.sectionNumber}
+      </span>
+    </>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="mb-2 text-sm font-semibold text-ink-muted">{title}</h2>
+      <ul className="divide-y divide-rule rounded-md border border-rule">{children}</ul>
+    </section>
+  );
+}
 
 export default function Inicio({ loaderData }: Route.ComponentProps) {
   const { name, email, canAdminister, isTeacher, teaching, enrolled, assisting } = loaderData;
@@ -40,120 +61,109 @@ export default function Inicio({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <SiteHeader signedInName={name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <h1 className="text-2xl font-semibold sm:text-3xl">Tus grupos</h1>
+      <SiteHeader signedInName={name} wide />
+      <main className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10">
+        <div className="max-w-4xl">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-4">
+          <h1 className="text-2xl font-semibold">Tus grupos</h1>
+          <div className="flex flex-wrap gap-2">
+            {canAdminister && (
+              <Link to="/admin/docentes" className="inline-flex h-9 items-center rounded-md border border-rule-strong bg-panel px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle">
+                Administración
+              </Link>
+            )}
+            {isTeacher && (
+              <Link to="/grupos/nuevo" className="inline-flex h-9 items-center rounded-md border border-rule-strong bg-panel px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle">
+                Cargar grupos (MATR43)
+              </Link>
+            )}
+          </div>
+        </div>
 
-        <div className="mt-6 space-y-6">
-          {enrolled.map((s) => (
-            <Panel
-              key={s.id}
-              code={s.subjectCode}
-              suffix={`GR ${s.sectionNumber}`}
-              title={s.subjectName}
-            >
-              <p>
-                Periodo {s.termCode}
-                {s.teacherName ? ` · Docente: ${s.teacherName}` : ""}
-              </p>
-              {s.withdrawn && <p className="font-semibold">Ya no estás en la lista de clase. Tus notas publicadas siguen disponibles.</p>}
-              <p>
-                <Link to={`/grupos/${s.id}/notas`} className={LINK}>
-                  Ver tus notas
-                </Link>
-              </p>
-            </Panel>
-          ))}
-
-          {assisting.map((s) => (
-            <Panel
-              key={`monitor-${s.id}`}
-              code={s.subjectCode}
-              suffix={`GR ${s.sectionNumber}`}
-              title={s.subjectName}
-            >
-              <p>Periodo {s.termCode} · eres monitor</p>
-              {s.activities.length === 0 ? (
-                <p className="text-ink-muted">No tienes actividades por calificar en este grupo.</p>
-              ) : (
-                <p className="flex flex-wrap gap-x-6">
-                  {s.activities.map((a) => (
-                    <Link key={a.id} to={`/grupos/${s.id}/calificar/${a.id}`} className={LINK}>
-                      Calificar {a.name}
-                    </Link>
-                  ))}
-                </p>
-              )}
-            </Panel>
-          ))}
-
-          {isTeacher && (
-            <>
-              {teaching.map((s) => (
-                <Panel
-                  key={s.id}
-                  code={s.subjectCode}
-                  suffix={`GR ${s.sectionNumber}`}
-                  title={s.subjectName}
-                >
-                  <p>
-                    Periodo {s.termCode} · {s.students} {s.students === 1 ? "estudiante" : "estudiantes"} · lo dictas tú
-                  </p>
-                  <p className="flex flex-wrap gap-x-6">
-                    <Link to={`/grupos/${s.id}`} className={LINK}>
-                      Lista de clase
-                    </Link>
-                    <Link to={`/grupos/${s.id}/plan`} className={LINK}>
-                      Plan de evaluación
-                    </Link>
-                    <Link to={`/grupos/${s.id}/sabana`} className={LINK}>
-                      Sábana de notas
-                    </Link>
-                  </p>
-                </Panel>
-              ))}
-              <Panel
-                title={teaching.length === 0 ? "Aún no dictas ningún grupo" : "Cargar más grupos"}
-              >
-                <p>Crea tus grupos subiendo el reporte MATR43 del sistema académico.</p>
+        {isTeacher && teaching.length > 0 && (
+          <Group title="Grupos que dictas">
+            {teaching.map((s) => (
+              <li key={s.id} className={ROW}>
                 <p>
-                  <Link to="/grupos/nuevo" className={LINK}>
-                    Cargar lista de clase (MATR43)
-                  </Link>
+                  <SectionName s={s} />
+                  <span className="block text-sm text-ink-muted">
+                    {s.termCode} · {s.students} {s.students === 1 ? "estudiante" : "estudiantes"}
+                  </span>
                 </p>
-              </Panel>
-            </>
-          )}
+                <p className={LINKS}>
+                  <Link to={`/grupos/${s.id}/sabana`}>Sábana</Link>
+                  <Link to={`/grupos/${s.id}/plan`}>Plan</Link>
+                  <Link to={`/grupos/${s.id}/asistencia`}>Asistencia</Link>
+                  <Link to={`/grupos/${s.id}`}>Lista</Link>
+                </p>
+              </li>
+            ))}
+          </Group>
+        )}
 
-          {canAdminister && (
-            <Panel title="Docentes y periodos académicos">
-              <p>Invita a los docentes y crea los periodos académicos.</p>
-              <p className="flex flex-wrap gap-x-6 gap-y-1">
-                <Link to="/admin/docentes" className={LINK}>
-                  Docentes
-                </Link>
-                <Link to="/admin/periodos" className={LINK}>
-                  Periodos
-                </Link>
-              </p>
-            </Panel>
-          )}
+        {isTeacher && teaching.length === 0 && (
+          <p className="mt-8 text-ink-muted">
+            Aún no dictas ningún grupo. Créalos subiendo el reporte MATR43 del sistema académico con «Cargar grupos (MATR43)».
+          </p>
+        )}
 
-          {nothing && (
-            <Panel title="No estás inscrito en ningún grupo">
-              <p>
-                Cuando un docente cargue la lista de clase de su grupo con tu correo, el grupo aparece
-                aquí.
-              </p>
-              <p className="text-ink-muted">
-                Entraste como <span className="font-semibold text-ink">{email}</span>. Si tu docente
-                usó otro correo, por ejemplo el institucional, sal y entra con esa cuenta.
-              </p>
-            </Panel>
-          )}
+        {assisting.length > 0 && (
+          <Group title="Grupos donde eres monitor">
+            {assisting.map((s) => (
+              <li key={s.id} className={ROW}>
+                <p>
+                  <SectionName s={s} />
+                  <span className="block text-sm text-ink-muted">{s.termCode}</span>
+                </p>
+                {s.activities.length === 0 ? (
+                  <p className="text-sm text-ink-muted">Sin actividades por calificar.</p>
+                ) : (
+                  <p className={LINKS}>
+                    {s.activities.map((a) => (
+                      <Link key={a.id} to={`/grupos/${s.id}/calificar/${a.id}`}>
+                        Calificar {a.name}
+                      </Link>
+                    ))}
+                  </p>
+                )}
+              </li>
+            ))}
+          </Group>
+        )}
+
+        {enrolled.length > 0 && (
+          <Group title={isTeacher || assisting.length > 0 ? "Grupos donde estás inscrito" : "Tus materias"}>
+            {enrolled.map((s) => (
+              <li key={s.id}>
+                <Link to={`/grupos/${s.id}/notas`} className={`${ROW} text-ink no-underline hover:bg-subtle`}>
+                  <p>
+                    <SectionName s={s} />
+                    <span className="block text-sm text-ink-muted">
+                      {s.termCode}
+                      {s.teacherName ? ` · ${s.teacherName}` : ""}
+                      {s.withdrawn ? " · ya no estás en la lista" : ""}
+                    </span>
+                  </p>
+                  <span className="text-sm font-semibold text-accent">Ver tus notas</span>
+                </Link>
+              </li>
+            ))}
+          </Group>
+        )}
+
+        {nothing && (
+          <section className="mt-8 max-w-2xl space-y-3">
+            <h2 className="text-lg font-semibold">No estás inscrito en ningún grupo</h2>
+            <p>Cuando un docente cargue la lista de clase de su grupo con tu correo, el grupo aparece aquí.</p>
+            <p className="text-ink-muted">
+              Entraste como <span className="font-semibold text-ink">{email}</span>. Si tu docente usó otro correo, por ejemplo el
+              institucional, sal y entra con esa cuenta.
+            </p>
+          </section>
+        )}
         </div>
       </main>
-      <SiteFooter />
+      <SiteFooter wide />
     </>
   );
 }

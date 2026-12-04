@@ -4,11 +4,8 @@ import { useEffect, useRef } from "react";
 import { data, Form, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.puntos";
-import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { enrollment } from "~/db/schema";
 import { formatDay } from "~/lib/dates";
@@ -84,25 +81,13 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <Panel
-          code={section.subjectCode}
-          suffix={`GR ${section.sectionNumber}`}
-          title="Puntos ganados"
-          headingLevel={1}
-        >
-          <p>Puntos que sumas directo a la definitiva de un estudiante, cada uno con su motivo. La definitiva nunca pasa de 5,00.</p>
-          <p className="text-sm text-ink-muted">
-            El estudiante ve cada entrada con su motivo. Después de publicar, agregar o retirar puntos queda en el historial.
-          </p>
-        </Panel>
+      <SectionShell name={loaderData.name} section={section} current="puntos">
+        <PageHeader title="Puntos ganados">
+          <p>Se suman a la definitiva, que nunca pasa de 5,00. El estudiante ve cada entrada con su motivo.</p>
+        </PageHeader>
 
         <section className="mt-8 space-y-3" aria-labelledby="agregar">
-          <h2 id="agregar" className="text-xl font-bold">
+          <h2 id="agregar" className="text-lg font-semibold">
             Agregar puntos
           </h2>
           <Form ref={ref} method="post" noValidate className="grid gap-3 sm:grid-cols-[1fr_7rem] sm:items-start">
@@ -141,7 +126,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
         </section>
 
         <section className="mt-10 space-y-3" aria-labelledby="otorgados">
-          <h2 id="otorgados" className="text-xl font-bold">
+          <h2 id="otorgados" className="text-lg font-semibold">
             Puntos otorgados
           </h2>
           {withPoints.length === 0 ? (
@@ -151,7 +136,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
               {withPoints.map((s) => (
                 <li key={s.id} className="border-b border-rule py-3">
                   <p className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-bold">{s.name}</span>
+                    <span className="font-semibold">{s.name}</span>
                     <span className="font-semibold">+{points(s.entries.reduce((n, e) => n + e.amount, 0))}</span>
                   </p>
                   <ul className="mt-1 space-y-1 text-sm">
@@ -175,8 +160,7 @@ export default function PuntosGanados({ loaderData, actionData }: Route.Componen
             </ul>
           )}
         </section>
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

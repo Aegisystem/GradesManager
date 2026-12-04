@@ -176,7 +176,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
 
         {blocks && (
           <section className="mt-8 space-y-4" aria-labelledby="bloques">
-            <h2 id="bloques" className="text-xl font-bold">
+            <h2 id="bloques" className="text-lg font-semibold">
               Grupos en el archivo ({blocks.length})
             </h2>
             <ul className="border-t border-rule">
@@ -247,7 +247,7 @@ export default function NuevoGrupo({ loaderData }: Route.ComponentProps) {
           <Notice tone="error">{result && !result.ok ? result.error : undefined}</Notice>
           {result?.ok && (
             <section aria-labelledby="resultado" className="space-y-2">
-              <h2 id="resultado" ref={resultsHeading} tabIndex={-1} className="text-xl font-bold">
+              <h2 id="resultado" ref={resultsHeading} tabIndex={-1} className="text-lg font-semibold">
                 Resultado
               </h2>
               <ul className="border-t border-rule">

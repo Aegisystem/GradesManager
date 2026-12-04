@@ -4,11 +4,8 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.plan.actividad";
 import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } from "~/components/form";
-import { BackLink } from "~/components/back-link";
-import { Panel } from "~/components/panel";
 import { ReweightForm, weightsFrom } from "~/components/reweight-form";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { formatPercent, percentInput } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
@@ -191,40 +188,31 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}/plan`}>Plan de evaluación</BackLink>
-        <Panel
-          code={section.subjectCode}
-          suffix={`GR ${section.sectionNumber}`}
+      <SectionShell name={loaderData.name} section={section} current="plan">
+        <PageHeader
           title={activity.name}
-          headingLevel={1}
+          actions={
+            <>
+              {activity.briefUrl && (
+                <a href={activity.briefUrl} target="_blank" rel="noreferrer noopener" className="inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold no-underline border border-rule-strong text-ink hover:bg-subtle">
+                  Abrir el enunciado
+                </a>
+              )}
+              {activity.criteria.length > 0 && (
+                <Link to={`/grupos/${section.id}/calificar/${activity.id}`} className="inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold no-underline bg-accent text-on-accent hover:bg-accent-hover">
+                  Calificar
+                </Link>
+              )}
+            </>
+          }
         >
-          {activity.briefUrl ? (
-            <p>
-              <a href={activity.briefUrl} target="_blank" rel="noreferrer noopener" className="font-semibold underline">
-                Abrir el enunciado
-              </a>
-            </p>
-          ) : (
-            <p className="text-ink-muted">Esta actividad aún no tiene enlace al enunciado.</p>
-          )}
-          <p>
-            {activity.criteria.length > 0 ? (
-              <Link
-                to={`/grupos/${section.id}/calificar/${activity.id}`}
-                className="inline-flex min-h-11 items-center font-semibold underline"
-              >
-                Calificar esta actividad
-              </Link>
-            ) : (
-              <span className="text-ink-muted">Para calificar, agrega al menos un criterio a la rúbrica.</span>
-            )}
-          </p>
-        </Panel>
+          {!activity.briefUrl && <p>Sin enlace al enunciado.</p>}
+          {activity.criteria.length === 0 && <p>Para calificar, agrega al menos un criterio a la rúbrica.</p>}
+        </PageHeader>
 
-        <section className="mt-8 space-y-4" aria-labelledby="datos">
-          <h2 id="datos" className="text-xl font-bold">
+        <div className="mt-6 grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+        <section className="space-y-4" aria-labelledby="datos">
+          <h2 id="datos" className="text-lg font-semibold">
             Datos de la actividad
           </h2>
           <Form ref={detailsRef} method="post" noValidate className="space-y-4">
@@ -307,8 +295,8 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
           </Form>
         </section>
 
-        <section className="mt-10 space-y-4" aria-labelledby="rubrica">
-          <h2 id="rubrica" className="text-xl font-bold">
+        <section className="space-y-4" aria-labelledby="rubrica">
+          <h2 id="rubrica" className="text-lg font-semibold">
             Rúbrica
           </h2>
           <p className={`font-semibold ${activity.rubricComplete ? "" : "text-alert"}`} aria-live="polite">
@@ -377,14 +365,15 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
             ))}
           </ul>
           <div className="space-y-2 border-t border-rule pt-4">
-            <h3 className="font-bold">Agregar criterio</h3>
+            <h3 className="font-semibold">Agregar criterio</h3>
             <CriterionForm formKey="add-criterion" intent="add-criterion" result={actionData} submit="Agregar criterio" />
           </div>
         </section>
+        </div>
 
         {/* Deleting is irreversible: kept apart, at the end, with nothing next to it. */}
-        <section className="mt-16 border-t border-rule pt-6" aria-labelledby="borrar">
-          <h2 id="borrar" className="text-lg font-bold">
+        <section className="mt-12 border-t border-rule pt-6" aria-labelledby="borrar">
+          <h2 id="borrar" className="text-lg font-semibold">
             Borrar esta actividad
           </h2>
           <p className="mt-1 text-sm text-ink-muted">Se borra con su rúbrica. No se puede borrar una actividad ya publicada.</p>
@@ -397,8 +386,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
           </Form>
           <Notice tone="error">{actionData?.key === "delete-activity" && !actionData.ok ? actionData.error : undefined}</Notice>
         </section>
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

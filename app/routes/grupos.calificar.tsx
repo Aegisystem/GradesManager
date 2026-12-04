@@ -3,11 +3,9 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { data, Link, useBeforeUnload, useBlocker, useFetcher, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import type { Route } from "./+types/grupos.calificar";
-import { BackLink } from "~/components/back-link";
 import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
 import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { activityGrade } from "~/lib/grades/activity-grade";
 import { formatGrade, parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
@@ -560,45 +558,40 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} wide />
-      <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-        {sheet.mayEditPlan ? (
-          <BackLink to={`/grupos/${section.id}/plan/actividades/${activity.id}`}>{activity.name}</BackLink>
-        ) : (
-          <BackLink to="/inicio">Tus grupos</BackLink>
-        )}
-        <div className="max-w-3xl">
-          <Panel
-            code={section.subjectCode}
-            suffix={`GR ${section.sectionNumber}`}
-            title={`Calificar: ${activity.name}`}
-            headingLevel={1}
-          >
-            <p>
-              {activity.criteria
-                .map((c) => `${c.name} ${formatPercent(c.weight)} ${c.kind === "scale" ? "(0 a 5)" : `(sobre ${valueInput(c.maxPoints)} puntos)`}`)
-                .join(" · ")}
+      <SectionShell name={loaderData.name} section={section} current="plan" nav={sheet.mayEditPlan}>
+        <PageHeader title={`Calificar: ${activity.name}`}
+          actions={
+            sheet.mayEditPlan ? (
+              <Link to={`/grupos/${section.id}/plan/actividades/${activity.id}`} className="text-sm font-semibold">
+                Rúbrica y enunciado
+              </Link>
+            ) : undefined
+          }
+        >
+          <p>
+            {activity.criteria
+              .map((c) => `${c.name} ${formatPercent(c.weight)} ${c.kind === "scale" ? "(0 a 5)" : `(sobre ${valueInput(c.maxPoints)} puntos)`}`)
+              .join(" · ")}
+          </p>
+          {activity.criteria.length > 0 && rubricTotal !== 10000 && (
+            <p className="font-semibold text-alert">
+              La rúbrica suma {formatPercent(rubricTotal)}, no 100 %: las notas no van de 0 a 5. Ajusta los pesos en la actividad.
             </p>
-            {activity.criteria.length > 0 && rubricTotal !== 10000 && (
-              <p className="font-semibold text-alert">
-                La rúbrica suma {formatPercent(rubricTotal)}, no 100 %: las notas no van de 0 a 5. Ajusta los pesos en la actividad.
-              </p>
-            )}
-            <p className="text-sm text-ink-muted">
-              Tab avanza a la siguiente celda; Enter baja en la misma columna. Cada fila se guarda al salir de ella.
-              {activity.requiresOnTime ? " Esta actividad exige entrega a tiempo: una entrega tarde vale 0." : ""}
+          )}
+          <p>
+            Tab avanza a la siguiente celda; Enter baja en la misma columna. Cada fila se guarda al salir de ella.
+            {activity.requiresOnTime ? " Esta actividad exige entrega a tiempo: una entrega tarde vale 0." : ""}
+          </p>
+          <p className="font-semibold text-ink">
+            {pending === 0 ? "Todos los estudiantes tienen nota." : pendingLine(pending, sheet.rows.length)}
+          </p>
+          {published && (
+            <p className="font-semibold text-ink">
+              Esta actividad ya está publicada.{pending > 0 ? " Aún puedes calificar a quienes siguen pendientes." : ""} Para
+              cambiar una nota publicada, usa «Modificar» en su fila y escribe el motivo.
             </p>
-            <p className="text-sm font-semibold">
-              {pending === 0 ? "Todos los estudiantes tienen nota." : pendingLine(pending, sheet.rows.length)}
-            </p>
-            {published && (
-              <p className="font-semibold">
-                Esta actividad ya está publicada.{pending > 0 ? " Aún puedes calificar a quienes siguen pendientes." : ""} Para
-                cambiar una nota publicada, usa «Modificar» en su fila y escribe el motivo.
-              </p>
-            )}
-          </Panel>
-        </div>
+          )}
+        </PageHeader>
 
         {sheet.closed && (
           <div className="mt-6 max-w-3xl">
@@ -688,8 +681,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
         <p className="sr-only" aria-live="polite">
           {message}
         </p>
-      </main>
-      <SiteFooter wide />
+      </SectionShell>
     </>
   );
 }
@@ -762,7 +754,7 @@ function PublishBar({
     <section aria-labelledby="publicar" className="mt-6 max-w-3xl rounded-md border border-rule bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
         <div className="space-y-1">
-          <h2 id="publicar" className="font-bold">
+          <h2 id="publicar" className="font-semibold">
             Sin publicar
           </h2>
           <p className="text-sm text-ink-muted">Solo tú ves estas notas. Los estudiantes las ven cuando publiques.</p>
@@ -882,7 +874,7 @@ function TeamPanel({
 }) {
   return (
     <section aria-labelledby="equipos" className="mt-6 max-w-3xl space-y-3 rounded-md border border-rule bg-panel px-4 py-4 sm:px-5">
-      <h2 id="equipos" className="font-bold">
+      <h2 id="equipos" className="font-semibold">
         Calificar por equipo
       </h2>
       <p className="text-sm text-ink-muted">
