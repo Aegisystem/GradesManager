@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.plan.actividad";
@@ -7,7 +7,7 @@ import { Field, Notice, PrimaryButton, SecondaryButton, useFocusFirstInvalid } f
 import { ReweightForm, weightsFrom } from "~/components/reweight-form";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
-import { formatPercent, percentInput } from "~/lib/plan/weights";
+import { formatPercent, percentInput, splitEvenly } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
 import * as plan from "~/services/plan.server";
 import { requireSignedIn } from "~/session.server";
@@ -96,35 +96,113 @@ function points(hundredths: number | null) {
   return (hundredths / 100).toString().replace(".", ",");
 }
 
+const scaleOf = (c: Criterion) => (c.kind === "scale" ? "De 0 a 5" : `Sobre ${points(c.maxPoints)} puntos`);
+
+/**
+ * The rubric's 100 % at a glance: one navy segment per criterion, in order,
+ * and what is still missing as an empty stretch. Over 100 %, everything turns alert.
+ * The rows below say the same in text, so this stays out of the accessibility tree.
+ */
+function WeightBar({ criteria, total }: { criteria: Criterion[]; total: number }) {
+  const scale = Math.max(total, 10000);
+  const over = total > 10000;
+  return (
+    <div aria-hidden="true" className="flex h-9 w-full gap-0.5 overflow-hidden rounded-md border border-rule bg-subtle">
+      {criteria.map((c) => (
+        <div
+          key={c.id}
+          style={{ width: `${(c.weight / scale) * 100}%` }}
+          title={`${c.name} · ${formatPercent(c.weight)}`}
+          className={`flex min-w-0 items-center px-2.5 text-xs font-semibold ${over ? "bg-alert text-white" : "bg-accent text-on-accent"}`}
+        >
+          {/* Names fit in wide segments; a narrow one keeps only its weight, or nothing. */}
+          <span className="truncate">
+            {c.weight >= 1800 ? `${c.name} · ` : ""}
+            {c.weight >= 700 ? formatPercent(c.weight) : ""}
+          </span>
+        </div>
+      ))}
+      {total < 10000 && (
+        <div className="flex min-w-0 flex-1 items-center justify-center px-2 text-xs font-semibold text-ink-muted">
+          <span className="truncate">{criteria.length === 0 ? "100 % por repartir" : `Faltan ${formatPercent(10000 - total)}`}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** «De 0 a 5» or «Por puntos», as a two-way switch; points ask for their maximum beside it. */
+function ScaleSwitch({ id, criterion, error }: { id: string; criterion?: Criterion; error?: string }) {
+  const [kind, setKind] = useState<"scale" | "points">(criterion?.kind ?? "scale");
+  const option = (value: "scale" | "points", label: string) => (
+    <label className="flex cursor-pointer items-center rounded px-3 text-sm font-semibold whitespace-nowrap text-ink-muted has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+      <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
+      {label}
+    </label>
+  );
+  return (
+    <fieldset className="min-w-0 space-y-1.5">
+      <legend className="mb-1.5 text-sm font-semibold">Se califica</legend>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="inline-flex h-12 rounded-md border border-rule-strong bg-panel p-1">
+          {option("scale", "De 0 a 5")}
+          {option("points", "Por puntos")}
+        </div>
+        {kind === "points" && (
+          <label className="flex items-center gap-2 text-sm">
+            sobre
+            <input
+              id={`${id}-max`}
+              name="maxPoints"
+              inputMode="decimal"
+              defaultValue={points(criterion?.maxPoints ?? null)}
+              aria-label="Puntos máximos"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-max-error` : undefined}
+              className="h-12 w-20 rounded-md border border-rule-strong bg-panel px-3 text-base text-ink placeholder:text-ink-muted aria-invalid:border-alert"
+            />
+            puntos
+          </label>
+        )}
+      </div>
+      {error && (
+        <p id={`${id}-max-error`} className="text-sm font-semibold text-alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/** Adds a criterion, or edits one in place. Its errors show under their field. */
 function CriterionForm({
   formKey,
-  intent,
   criterion,
+  defaultWeight,
   result,
-  submit,
+  onCancel,
 }: {
   formKey: string;
-  intent: "add-criterion" | "update-criterion";
   criterion?: Criterion;
+  /** For a new criterion: what is still missing to reach 100 %. */
+  defaultWeight?: number;
   result: ActionData | undefined;
-  submit: string;
+  onCancel?: () => void;
 }) {
   const ref = useRef<HTMLFormElement>(null);
   const navigation = useNavigation();
   const mine = result?.key === formKey ? result : undefined;
-  useFocusFirstInvalid(ref, mine);
+  const failed = mine && !mine.ok ? mine : undefined;
+  useFocusFirstInvalid(ref, failed);
   const busy = navigation.formData?.get("key") === formKey;
+  // After adding one, the next criterion starts right away.
   useEffect(() => {
-    if (!criterion && mine?.ok) ref.current?.reset();
+    if (!criterion && mine?.ok) ref.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus();
   }, [criterion, mine]);
+  const fieldError = (...fields: string[]) => (failed?.field && fields.includes(failed.field) ? failed.error : undefined);
   return (
-    <Form
-      ref={ref}
-      method="post"
-      noValidate
-      className="grid gap-3 sm:grid-cols-[1fr_6rem_10rem_6rem] sm:items-start"
-    >
-      <input type="hidden" name="intent" value={intent} />
+    <Form ref={ref} method="post" noValidate className="grid gap-x-4 gap-y-3 sm:grid-cols-[minmax(0,1fr)_7.5rem] lg:grid-cols-[minmax(0,1fr)_auto_7.5rem]">
+      <input type="hidden" name="intent" value={criterion ? "update-criterion" : "add-criterion"} />
       <input type="hidden" name="key" value={formKey} />
       {criterion && <input type="hidden" name="id" value={criterion.id} />}
       <Field
@@ -132,48 +210,89 @@ function CriterionForm({
         label="Criterio"
         name="name"
         defaultValue={criterion?.name}
-        placeholder="Diagramas"
-        error={mine && !mine.ok && mine.field === "name" ? mine.error : undefined}
+        placeholder="Por ejemplo, Diagramas"
+        autoComplete="off"
+        className="order-1"
+        error={fieldError("name")}
       />
       <Field
         id={`${formKey}-weight`}
         label="Peso (%)"
         name="weight"
         inputMode="decimal"
-        defaultValue={criterion ? percentInput(criterion.weight) : undefined}
-        placeholder="50"
-        error={mine && !mine.ok && mine.field === "weight" ? mine.error : undefined}
+        defaultValue={criterion ? percentInput(criterion.weight) : defaultWeight ? percentInput(defaultWeight) : undefined}
+        className="order-2 lg:order-3"
+        error={fieldError("weight")}
       />
-      <div className="space-y-1.5">
-        <label htmlFor={`${formKey}-kind`} className="block text-sm font-semibold">
-          Se califica
-        </label>
-        <select
-          id={`${formKey}-kind`}
-          name="kind"
-          defaultValue={criterion?.kind ?? "scale"}
-          className="h-12 w-full rounded-md border border-rule-strong bg-panel px-3 text-ink"
-        >
-          <option value="scale">de 0 a 5</option>
-          <option value="points">por puntos</option>
-        </select>
+      <div className="order-3 sm:col-span-2 lg:order-2 lg:col-span-1">
+        <ScaleSwitch id={formKey} criterion={criterion} error={fieldError("maxPoints", "kind")} />
       </div>
-      <Field
-        id={`${formKey}-max`}
-        label="Puntos (si aplica)"
-        name="maxPoints"
-        inputMode="decimal"
-        defaultValue={points(criterion?.maxPoints ?? null)}
-        placeholder="20"
-        error={mine && !mine.ok && (mine.field === "maxPoints" || mine.field === "kind") ? mine.error : undefined}
-      />
-      <div className="space-y-2 sm:col-span-4">
-        <SecondaryButton type="submit" disabled={busy}>
-          {busy ? "Guardando…" : submit}
-        </SecondaryButton>
-        <Notice tone="error">{mine && !mine.ok && mine.field === undefined ? mine.error : undefined}</Notice>
+      <div className="order-4 flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
+        <PrimaryButton type="submit" disabled={busy} className="h-11">
+          {busy ? "Guardando…" : criterion ? "Guardar" : "Agregar criterio"}
+        </PrimaryButton>
+        {onCancel && (
+          <SecondaryButton type="button" onClick={onCancel}>
+            Cancelar
+          </SecondaryButton>
+        )}
+      </div>
+      <div className="order-5 sm:col-span-2 lg:col-span-3 empty:hidden">
+        <Notice tone="error">{failed && !failed.field ? failed.error : undefined}</Notice>
       </div>
     </Form>
+  );
+}
+
+/** Name · how it is graded · weight · Editar, on one line from 640px. */
+const COLUMNS = "gap-x-4 px-4 sm:grid-cols-[minmax(0,1fr)_11rem_5.5rem_4.5rem]";
+const ROW = `grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-y-1 py-3 ${COLUMNS}`;
+
+function CriterionRow({ criterion: c, editable, result }: { criterion: Criterion; editable: boolean; result: ActionData | undefined }) {
+  const editKey = `criterion-${c.id}`;
+  const deleteKey = `delete-criterion-${c.id}`;
+  const failing = (result?.key === editKey || result?.key === deleteKey) && !result.ok;
+  const [open, setOpen] = useState(failing);
+  useEffect(() => {
+    if (result?.key === editKey || result?.key === deleteKey) setOpen(!result.ok);
+  }, [result, editKey, deleteKey]);
+  const deleting = useNavigation().formData?.get("key") === deleteKey;
+  return (
+    <li>
+      <div className={ROW}>
+        <span className="order-1 min-w-0 font-semibold sm:order-none">{c.name}</span>
+        <span className="order-3 text-sm text-ink-muted sm:order-none">{scaleOf(c)}</span>
+        <span className="order-2 text-right font-semibold tabular-nums sm:order-none">{formatPercent(c.weight)}</span>
+        {editable ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            aria-label={`Editar ${c.name}`}
+            className="order-4 cursor-pointer text-right text-sm font-semibold text-accent sm:order-none"
+          >
+            {open ? "Cerrar" : "Editar"}
+          </button>
+        ) : (
+          <span className="hidden sm:block" />
+        )}
+      </div>
+      {editable && open && (
+        <div className="mx-4 mb-4 space-y-4 rounded-md bg-subtle p-4">
+          <CriterionForm formKey={editKey} criterion={c} result={result} onCancel={() => setOpen(false)} />
+          {/* Deleting is apart from saving, below it. */}
+          <Form method="post" className="border-t border-rule pt-3">
+            <input type="hidden" name="intent" value="delete-criterion" />
+            <input type="hidden" name="key" value={deleteKey} />
+            <input type="hidden" name="id" value={c.id} />
+            <button type="submit" disabled={deleting} className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-alert underline disabled:cursor-wait">
+              {deleting ? "Borrando…" : `Borrar el criterio ${c.name}`}
+            </button>
+            <Notice tone="error">{result?.key === deleteKey && !result.ok ? result.error : undefined}</Notice>
+          </Form>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -184,7 +303,13 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
   useFocusFirstInvalid(detailsRef, detailsResult);
   const navigation = useNavigation();
   const savingDetails = navigation.formData?.get("key") === "activity";
-  const missing = 10000 - activity.rubricTotal;
+  const busyKey = navigation.formData?.get("key");
+  const criteria = activity.criteria;
+  const total = activity.rubricTotal;
+  const missing = 10000 - total;
+  // Once published, criteria are fixed; only their weights change, with a reason (ReweightForm).
+  const editable = !activity.published;
+  const even = criteria.length >= 2 ? splitEvenly(criteria.length) : [];
 
   return (
     <>
@@ -198,7 +323,7 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
                   Abrir el enunciado
                 </a>
               )}
-              {activity.criteria.length > 0 && (
+              {criteria.length > 0 && (
                 <Link to={`/grupos/${section.id}/calificar/${activity.id}`} className="inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold no-underline bg-accent text-on-accent hover:bg-accent-hover">
                   Calificar
                 </Link>
@@ -207,15 +332,113 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
           }
         >
           {!activity.briefUrl && <p>Sin enlace al enunciado.</p>}
-          {activity.criteria.length === 0 && <p>Para calificar, agrega al menos un criterio a la rúbrica.</p>}
         </PageHeader>
 
-        <div className="mt-6 grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <section className="space-y-4" aria-labelledby="datos">
-          <h2 id="datos" className="font-serif text-lg font-semibold">
+        <section className="mt-6 space-y-4" aria-labelledby="rubrica">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="rubrica" className="font-serif text-xl font-semibold">
+              Rúbrica
+            </h2>
+            <p className={`text-sm font-semibold ${activity.rubricComplete ? "text-ink-muted" : "text-alert"}`} aria-live="polite">
+              {criteria.length === 0
+                ? "Sin criterios todavía"
+                : activity.rubricComplete
+                  ? `${criteria.length} ${criteria.length === 1 ? "criterio" : "criterios"} · suman 100 %`
+                  : missing > 0
+                    ? `Suman ${formatPercent(total)} · faltan ${formatPercent(missing)}`
+                    : `Suman ${formatPercent(total)} · sobran ${formatPercent(-missing)}`}
+            </p>
+          </div>
+          <p className="text-sm text-ink-muted">Lo que vas a calificar en esta actividad. Cada criterio pesa una parte de la nota; entre todos suman 100 %.</p>
+
+          <WeightBar criteria={criteria} total={total} />
+
+          {editable && !activity.rubricComplete && criteria.length >= 2 && (
+            <Form method="post" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <input type="hidden" name="intent" value="reweight-rubric" />
+              <input type="hidden" name="key" value="reweight-even" />
+              {criteria.map((c, i) => (
+                <input key={c.id} type="hidden" name={`w:${c.id}`} value={percentInput(even[i])} />
+              ))}
+              <SecondaryButton type="submit" disabled={busyKey === "reweight-even"}>
+                {busyKey === "reweight-even" ? "Repartiendo…" : "Repartir el 100 % por igual"}
+              </SecondaryButton>
+              <span className="text-sm text-ink-muted">
+                {criteria.length} criterios de {formatPercent(even[even.length - 1])}
+                {even[0] !== even[even.length - 1] ? ` (el primero, ${formatPercent(even[0])})` : ""}.
+              </span>
+              <div className="basis-full empty:hidden">
+                <Notice tone="error">{actionData?.key === "reweight-even" && !actionData.ok ? actionData.error : undefined}</Notice>
+              </div>
+            </Form>
+          )}
+
+          <div className="overflow-hidden rounded-md border border-rule bg-panel">
+            {criteria.length > 0 && (
+              <>
+                <div className={`hidden border-b border-rule bg-subtle py-2 text-xs font-semibold text-ink-muted sm:grid ${COLUMNS}`} aria-hidden="true">
+                  <span>Criterio</span>
+                  <span>Se califica</span>
+                  <span className="text-right">Peso</span>
+                  <span />
+                </div>
+                <ul className="divide-y divide-rule">
+                  {criteria.map((c) => (
+                    <CriterionRow key={c.id} criterion={c} editable={editable} result={actionData} />
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {editable && (
+              <div className={`space-y-4 bg-subtle p-4 ${criteria.length > 0 ? "border-t border-rule" : ""}`}>
+                {criteria.length === 0 ? (
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <p className="max-w-prose">
+                      Agrega cada cosa que vas a calificar, por ejemplo «Diagramas» y «Pruebas». ¿Solo una nota? Usa un único criterio.
+                    </p>
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="add-criterion" />
+                      <input type="hidden" name="key" value="single-criterion" />
+                      <input type="hidden" name="name" value="Nota" />
+                      <input type="hidden" name="weight" value="100" />
+                      <input type="hidden" name="kind" value="scale" />
+                      <SecondaryButton type="submit" disabled={busyKey === "single-criterion"}>
+                        {busyKey === "single-criterion" ? "Creando…" : "Una sola nota de 0 a 5"}
+                      </SecondaryButton>
+                    </Form>
+                  </div>
+                ) : (
+                  <h3 className="font-semibold">Agregar criterio</h3>
+                )}
+                {/* Remounts after each change, so the weight starts at what is still missing. */}
+                <CriterionForm key={`${criteria.length}-${total}`} formKey="add-criterion" defaultWeight={missing > 0 ? missing : undefined} result={actionData} />
+              </div>
+            )}
+          </div>
+
+          {activity.published && criteria.length > 0 && (
+            <>
+              <p className="text-sm text-ink-muted">
+                Esta actividad ya está publicada: sus criterios no cambian, pero sus pesos sí, con un motivo que tus estudiantes verán.
+              </p>
+              <ReweightForm
+                formKey="reweight-rubric"
+                intent="reweight-rubric"
+                summary="Cambiar pesos de la rúbrica"
+                rows={criteria.map((c) => ({ id: c.id, name: c.name, weight: c.weight }))}
+                reasonRequired
+                result={actionData}
+              />
+            </>
+          )}
+        </section>
+
+        <section className="mt-12 space-y-4 border-t border-rule pt-6" aria-labelledby="datos">
+          <h2 id="datos" className="font-serif text-xl font-semibold">
             Datos de la actividad
           </h2>
-          <Form ref={detailsRef} method="post" noValidate className="space-y-4">
+          <Form ref={detailsRef} method="post" noValidate className="max-w-2xl space-y-4">
             <input type="hidden" name="intent" value="update-activity" />
             <input type="hidden" name="key" value="activity" />
             <Field
@@ -294,82 +517,6 @@ export default function Actividad({ loaderData, actionData }: Route.ComponentPro
             <Notice>{detailsResult?.ok ? "Datos guardados." : undefined}</Notice>
           </Form>
         </section>
-
-        <section className="space-y-4" aria-labelledby="rubrica">
-          <h2 id="rubrica" className="font-serif text-lg font-semibold">
-            Rúbrica
-          </h2>
-          <p className={`font-semibold ${activity.rubricComplete ? "" : "text-alert"}`} aria-live="polite">
-            {activity.criteria.length === 0
-              ? "Agrega al menos un criterio. Sus pesos deben sumar 100 %."
-              : activity.rubricComplete
-                ? "Los criterios suman 100 %."
-                : missing > 0
-                  ? `Los criterios suman ${formatPercent(activity.rubricTotal)}. Faltan ${formatPercent(missing)}.`
-                  : `Los criterios suman ${formatPercent(activity.rubricTotal)}. Sobran ${formatPercent(-missing)}.`}
-          </p>
-          {activity.published && activity.criteria.length > 0 && (
-            <>
-              <p className="text-sm text-ink-muted">
-                Esta actividad ya está publicada: sus criterios no cambian, pero sus pesos sí, con un motivo que tus
-                estudiantes verán.
-              </p>
-              <ReweightForm
-                formKey="reweight-rubric"
-                intent="reweight-rubric"
-                summary="Cambiar pesos de la rúbrica"
-                rows={activity.criteria.map((c) => ({ id: c.id, name: c.name, weight: c.weight }))}
-                reasonRequired
-                result={actionData}
-              />
-            </>
-          )}
-          <ul className="space-y-4">
-            {activity.criteria.map((c) => (
-              <li key={c.id} className="space-y-3 rounded-md border border-rule bg-panel p-4">
-                <p className="font-semibold">
-                  {c.name} · {formatPercent(c.weight)} ·{" "}
-                  {c.kind === "scale" ? "de 0 a 5" : `sobre ${points(c.maxPoints)} puntos`}
-                </p>
-                <details
-                  open={
-                    (actionData?.key === `criterion-${c.id}` || actionData?.key === `delete-criterion-${c.id}`) && !actionData.ok
-                  }
-                >
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
-                    Editar {c.name}
-                  </summary>
-                  <div className="mt-2">
-                    <CriterionForm
-                      formKey={`criterion-${c.id}`}
-                      intent="update-criterion"
-                      criterion={c}
-                      result={actionData}
-                      submit="Guardar criterio"
-                    />
-                  </div>
-                  {/* Deleting is apart from saving, at the end of the edit area. */}
-                  <Form method="post" className="mt-6 border-t border-rule pt-4">
-                    <input type="hidden" name="intent" value="delete-criterion" />
-                    <input type="hidden" name="key" value={`delete-criterion-${c.id}`} />
-                    <input type="hidden" name="id" value={c.id} />
-                    <SecondaryButton type="submit" className="border-alert text-alert">
-                      Borrar el criterio {c.name}
-                    </SecondaryButton>
-                    <Notice tone="error">
-                      {actionData?.key === `delete-criterion-${c.id}` && !actionData.ok ? actionData.error : undefined}
-                    </Notice>
-                  </Form>
-                </details>
-              </li>
-            ))}
-          </ul>
-          <div className="space-y-2 border-t border-rule pt-4">
-            <h3 className="font-semibold">Agregar criterio</h3>
-            <CriterionForm formKey="add-criterion" intent="add-criterion" result={actionData} submit="Agregar criterio" />
-          </div>
-        </section>
-        </div>
 
         {/* Deleting is irreversible: kept apart, at the end, with nothing next to it. */}
         <section className="mt-12 border-t border-rule pt-6" aria-labelledby="borrar">
