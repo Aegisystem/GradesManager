@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import { runAll } from "~/db/batch";
 import type { Db } from "~/db/client";
-import { activity, activityMark, criterion, criterionGrade, enrollment } from "~/db/schema";
+import { activity, activityMark, criterion, criterionGrade, enrollment, team, teamMember } from "~/db/schema";
 import { activityGrade, type CriterionSpec } from "~/lib/grades/activity-grade";
 import { parseCriterionValue, valueInput } from "~/lib/grades/grade-input";
 import { PUBLISHED_ROW_ERROR } from "~/lib/grades/messages";
@@ -34,7 +34,7 @@ const CHANGED_MEANWHILE = "Alguien cambió esta nota mientras la editabas. Recar
 
 async function loadActivity(ctx: GradingContext, activityId: string) {
   const found = await ctx.db
-    .select({ id: activity.id, name: activity.name, requiresOnTime: activity.requiresOnTime, publishedAt: activity.publishedAt })
+    .select({ id: activity.id, name: activity.name, requiresOnTime: activity.requiresOnTime, byTeam: activity.byTeam, publishedAt: activity.publishedAt })
     .from(activity)
     .where(and(eq(activity.id, activityId), eq(activity.sectionId, ctx.sectionId)))
     .get();
@@ -106,6 +106,8 @@ export async function readRows(
       values,
       ...flags,
       feedback: mark?.feedback ?? "",
+      /** On a team activity: this member was graded on their own (an Override). */
+      override: mark?.override ?? false,
       grade: rowGrade(act.criteria, values, flags, act.requiresOnTime),
     };
   });
@@ -113,14 +115,32 @@ export async function readRows(
 
 export async function getGradingSheet(ctx: GradingContext, activityId: string) {
   const act = await loadActivity(ctx, activityId);
-  const [rows, closed] = await Promise.all([readRows(ctx.db, ctx.sectionId, act), isClosed(ctx.db, ctx.sectionId)]);
+  const [rows, closed, teamRows] = await Promise.all([
+    readRows(ctx.db, ctx.sectionId, act),
+    isClosed(ctx.db, ctx.sectionId),
+    act.byTeam
+      ? ctx.db
+          .select({ id: team.id, name: team.name, enrollmentId: teamMember.enrollmentId })
+          .from(team)
+          .leftJoin(teamMember, eq(teamMember.teamId, team.id))
+          .where(eq(team.sectionId, ctx.sectionId))
+          .orderBy(asc(team.createdAt))
+      : Promise.resolve([]),
+  ]);
+  const teams = [...new Map(teamRows.map((t) => [t.id, { id: t.id, name: t.name }])).values()].map((t) => ({
+    ...t,
+    memberIds: teamRows.filter((r) => r.id === t.id && r.enrollmentId).map((r) => r.enrollmentId as string),
+  }));
   return {
     /** A closed section is read-only. */
     closed,
+    /** On a team activity, every team with its members' enrollment ids. */
+    teams,
     activity: {
       id: act.id,
       name: act.name,
       requiresOnTime: act.requiresOnTime,
+      byTeam: act.byTeam,
       published: act.publishedAt !== null,
       criteria: act.criteria,
     },
@@ -140,6 +160,8 @@ export type RowInput = {
   feedback: string;
   /** Required to change a published grade (an Amendment). */
   reason?: string;
+  /** Set when a team grade is being copied to this member; otherwise a save on a team activity is an Override. */
+  fromTeam?: boolean;
 };
 
 export type SaveResult = { ok: true } | { ok: false; errors: Record<string, string> };
@@ -196,6 +218,8 @@ export async function saveGradeRow(
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   // Late only matters on activities that require on-time delivery.
   const late = act.requiresOnTime && input.late;
+  // On a team activity, a member graded on their own keeps that grade when the team is graded again.
+  const override = act.byTeam && !input.fromTeam;
 
   // The row as it stands, to tell a first grade from an Amendment and to record both sides in History.
   const [stored, storedMark] = await Promise.all([
@@ -234,12 +258,12 @@ export async function saveGradeRow(
       ctx.db
         .insert(activityMark)
         .select(
-          // Columns in table order: activity, enrollment, late, not submitted, feedback, revision, author, time.
-          sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${revision}, ${graderId}, ${now.getTime()} where ${guard ?? sql`1`}`,
+          // Columns in table order: activity, enrollment, late, not submitted, feedback, override, revision, author, time.
+          sql`select ${activityId}, ${enrollmentId}, ${late ? 1 : 0}, ${input.notSubmitted ? 1 : 0}, ${feedback || null}, ${override ? 1 : 0}, ${revision}, ${graderId}, ${now.getTime()} where ${guard ?? sql`1`}`,
         )
         .onConflictDoUpdate({
           target: [activityMark.activityId, activityMark.enrollmentId],
-          set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, revision, updatedBy: graderId, updatedAt: now },
+          set: { late, notSubmitted: input.notSubmitted, feedback: feedback || null, override, revision, updatedBy: graderId, updatedAt: now },
         }),
       // The criteria follow only if this save's revision is the one on the mark: the whole row or none of it.
       ...toSet.map(([criterionId, value]) =>
@@ -320,4 +344,49 @@ export async function saveGradeRow(
   ]);
   if (changes[0] === 0) return { ok: false, errors: { row: PUBLISHED_ROW_ERROR } };
   return { ok: true };
+}
+
+/**
+ * Grades a whole Team at once: the values are copied to every current member
+ * at grading time, except members with an Override. Moving a student to
+ * another team later never changes grades already entered.
+ */
+export async function saveTeamRow(
+  ctx: GradingContext,
+  activityId: string,
+  teamId: string,
+  input: RowInput,
+  graderId: string,
+): Promise<{ ok: true; skipped: string[] } | { ok: false; errors: Record<string, string> }> {
+  const act = await loadActivity(ctx, activityId);
+  if (!act.byTeam) return { ok: false, errors: { row: "Esta actividad no se califica por equipos." } };
+  const members = await ctx.db
+    .select({ id: enrollment.id, name: enrollment.name, override: activityMark.override })
+    .from(teamMember)
+    .innerJoin(team, eq(team.id, teamMember.teamId))
+    .innerJoin(enrollment, eq(enrollment.id, teamMember.enrollmentId))
+    .leftJoin(activityMark, and(eq(activityMark.enrollmentId, enrollment.id), eq(activityMark.activityId, activityId)))
+    .where(and(eq(team.id, teamId), eq(team.sectionId, ctx.sectionId), isNull(enrollment.withdrawnAt)))
+    .orderBy(asc(enrollment.position));
+  if (members.length === 0) return { ok: false, errors: { row: "Este equipo no tiene integrantes." } };
+  const skipped: string[] = [];
+  for (const m of members) {
+    if (m.override) {
+      skipped.push(m.name);
+      continue;
+    }
+    const result = await saveGradeRow(ctx, activityId, m.id, { ...input, fromTeam: true }, graderId);
+    if (!result.ok) return { ok: false, errors: result.errors };
+  }
+  return { ok: true, skipped };
+}
+
+/** Puts a member back on the team grade: the next team save overwrites their row again. */
+export async function clearOverride(ctx: GradingContext, activityId: string, enrollmentId: string) {
+  await loadActivity(ctx, activityId);
+  await ctx.db
+    .update(activityMark)
+    .set({ override: false })
+    .where(and(eq(activityMark.activityId, activityId), eq(activityMark.enrollmentId, enrollmentId)));
+  return { ok: true as const };
 }

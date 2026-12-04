@@ -105,6 +105,7 @@ function activityOf(ctx: PlanContext, id: string) {
       publishedAt: activity.publishedAt,
       categoryId: activity.categoryId,
       requiresOnTime: activity.requiresOnTime,
+      byTeam: activity.byTeam,
     })
     .from(activity)
     .where(and(eq(activity.id, id), eq(activity.sectionId, ctx.sectionId)))
@@ -177,6 +178,7 @@ export async function getPlan(ctx: PlanContext) {
       name: a.name,
       briefUrl: a.briefUrl,
       requiresOnTime: a.requiresOnTime,
+      byTeam: a.byTeam,
       published: a.publishedAt !== null,
       criteria: own.map(({ id, name, weight, kind, maxPoints }) => ({ id, name, weight, kind, maxPoints })),
       rubricTotal: rubric.total,
@@ -337,7 +339,7 @@ export async function deleteCategory(ctx: PlanContext, id: string): Promise<Done
 
 // ---- Activities ----
 
-type ActivityInput = { categoryId: string; name: unknown; briefUrl: unknown; requiresOnTime?: boolean };
+type ActivityInput = { categoryId: string; name: unknown; briefUrl: unknown; requiresOnTime?: boolean; byTeam?: boolean };
 
 async function checkActivity(ctx: PlanContext, input: ActivityInput) {
   if (!(await categoryOf(ctx, input.categoryId))) return fail(NOT_HERE.category, "categoryId");
@@ -378,6 +380,8 @@ export async function updateActivity(ctx: PlanContext, id: string, input: Activi
   const requiresOnTime = input.requiresOnTime ?? true;
   if (current.publishedAt && input.categoryId !== current.categoryId) return fail(PUBLISHED, "categoryId");
   if (current.publishedAt && requiresOnTime !== current.requiresOnTime) return fail(PUBLISHED, "requiresOnTime");
+  const byTeam = input.byTeam ?? current.byTeam;
+  if (current.publishedAt && byTeam !== current.byTeam) return fail(PUBLISHED, "byTeam");
   await ctx.db
     .update(activity)
     .set({
@@ -385,6 +389,7 @@ export async function updateActivity(ctx: PlanContext, id: string, input: Activi
       name: checked.name,
       briefUrl: checked.briefUrl,
       requiresOnTime,
+      byTeam,
     })
     .where(eq(activity.id, id));
   return { ok: true };

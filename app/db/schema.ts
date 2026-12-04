@@ -130,6 +130,8 @@ export const activity = sqliteTable(
     name: text("name").notNull(),
     briefUrl: text("brief_url"),
     requiresOnTime: integer("requires_on_time", { mode: "boolean" }).notNull().default(true),
+    // Graded once per Team and copied to each member at grading time (CONTEXT.md: Team, Override).
+    byTeam: integer("by_team", { mode: "boolean" }).notNull().default(false),
     position: integer("position").notNull(),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
     // The user who published; History (issue #13) shows it.
@@ -185,6 +187,8 @@ export const activityMark = sqliteTable(
     late: integer("late", { mode: "boolean" }).notNull().default(false),
     notSubmitted: integer("not_submitted", { mode: "boolean" }).notNull().default(false),
     feedback: text("feedback"),
+    // Set when this member's row was graded on its own in a team activity: team grades no longer overwrite it.
+    override: integer("override", { mode: "boolean" }).notNull().default(false),
     // A fresh random id on every save; a save's criterion writes follow only if its own revision is in place.
     revision: text("revision"),
     updatedBy: text("updated_by").notNull(),
@@ -309,4 +313,32 @@ export const absence = sqliteTable(
     recordedAt: integer("recorded_at", { mode: "timestamp_ms" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.sessionId, t.enrollmentId] }), index("absence_enrollment_idx").on(t.enrollmentId)],
+);
+
+/** Students of a section who work together (CONTEXT.md: Team). A student is in at most one team per section. */
+export const team = sqliteTable(
+  "team",
+  {
+    id: text("id").primaryKey(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => section.id),
+    name: text("name").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("team_section_idx").on(t.sectionId)],
+);
+
+export const teamMember = sqliteTable(
+  "team_member",
+  {
+    teamId: text("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    enrollmentId: text("enrollment_id")
+      .notNull()
+      .references(() => enrollment.id)
+      .unique(),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.enrollmentId] })],
 );
