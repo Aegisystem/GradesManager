@@ -213,7 +213,7 @@ function Stop({ activity: a, entries }: { activity: Activity; entries: Entry[] }
       <details name="paradas" className="group border-b border-rule">
         <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
           <span className="min-w-0">
-            <span className="block font-bold">{a.name}</span>
+            <span className="block font-semibold">{a.name}</span>
             <span className="block text-sm text-ink-muted">
               {a.standaloneWeight !== null ? `${formatPercent(a.standaloneWeight)} de la nota` : a.category} ·{" "}
               <span className="font-semibold text-ink underline group-open:hidden">Ver detalle</span>

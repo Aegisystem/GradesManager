@@ -3,11 +3,8 @@ import { useEffect, useRef } from "react";
 import { data, Form, useFetcher, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.equipos";
-import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { Forbidden } from "~/services/forbidden";
 import { getSectionHeader } from "~/services/sections.server";
@@ -95,18 +92,13 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Equipos" headingLevel={1}>
-          <p>En las actividades por equipo calificas a cada equipo una vez y la nota se copia a sus integrantes.</p>
-          <p className="text-sm text-ink-muted">Cambiar a alguien de equipo no cambia las notas que ya tiene.</p>
-        </Panel>
+      <SectionShell name={loaderData.name} section={section} current="equipos">
+        <PageHeader title="Equipos">
+          <p>En las actividades por equipo calificas al equipo y la nota pasa a sus integrantes.</p>
+        </PageHeader>
 
         <section className="mt-8 space-y-3" aria-labelledby="nuevo-equipo">
-          <h2 id="nuevo-equipo" className="text-xl font-bold">
+          <h2 id="nuevo-equipo" className="text-lg font-semibold">
             Nuevo equipo
           </h2>
           <Form ref={ref} method="post" noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -120,14 +112,14 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
 
         {teams.length > 0 && (
           <section className="mt-10 space-y-3" aria-labelledby="equipos">
-            <h2 id="equipos" className="text-xl font-bold">
+            <h2 id="equipos" className="text-lg font-semibold">
               Equipos
             </h2>
             <ul className="border-t border-rule">
               {teams.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule py-2">
                   <span>
-                    <span className="font-bold">{t.name}</span>
+                    <span className="font-semibold">{t.name}</span>
                     <span className="text-sm text-ink-muted"> · {t.members.length === 0 ? "sin integrantes" : t.members.map((m) => m.name).join(", ")}</span>
                   </span>
                   {t.members.length === 0 && (
@@ -146,7 +138,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
         )}
 
         <section className="mt-10 space-y-3" aria-labelledby="integrantes">
-          <h2 id="integrantes" className="text-xl font-bold">
+          <h2 id="integrantes" className="text-lg font-semibold">
             Integrantes
           </h2>
           {teams.length === 0 ? (
@@ -165,8 +157,7 @@ export default function Equipos({ loaderData, actionData }: Route.ComponentProps
           )}
           <Notice tone="error">{failed && failed.intent !== "create" ? failed.error : undefined}</Notice>
         </section>
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

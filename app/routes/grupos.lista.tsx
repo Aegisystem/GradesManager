@@ -3,11 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { data, Link, useFetcher } from "react-router";
 
 import type { Route } from "./+types/grupos.lista";
-import { BackLink } from "~/components/back-link";
 import { Notice, PrimaryButton, SecondaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { parseMatr43 } from "~/lib/matr43/matr43";
 import { readWorkbook } from "~/lib/matr43/xlsx";
@@ -78,7 +75,7 @@ function Changes({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h3 className="font-bold">
+      <h3 className="font-semibold">
         {title} ({items.length})
       </h3>
       <ul className="mt-1 list-disc space-y-0.5 pl-6 text-sm marker:text-ink-muted">
@@ -130,25 +127,11 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <Panel
-          code={section.subjectCode}
-          suffix={`GR ${section.sectionNumber}`}
-          title="Actualizar lista de clase"
-          headingLevel={1}
-        >
-          <p>
-            Sube la MATR43 más reciente. Antes de aplicar nada verás quién entra, quién sale y qué nombres o correos
-            cambian.
-          </p>
-          <p className="text-sm text-ink-muted">
-            Quien sale queda como retirado: conserva sus notas y puede seguir viéndolas, pero ya no aparece al calificar ni
-            en la sábana. El archivo se lee en tu navegador; solo se envían código, nombre y correo.
-          </p>
+      <SectionShell name={loaderData.name} section={section} current="">
+        <PageHeader title="Actualizar lista de clase">
+          <p>Sube la MATR43 más reciente. Antes de aplicar nada verás quién entra, quién sale y qué cambia. Quien sale conserva sus notas.</p>
+        </PageHeader>
+        <div className="mt-6 max-w-xl">
           <div className="space-y-1.5">
             <label htmlFor="matr43" className="block text-sm font-semibold">
               Archivo MATR43 (.xlsx)
@@ -168,7 +151,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
               </p>
             )}
           </div>
-        </Panel>
+        </div>
 
         <div ref={resultRef} tabIndex={-1} className="mt-8 space-y-5 outline-none">
           {result?.error && <Notice tone="error">{result.error}</Notice>}
@@ -180,7 +163,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
             diff &&
             students && (
               <section aria-labelledby="cambios" className="space-y-5">
-                <h2 id="cambios" className="text-xl font-bold">
+                <h2 id="cambios" className="text-lg font-semibold">
                   {nothingChanges ? "La lista ya está al día" : "Cambios que se aplicarán"}
                 </h2>
                 <Changes title="Entran" items={diff.joining.map((s) => `${s.name} · ${s.code} · ${s.email}`)} />
@@ -222,8 +205,7 @@ export default function ActualizarLista({ loaderData }: Route.ComponentProps) {
             )
           )}
         </div>
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

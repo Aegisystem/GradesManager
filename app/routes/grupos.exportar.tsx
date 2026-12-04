@@ -3,11 +3,8 @@ import { useState } from "react";
 import { data } from "react-router";
 
 import type { Route } from "./+types/grupos.exportar";
-import { BackLink } from "~/components/back-link";
 import { PrimaryButton, SecondaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { finalSheet, gradebookSheets, pendingIn, periodSheet } from "~/lib/export/exports";
 import { writeWorkbook, type OutSheet } from "~/lib/export/xlsx-write";
@@ -70,18 +67,10 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Exportar notas" headingLevel={1}>
-          <p>Archivos de Excel con el código y la nota con 2 decimales, en el orden de la MATR43, listos para reportar.</p>
-          <p className="text-sm text-ink-muted">
-            Se generan en tu navegador. Los estudiantes retirados no aparecen. La pérdida por inasistencia se marca al lado de la
-            definitiva, que se reporta igual.
-          </p>
-        </Panel>
+      <SectionShell name={loaderData.name} section={section} current="exportar">
+        <PageHeader title="Exportar notas">
+          <p>Excel con el código y la nota con 2 decimales, en el orden de la MATR43. Los retirados no aparecen.</p>
+        </PageHeader>
 
         {book.planTotal !== 10000 && (
           <p className="mt-6 border border-alert px-3 py-2 font-semibold">
@@ -94,7 +83,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
         ) : (
           <div className="mt-8 space-y-10">
             <section className="space-y-3" aria-labelledby="corte">
-              <h2 id="corte" className="text-xl font-bold">
+              <h2 id="corte" className="text-lg font-semibold">
                 Nota de un corte
               </h2>
               {periods.length === 0 ? (
@@ -127,7 +116,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
             </section>
 
             <section className="space-y-3" aria-labelledby="definitivas">
-              <h2 id="definitivas" className="text-xl font-bold">
+              <h2 id="definitivas" className="text-lg font-semibold">
                 Definitivas
               </h2>
               <PendingWarning count={pendingIn(book)} />
@@ -137,7 +126,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
             </section>
 
             <section className="space-y-3" aria-labelledby="copia">
-              <h2 id="copia" className="text-xl font-bold">
+              <h2 id="copia" className="text-lg font-semibold">
                 Copia de la sábana
               </h2>
               <p className="text-sm text-ink-muted">Una hoja con la sábana completa y una hoja por actividad con sus criterios.</p>
@@ -147,8 +136,7 @@ export default function Exportar({ loaderData }: Route.ComponentProps) {
             </section>
           </div>
         )}
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

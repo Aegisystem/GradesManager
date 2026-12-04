@@ -2,11 +2,8 @@ import { env } from "cloudflare:workers";
 import { data } from "react-router";
 
 import type { Route } from "./+types/grupos.historial";
-import { BackLink } from "~/components/back-link";
 import { HistoryEntry } from "~/components/history-entry";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { formatMoment } from "~/lib/dates";
 import { Forbidden } from "~/services/forbidden";
@@ -44,25 +41,10 @@ export default function Historial({ loaderData }: Route.ComponentProps) {
   const { section, entries } = loaderData;
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <Panel
-          code={section.subjectCode}
-          suffix={`GR ${section.sectionNumber}`}
-          title="Historial"
-          headingLevel={1}
-        >
-          <p>
-            Cada publicación, modificación y cambio de plan del grupo, con quién lo hizo, cuándo y por qué. Nada se borra de
-            aquí.
-          </p>
-          <p className="text-sm text-ink-muted">
-            Cada estudiante ve las entradas sobre sus propias notas y todos los cambios de plan.
-          </p>
-        </Panel>
+      <SectionShell name={loaderData.name} section={section} current="historial">
+        <PageHeader title="Historial">
+          <p>Publicaciones, modificaciones y cambios de plan, con quién, cuándo y por qué. Nada se borra.</p>
+        </PageHeader>
         {entries.length === 0 ? (
           <p className="mt-8 text-ink-muted">Aún no hay nada en el historial. Aparece en cuanto publiques una actividad.</p>
         ) : (
@@ -72,8 +54,7 @@ export default function Historial({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         )}
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

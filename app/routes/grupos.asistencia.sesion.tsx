@@ -3,11 +3,8 @@ import { useState } from "react";
 import { data, Form, useFetcher, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.asistencia.sesion";
-import { BackLink } from "~/components/back-link";
 import { Notice, PrimaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { formatCalendarDate } from "~/lib/dates";
 import { getSessionSheet, saveAttendance, setExcused } from "~/services/attendance.server";
@@ -81,16 +78,14 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}/asistencia`}>Sesiones</BackLink>
-        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title={`Asistencia · ${day}`} headingLevel={1}>
+      <SectionShell name={loaderData.name} section={section} current="asistencia">
+        <PageHeader title={`Asistencia · ${day}`}>
           <p>Todos empiezan presentes: marca solo a quienes faltaron y guarda.</p>
-          <p className="font-semibold" aria-live="polite">
+          <p className="font-semibold text-ink" aria-live="polite">
             {absent.size === 0 ? "Nadie faltó." : `${absent.size} ${absent.size === 1 ? "inasistencia" : "inasistencias"}.`}
             {session.taken ? " Esta sesión ya tenía asistencia; guardar la reemplaza." : ""}
           </p>
-        </Panel>
+        </PageHeader>
 
         {closed && (
           <div className="mt-6">
@@ -139,8 +134,7 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
           <Notice>{saved ? "Asistencia guardada." : undefined}</Notice>
           <Notice tone="error">{actionData && !actionData.ok ? actionData.error : undefined}</Notice>
         </Form>
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }

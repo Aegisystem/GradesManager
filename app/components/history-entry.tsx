@@ -43,7 +43,7 @@ export function HistoryEntry({ entry, showStudent = false }: { entry: ShownEntry
           : `${TITLES[entry.kind]} · ${d.activity}`;
   return (
     <li className="space-y-1.5 border-b border-rule py-3 last:border-b-0">
-      <p className="font-bold">
+      <p className="font-semibold">
         {title}
         {showStudent && (d.type === "grade" || d.type === "bonus") && <span className="font-semibold text-ink-muted"> · {d.student}</span>}
       </p>

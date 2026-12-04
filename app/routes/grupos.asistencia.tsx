@@ -2,11 +2,8 @@ import { env } from "cloudflare:workers";
 import { data, Form, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.asistencia";
-import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { formatCalendarDate } from "~/lib/dates";
 import { can } from "~/lib/permissions";
@@ -85,22 +82,18 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={mayManage ? `/grupos/${section.id}` : "/inicio"}>
-          {mayManage ? `${section.subjectCode} · Gr ${section.sectionNumber}` : "Tus grupos"}
-        </BackLink>
-        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Asistencia" headingLevel={1}>
+      <SectionShell name={loaderData.name} section={section} current="asistencia">
+        <PageHeader title="Asistencia">
           <p>
-            {planned} {planned === 1 ? "sesión planeada" : "sesiones planeadas"} entre el {formatCalendarDate(startsOn)} y el{" "}
-            {formatCalendarDate(endsOn)}. Quien falte a más del 20 % sin excusa pierde por inasistencia.
+            {planned} {planned === 1 ? "sesión" : "sesiones"} entre el {formatCalendarDate(startsOn)} y el {formatCalendarDate(endsOn)}, sin
+            festivos. Más del 20 % de fallas sin excusa es pérdida por inasistencia.
           </p>
-          <p className="text-sm text-ink-muted">Los festivos de Colombia se saltan solos. Las sesiones canceladas no cuentan.</p>
-        </Panel>
+        </PageHeader>
 
+        <div className={`mt-6 grid gap-10 ${mayManage ? "xl:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
         {mayManage && (
-          <section className="mt-8 space-y-3" aria-labelledby="horario">
-            <h2 id="horario" className="text-xl font-bold">
+          <section className="space-y-3" aria-labelledby="horario">
+            <h2 id="horario" className="text-lg font-semibold">
               Horario
             </h2>
             <Form method="post" className="space-y-3">
@@ -127,18 +120,18 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
           </section>
         )}
 
-        <section className="mt-10 space-y-3" aria-labelledby="sesiones">
-          <h2 id="sesiones" className="text-xl font-bold">
+        <section className="min-w-0 space-y-3" aria-labelledby="sesiones">
+          <h2 id="sesiones" className="text-lg font-semibold">
             Sesiones
           </h2>
           {sessions.length === 0 ? (
             <p className="text-ink-muted">{mayManage ? "Elige el horario para generar las sesiones." : "Tu docente aún no ha puesto el horario."}</p>
           ) : (
-            <ul className="border-t border-rule">
+            <ul className="grid gap-x-8 border-t border-rule md:grid-cols-2">
               {sessions.map((s) => (
                 <li
                   key={s.id}
-                  className={`flex items-center justify-between gap-3 border-b border-rule py-1 ${s.cancelled ? "text-ink-muted" : ""} ${s.id === next ? "font-bold" : ""}`}
+                  className={`flex items-center justify-between gap-3 border-b border-rule py-1 ${s.cancelled ? "text-ink-muted" : ""} ${s.id === next ? "font-semibold" : ""}`}
                 >
                   <span className="min-w-0">
                     <span className={`font-semibold first-letter:uppercase ${s.cancelled ? "line-through" : ""}`}>{s.label}</span>
@@ -187,8 +180,8 @@ export default function Asistencia({ loaderData, actionData }: Route.ComponentPr
             </Form>
           )}
         </section>
-      </main>
-      <SiteFooter />
+        </div>
+      </SectionShell>
     </>
   );
 }

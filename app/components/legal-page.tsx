@@ -21,7 +21,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3 pt-6">
-      <h2 className="text-xl font-bold">{title}</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
   );

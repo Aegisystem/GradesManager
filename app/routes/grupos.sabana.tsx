@@ -3,10 +3,7 @@ import { Fragment } from "react";
 import { data, Link } from "react-router";
 
 import type { Route } from "./+types/grupos.sabana";
-import { BackLink } from "~/components/back-link";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
@@ -73,22 +70,9 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} wide />
-      <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <div className="max-w-3xl">
-          <Panel
-            code={section.subjectCode}
-            suffix={`GR ${section.sectionNumber}`}
-            title="Sábana de notas"
-            headingLevel={1}
-          >
-            <p>Todas las notas del grupo, publicadas o no. Para cambiar una nota, abre la actividad y califica desde allí.</p>
-            <p className="text-sm text-ink-muted">
-              «Acumulado» es lo que ve cada estudiante: solo cuenta lo publicado. «Definitiva» cuenta todo lo calificado.
-            </p>
+      <SectionShell name={loaderData.name} section={section} current="sabana">
+        <PageHeader title="Sábana de notas">
+          <p>Todas las notas, publicadas o no. «Acumulado» es lo que ve cada estudiante: solo cuenta lo publicado. «Definitiva» cuenta todo lo calificado.</p>
             {planOff && (
               <p className="font-semibold text-alert">
                 El plan de evaluación suma {formatPercent(book.planTotal)}, no 100{NBSP}%: la definitiva no es confiable hasta
@@ -98,8 +82,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                 </Link>
               </p>
             )}
-          </Panel>
-        </div>
+        </PageHeader>
 
         {book.rows.length === 0 ? (
           <p className="mt-8 text-ink-muted">Este grupo no tiene estudiantes en la lista de clase.</p>
@@ -230,12 +213,12 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                             </Fragment>
                             ),
                           )}
-                          <td className={`${CATEGORY_EDGE} px-2 py-2 text-right font-bold`}>
+                          <td className={`${CATEGORY_EDGE} px-2 py-2 text-right font-semibold`}>
                             <Grade fixed={r.periods[p.id]?.grade ?? null} incomplete={!r.periods[p.id]?.complete} />
                           </td>
                         </Fragment>
                       ))}
-                      <td className={`${PERIOD_EDGE} px-3 py-2 text-right font-bold`}>
+                      <td className={`${PERIOD_EDGE} px-3 py-2 text-right font-semibold`}>
                         {formatGrade(r.current.points)}
                         <span className="block text-xs font-normal whitespace-nowrap text-ink-muted">
                           {r.current.evaluatedPercent}
@@ -263,8 +246,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
             </p>
           </>
         )}
-      </main>
-      <SiteFooter wide />
+      </SectionShell>
     </>
   );
 }

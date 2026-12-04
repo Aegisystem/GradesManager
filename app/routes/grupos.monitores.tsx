@@ -3,11 +3,8 @@ import { useEffect, useRef } from "react";
 import { data, Form, useNavigation } from "react-router";
 
 import type { Route } from "./+types/grupos.monitores";
-import { BackLink } from "~/components/back-link";
 import { Field, Notice, PrimaryButton, SecondaryButton } from "~/components/form";
-import { Panel } from "~/components/panel";
-import { SiteFooter } from "~/components/site-footer";
-import { SiteHeader } from "~/components/site-header";
+import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
 import { assignActivities, inviteAssistant, listAssistants, removeAssistant } from "~/services/assistants.server";
 import { Forbidden } from "~/services/forbidden";
@@ -70,21 +67,13 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
 
   return (
     <>
-      <SiteHeader signedInName={loaderData.name} />
-      <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <BackLink to={`/grupos/${section.id}`}>
-          {section.subjectCode} · Gr {section.sectionNumber}
-        </BackLink>
-        <Panel code={section.subjectCode} suffix={`GR ${section.sectionNumber}`} title="Monitores" headingLevel={1}>
-          <p>Un monitor califica las actividades que le asignes, mientras no estén publicadas, y puede tomar asistencia.</p>
-          <p className="text-sm text-ink-muted">
-            No puede publicar, modificar notas publicadas, cambiar pesos ni ver acumulados, definitivas o historial. Entra con
-            su cuenta de Google usando el correo que escribas aquí.
-          </p>
-        </Panel>
+      <SectionShell name={loaderData.name} section={section} current="monitores">
+        <PageHeader title="Monitores">
+          <p>Califican las actividades que les asignes, mientras no estén publicadas, y toman asistencia.</p>
+        </PageHeader>
 
         <section className="mt-8 space-y-3" aria-labelledby="invitar">
-          <h2 id="invitar" className="text-xl font-bold">
+          <h2 id="invitar" className="text-lg font-semibold">
             Invitar monitor
           </h2>
           <Form ref={inviteRef} method="post" noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -105,14 +94,14 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
         </section>
 
         <section className="mt-10 space-y-4" aria-labelledby="actuales">
-          <h2 id="actuales" className="text-xl font-bold">
+          <h2 id="actuales" className="text-lg font-semibold">
             Monitores del grupo
           </h2>
           {assistants.length === 0 && <p className="text-ink-muted">Este grupo aún no tiene monitores.</p>}
           {assistants.map((a) => (
             <article key={a.id} className="space-y-3 rounded-md border border-rule bg-panel p-4" aria-label={`Monitor ${a.email}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-bold break-all">{a.email}</p>
+                <p className="font-semibold break-all">{a.email}</p>
                 <Form method="post">
                   <input type="hidden" name="intent" value="remove" />
                   <input type="hidden" name="id" value={a.id} />
@@ -160,8 +149,7 @@ export default function Monitores({ loaderData, actionData }: Route.ComponentPro
             </article>
           ))}
         </section>
-      </main>
-      <SiteFooter />
+      </SectionShell>
     </>
   );
 }
