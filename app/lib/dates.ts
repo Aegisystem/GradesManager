@@ -35,3 +35,10 @@ const MOMENT = new Intl.DateTimeFormat("es-CO", {
 export function formatMoment(moment: Date): string {
   return MOMENT.format(moment);
 }
+
+const SHORT_DAY = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** A calendar date stored as YYYY-MM-DD, short: "lun 15 feb". */
+export function formatShortDate(isoDate: string): string {
+  return SHORT_DAY.format(new Date(`${isoDate}T00:00:00Z`)).replace(/[.,]/g, "").replace(" de ", " ");
+}

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T12:00:00Z",
+  "generatedAt": "2026-12-04T18:00:00Z",
   "title": "Design System: GradesManager",
   "extensions": {
     "colorMeta": {
       "ground": {
         "role": "neutral",
-        "displayName": "Paper"
+        "displayName": "Desk Grey"
       },
       "panel": {
         "role": "neutral",
-        "displayName": "Panel"
+        "displayName": "Sheet"
       },
       "subtle": {
         "role": "neutral",
@@ -34,7 +34,7 @@
       },
       "accent": {
         "role": "primary",
-        "displayName": "Institutional Blue"
+        "displayName": "Institutional Navy"
       },
       "accent-soft": {
         "role": "primary",
@@ -47,16 +47,32 @@
       "alert": {
         "role": "secondary",
         "displayName": "Alert Red"
+      },
+      "masthead": {
+        "role": "primary",
+        "displayName": "Masthead Navy"
       }
     },
     "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home title, serif."
+      },
       "page-title": {
         "displayName": "Page title",
-        "purpose": "Panel heading level 1; 1.5rem below 640px."
+        "purpose": "PageHeader and student panel h1, serif."
       },
-      "panel-title": {
-        "displayName": "Panel title",
-        "purpose": "Panel and section headings."
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "h2 on a page and corte headings, serif."
+      },
+      "subject": {
+        "displayName": "Subject",
+        "purpose": "Subject name in serif small caps on fichas, sidebar and the student panel."
+      },
+      "code-line": {
+        "displayName": "Code line",
+        "purpose": "22A57 · GRUPO 01 · 2027A, tracked, accent; the only label above a heading."
       },
       "figure": {
         "displayName": "Figure",
@@ -73,27 +89,29 @@
     },
     "themes": {
       "light": {
-        "ground": "#ffffff",
+        "ground": "#f1f3f5",
         "panel": "#ffffff",
-        "subtle": "#f3f4f6",
+        "subtle": "#f5f6f8",
         "ink": "#1b1f24",
         "ink-muted": "#59616d",
         "rule": "#dfe2e6",
         "rule-strong": "#8b929c",
         "accent": "#1f3c6e",
         "accent-soft": "#eaf0f8",
+        "masthead": "#1f3c6e",
         "focus": "#1f3c6e"
       },
       "dark": {
-        "ground": "#131518",
-        "panel": "#1a1d21",
-        "subtle": "#22262b",
+        "ground": "#0f1114",
+        "panel": "#181b1f",
+        "subtle": "#20242a",
         "ink": "#e6e8eb",
         "ink-muted": "#a4abb5",
-        "rule": "#2f343b",
+        "rule": "#2c3138",
         "rule-strong": "#6b737e",
         "accent": "#9dbaf0",
-        "accent-soft": "#1f2a3b",
+        "accent-soft": "#1c2738",
+        "masthead": "#15253f",
         "focus": "#9dbaf0"
       },
       "selection": "System by default; Claro / Oscuro / Sistema picker in the footer sets data-theme on <html>, saved in localStorage."
@@ -104,6 +122,11 @@
         "name": "route-dim",
         "value": "instant colour swap to ink-muted, no transition",
         "purpose": "Student grades page: while one activity is open, the others step back to muted ink."
+      },
+      {
+        "name": "ficha-hover",
+        "value": "border colour rule → rule-strong, 150ms",
+        "purpose": "Home fichas: the whole ficha is one link."
       }
     ],
     "focus": [
@@ -119,9 +142,14 @@
         "value": "640px"
       },
       {
-        "name": "wide-column",
-        "value": "72rem (max-w-6xl)",
-        "note": "Not a breakpoint: the container width for wide-table pages (grading grid, gradebook); header, main and footer widen together. Every other page keeps 48rem."
+        "name": "lg",
+        "value": "1024px",
+        "note": "Section sidebar appears; home fichas go two per row."
+      },
+      {
+        "name": "wide-frame",
+        "value": "80rem (max-w-7xl)",
+        "note": "Not a breakpoint: masthead, home and section pages share this frame; student and legal pages keep 48rem."
       }
     ],
     "overlays": [

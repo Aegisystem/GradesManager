@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { displayName } from "~/lib/display-name";
+
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -51,14 +53,17 @@ export function SectionShell({
       <SiteHeader signedInName={name} wide />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
         <aside className="border-b border-rule pt-4 lg:sticky lg:top-0 lg:max-h-screen lg:self-start lg:overflow-y-auto lg:border-b-0 lg:pt-8">
-          <Link to="/inicio" className="text-sm text-ink-muted hover:text-ink">
+          <Link to="/inicio" className="inline-flex items-center gap-1.5 text-sm text-ink-muted no-underline hover:text-ink">
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 3.5 5.5 8l4.5 4.5" />
+            </svg>
             Tus grupos
           </Link>
-          <p className="mt-2 leading-snug font-semibold text-balance">{section.subjectName}</p>
-          <p className="text-sm text-ink-muted">
-            {section.subjectCode} · GR {section.sectionNumber}
+          <p className="mt-3 text-xs font-semibold tracking-[0.08em] text-accent">
+            {section.subjectCode} · GRUPO {section.sectionNumber}
             {section.termCode && ` · ${section.termCode}`}
           </p>
+          <p className="mt-1 font-serif text-lg leading-snug font-semibold text-balance [font-variant-caps:small-caps]">{displayName(section.subjectName)}</p>
           {nav && (
             <nav aria-label={`Páginas de ${section.subjectCode} GR ${section.sectionNumber}`} className="-mx-4 mt-3 overflow-x-auto px-4 lg:mx-0 lg:mt-6 lg:px-0">
               <ul className="flex gap-1 pb-2 lg:flex-col lg:pb-0">
@@ -70,7 +75,7 @@ export function SectionShell({
                         to={`/grupos/${section.id}${path ? `/${path}` : ""}`}
                         aria-current={active ? "page" : undefined}
                         className={`flex min-h-10 items-center rounded-md px-3 text-sm whitespace-nowrap no-underline ${
-                          active ? "bg-subtle font-semibold text-ink" : "text-ink-muted hover:bg-subtle hover:text-ink"
+                          active ? "bg-panel font-semibold text-ink ring-1 ring-rule" : "text-ink-muted hover:bg-panel hover:text-ink"
                         }`}
                       >
                         {label}
@@ -82,7 +87,10 @@ export function SectionShell({
             </nav>
           )}
         </aside>
-        <main className="min-w-0 pt-6 lg:pt-8">{children}</main>
+        {/* The page is one sheet on the desk. */}
+        <main className="min-w-0 pt-6 lg:pt-8">
+          <div className="rounded-lg border border-rule bg-panel px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">{children}</div>
+        </main>
       </div>
       <SiteFooter wide />
     </>
@@ -97,7 +105,7 @@ export function PageHeader({ title, actions, children }: { title: string; action
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule pb-4">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-tight font-semibold text-balance">{title}</h1>
+        <h1 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] text-balance">{title}</h1>
         {children && <div className="mt-1.5 space-y-1 text-sm text-ink-muted">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

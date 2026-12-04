@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GradesManager · tres direcciones para «Tus grupos»</title>
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/archivo/wdth.css" />
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/source-serif-4/opsz.css" />
+<style>
+  /* Decision page only. Invented data; no real people. */
+  :root { --navy: #1f3c6e; --navy-ink: #162c52; --ink: #1b1f24; --muted: #59616d; --rule: #dfe2e6; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Archivo Variable", system-ui, sans-serif; background: #e9ebef; color: var(--ink); padding: 32px 0 80px; font-variant-numeric: tabular-nums; }
+  .intro { max-width: 1280px; margin: 0 auto 20px; padding: 0 24px; }
+  .intro h1 { font-size: 22px; font-weight: 600; }
+  .intro p { color: var(--muted); margin-top: 4px; }
+  .label { max-width: 1280px; margin: 40px auto 10px; padding: 0 24px; display: flex; gap: 12px; align-items: baseline; }
+  .label b { font-size: 18px; white-space: nowrap; }
+  .label span { color: var(--muted); }
+  .stage { width: 100%; overflow: hidden; }
+  .frame { width: 1280px; height: 720px; margin: 0 auto; overflow: hidden; border-radius: 10px; box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 8px 30px rgb(0 0 0 / .08); transform-origin: top left; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+
+  /* ---------- A · Acta ---------- */
+  .A { background: #f3f4f6; height: 100%; }
+  .A .mast { background: var(--navy); color: #fff; height: 60px; }
+  .A .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .A .mast .wrap { display: flex; align-items: center; justify-content: space-between; height: 100%; }
+  .A .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+  .A .who { display: flex; align-items: center; gap: 12px; font-size: 14px; color: rgb(255 255 255 / .82); }
+  .A .avatar { width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / .14); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; }
+  .A .who a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .A .head { display: flex; align-items: flex-end; justify-content: space-between; padding: 40px 0 24px; }
+  .A h2 { font-family: "Source Serif 4 Variable", Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em; }
+  .A .head p { color: var(--muted); margin-top: 4px; }
+  .A .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+  .A .btn.out { border: 1px solid #b9bec7; background: #fff; }
+  .A .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .A .card { background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .A .card .top { padding: 20px 24px 18px; border-bottom: 1px solid var(--rule); }
+  .A .code { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--navy); }
+  .A .subj { font-family: "Source Serif 4 Variable", Georgia, serif; font-size: 24px; font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .02em; margin-top: 6px; }
+  .A .facts { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .A .facts div { padding: 14px 24px; border-right: 1px solid var(--rule); }
+  .A .facts div:last-child { border-right: 0; }
+  .A .facts dt { font-size: 12px; color: var(--muted); }
+  .A .facts dd { font-size: 20px; font-weight: 600; margin-top: 2px; }
+  .A .facts dd.warn { color: #b42318; }
+  .A .foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; background: #fafbfc; border-top: 1px solid var(--rule); font-size: 14px; }
+  .A .foot nav { display: flex; gap: 20px; font-weight: 600; color: var(--muted); }
+  .A .foot .go { color: #fff; background: var(--navy); height: 34px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+  /* ---------- B · Señalética ---------- */
+  .B { background: #fff; height: 100%; }
+  .B .bar { border-bottom: 3px solid var(--navy); height: 64px; }
+  .B .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .B .bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 100%; }
+  .B .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 19px; font-stretch: 118%; letter-spacing: -0.01em; }
+  .B .brand i { width: 32px; height: 32px; background: var(--navy); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 15px; font-stretch: 125%; border-radius: 4px; }
+  .B .who { font-size: 14px; color: var(--muted); display: flex; gap: 16px; }
+  .B .who a { color: var(--navy); font-weight: 600; }
+  .B .head { display: flex; align-items: flex-end; justify-content: space-between; padding: 44px 0 20px; border-bottom: 1px solid var(--rule); }
+  .B h2 { font-size: 40px; font-weight: 700; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1; }
+  .B .head p { color: var(--muted); margin-top: 8px; }
+  .B .btn { height: 42px; padding: 0 18px; border: 2px solid var(--navy); color: var(--navy); font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; border-radius: 4px; }
+  .B .row { display: grid; grid-template-columns: 112px 1fr auto; gap: 0 28px; align-items: stretch; border-bottom: 1px solid var(--rule); padding: 22px 0; }
+  .B .tile { background: var(--navy); color: #fff; border-radius: 4px; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 12px; height: 104px; }
+  .B .tile small { font-size: 12px; font-weight: 600; letter-spacing: .1em; opacity: .8; }
+  .B .tile b { font-size: 52px; line-height: .9; font-weight: 700; font-stretch: 125%; letter-spacing: -0.02em; }
+  .B .subj { font-size: 20px; font-weight: 700; letter-spacing: .04em; font-stretch: 112%; }
+  .B .meta { color: var(--muted); margin-top: 6px; font-size: 15px; }
+  .B .chips { display: flex; gap: 8px; margin-top: 14px; }
+  .B .chip { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef1f5; }
+  .B .chip.ok { background: #e3f1e9; color: #1c7a49; }
+  .B .chip.warn { background: #fbe9e7; color: #b42318; }
+  .B .links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; align-content: center; font-weight: 700; color: var(--navy); font-size: 15px; }
+  .B .links a { display: flex; align-items: center; gap: 8px; }
+
+  /* ---------- C · Panel estándar ---------- */
+  .C { background: #f5f6f8; height: 100%; }
+  .C .bar { background: #fff; height: 60px; border-bottom: 1px solid #e6e8ec; }
+  .C .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .C .bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 100%; }
+  .C .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+  .C .brand i { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(#2a4d8a, #1f3c6e); }
+  .C .who { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .C .avatar { width: 32px; height: 32px; border-radius: 50%; background: #e1e7f2; color: var(--navy); display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+  .C .head { display: flex; align-items: center; justify-content: space-between; padding: 36px 0 22px; }
+  .C h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+  .C .btn { height: 40px; padding: 0 16px; border-radius: 8px; background: var(--navy); color: #fff; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; }
+  .C .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .C .stat { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08); }
+  .C .stat dt { color: var(--muted); font-size: 13px; }
+  .C .stat dd { font-size: 26px; font-weight: 600; margin-top: 4px; }
+  .C .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .C .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08); display: grid; grid-template-columns: 44px 1fr; gap: 14px; }
+  .C .ico { width: 44px; height: 44px; border-radius: 10px; background: #e7edf7; color: var(--navy); display: grid; place-items: center; font-weight: 700; }
+  .C .subj { font-weight: 600; font-size: 16px; }
+  .C .meta { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .C .tags { display: flex; gap: 6px; margin-top: 10px; }
+  .C .tag { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #f0f2f5; }
+  .C .tag.warn { background: #fdecea; color: #b42318; }
+  .C .acts { grid-column: 1 / -1; display: flex; gap: 8px; border-top: 1px solid #eef0f3; padding-top: 14px; }
+  .C .acts a { font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 6px; background: #f3f5f8; }
+</style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Tres direcciones para «Tus grupos»</h1>
+    <p>Las tres son serias y usan el azul institucional. Datos inventados. Cada una se lleva a todas las pantallas, en claro y oscuro.</p>
+  </div>
+
+  <!-- A -->
+  <div class="label"><b>A · Acta</b><span>Como el acta de calificaciones: banda azul arriba, títulos con serifa, cada grupo es una ficha con sus datos.</span></div>
+  <div class="stage"><div class="frame">
+    <div class="A">
+      <header class="mast"><div class="wrap">
+        <span class="brand">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="1.6"><path d="M4 2.8h10l4 4v12.4H4z"/><path d="M14 2.8v4h4" /><path d="M7.5 10.5h7M7.5 13.5h7M7.5 16.5h4" stroke-linecap="round"/></svg>
+          GradesManager
+        </span>
+        <span class="who"><span class="avatar">DP</span>Docente de Prueba <a href="#">Salir</a></span>
+      </div></header>
+      <main class="wrap">
+        <div class="head">
+          <div><h2>Tus grupos</h2><p>Periodo 2026B · 2 grupos</p></div>
+          <a class="btn out" href="#">Cargar grupos (MATR43)</a>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <div class="top"><p class="code">22A57 · GRUPO 01</p><p class="subj">INGENIERIA DE SOFTWARE</p></div>
+            <dl class="facts"><div><dt>Estudiantes</dt><dd>21</dd></div><div><dt>Plan</dt><dd>100 %</dd></div><div><dt>Próxima sesión</dt><dd>mar 9 feb</dd></div></dl>
+            <div class="foot"><nav><a href="#">Plan</a><a href="#">Asistencia</a><a href="#">Lista</a></nav><a class="go" href="#">Abrir sábana →</a></div>
+          </article>
+          <article class="card">
+            <div class="top"><p class="code">22A57 · GRUPO 02</p><p class="subj">INGENIERIA DE SOFTWARE</p></div>
+            <dl class="facts"><div><dt>Estudiantes</dt><dd>19</dd></div><div><dt>Plan</dt><dd class="warn">80 %</dd></div><div><dt>Próxima sesión</dt><dd>jue 11 feb</dd></div></dl>
+            <div class="foot"><nav><a href="#">Plan</a><a href="#">Asistencia</a><a href="#">Lista</a></nav><a class="go" href="#">Abrir sábana →</a></div>
+          </article>
+        </div>
+      </main>
+    </div>
+  </div></div>
+
+  <!-- B -->
+  <div class="label"><b>B · Señalética</b><span>Como los letreros del campus: el número de grupo grande en una placa azul, títulos anchos y firmes.</span></div>
+  <div class="stage"><div class="frame">
+    <div class="B">
+      <header class="bar"><div class="wrap">
+        <span class="brand"><i>G</i>GradesManager</span>
+        <span class="who">Docente de Prueba <a href="#">Salir</a></span>
+      </div></header>
+      <main class="wrap">
+        <div class="head">
+          <div><h2>Tus grupos</h2><p>Periodo 2026B</p></div>
+          <a class="btn" href="#">Cargar grupos (MATR43)</a>
+        </div>
+        <div class="row">
+          <div class="tile"><small>GRUPO</small><b>01</b></div>
+          <div><p class="subj">INGENIERIA DE SOFTWARE</p><p class="meta">22A57 · 21 estudiantes · próxima sesión mar 9 feb</p><div class="chips"><span class="chip ok">Plan completo</span><span class="chip">3 actividades publicadas</span></div></div>
+          <nav class="links"><a href="#">Sábana →</a><a href="#">Plan →</a><a href="#">Asistencia →</a><a href="#">Lista →</a></nav>
+        </div>
+        <div class="row">
+          <div class="tile"><small>GRUPO</small><b>02</b></div>
+          <div><p class="subj">INGENIERIA DE SOFTWARE</p><p class="meta">22A57 · 19 estudiantes · próxima sesión jue 11 feb</p><div class="chips"><span class="chip warn">Plan en 80 %</span><span class="chip">Sin publicar</span></div></div>
+          <nav class="links"><a href="#">Sábana →</a><a href="#">Plan →</a><a href="#">Asistencia →</a><a href="#">Lista →</a></nav>
+        </div>
+      </main>
+    </div>
+  </div></div>
+
+  <!-- C -->
+  <div class="label"><b>C · Panel estándar</b><span>Lo que hacen la mayoría de apps: fondo gris, tarjetas con sombra suave, resumen arriba.</span></div>
+  <div class="stage"><div class="frame">
+    <div class="C">
+      <header class="bar"><div class="wrap">
+        <span class="brand"><i></i>GradesManager</span>
+        <span class="who"><span class="avatar">DP</span>Docente de Prueba</span>
+      </div></header>
+      <main class="wrap">
+        <div class="head"><h2>Tus grupos</h2><a class="btn" href="#">Cargar grupos</a></div>
+        <dl class="stats"><div class="stat"><dt>Grupos</dt><dd>2</dd></div><div class="stat"><dt>Estudiantes</dt><dd>40</dd></div><div class="stat"><dt>Actividades publicadas</dt><dd>3</dd></div></dl>
+        <div class="grid">
+          <article class="card"><span class="ico">01</span><div><p class="subj">Ingeniería de Software</p><p class="meta">22A57 · Grupo 01 · 21 estudiantes</p><div class="tags"><span class="tag">Plan 100 %</span><span class="tag">Próxima: mar 9 feb</span></div></div><div class="acts"><a href="#">Sábana</a><a href="#">Plan</a><a href="#">Asistencia</a><a href="#">Lista</a></div></article>
+          <article class="card"><span class="ico">02</span><div><p class="subj">Ingeniería de Software</p><p class="meta">22A57 · Grupo 02 · 19 estudiantes</p><div class="tags"><span class="tag warn">Plan 80 %</span><span class="tag">Próxima: jue 11 feb</span></div></div><div class="acts"><a href="#">Sábana</a><a href="#">Plan</a><a href="#">Asistencia</a><a href="#">Lista</a></div></article>
+        </div>
+      </main>
+    </div>
+  </div></div>
+
+<script>
+  // Fit each 1280px frame to the window width.
+  function fit() {
+    const s = Math.min(1, (window.innerWidth - 32) / 1280);
+    document.querySelectorAll(".frame").forEach((f) => {
+      f.style.transform = `scale(${s})`;
+      f.parentElement.style.height = 720 * s + "px";
+      f.style.marginLeft = s < 1 ? "16px" : "auto";
+    });
+  }
+  addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>

@@ -102,7 +102,7 @@ export default function Periodos({ loaderData, actionData }: Route.ComponentProp
   return (
     <div className="space-y-8">
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Crear periodo</h2>
+        <h2 className="font-serif text-lg font-semibold">Crear periodo</h2>
         <p className="max-w-[60ch] text-ink-muted">
           Las sesiones de cada grupo se generan entre la fecha de inicio y la de fin del periodo.
         </p>
@@ -116,7 +116,7 @@ export default function Periodos({ loaderData, actionData }: Route.ComponentProp
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Periodos ({loaderData.terms.length})</h2>
+        <h2 className="font-serif text-lg font-semibold">Periodos ({loaderData.terms.length})</h2>
         {loaderData.terms.length === 0 ? (
           <p className="text-ink-muted">Todavía no hay periodos. Crea el primero arriba.</p>
         ) : (

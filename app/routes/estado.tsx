@@ -26,7 +26,7 @@ export async function loader() {
 export default function Estado({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-      <h1 className="text-3xl font-semibold">Estado del servicio</h1>
+      <h1 className="font-serif text-3xl font-semibold">Estado del servicio</h1>
       <p className="text-sm text-gray-500">
         Estado de la base: <span data-testid="db-status">{loaderData.status}</span>
       </p>

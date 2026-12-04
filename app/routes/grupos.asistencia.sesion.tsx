@@ -6,6 +6,7 @@ import type { Route } from "./+types/grupos.asistencia.sesion";
 import { Notice, PrimaryButton } from "~/components/form";
 import { PageHeader, SectionShell } from "~/components/section-shell";
 import { getDb } from "~/db/client";
+import { displayName } from "~/lib/display-name";
 import { formatCalendarDate } from "~/lib/dates";
 import { getSessionSheet, saveAttendance, setExcused } from "~/services/attendance.server";
 import { Forbidden } from "~/services/forbidden";
@@ -115,7 +116,7 @@ export default function TomarAsistencia({ loaderData, actionData }: Route.Compon
                       className="size-6 accent-[var(--accent)]"
                     />
                     <span className="min-w-0">
-                      <span className={`block font-semibold ${isAbsent ? "text-alert" : ""}`}>{s.name}</span>
+                      <span className={`block font-semibold ${isAbsent ? "text-alert" : ""}`}>{displayName(s.name)}</span>
                       <span className="block text-xs text-ink-muted">
                         {s.code} · {isAbsent ? "faltó" : "presente"}
                       </span>

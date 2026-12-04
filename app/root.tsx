@@ -8,6 +8,7 @@ import {
 } from "react-router";
 
 import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/source-serif-4/opsz.css";
 
 import type { Route } from "./+types/root";
 import { SiteFooter } from "./components/site-footer";
@@ -22,8 +23,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#131518" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#1f3c6e" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#15253f" media="(prefers-color-scheme: dark)" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Meta />
         <Links />
