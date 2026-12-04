@@ -8,6 +8,8 @@ import { Forbidden } from "./forbidden";
 import { getGradingSheet, saveGradeRow } from "./grading.server";
 import { listSectionHistory } from "./history.server";
 import * as plan from "./plan.server";
+import { getMyGrades, publishActivity } from "./publishing.server";
+import { getGradebook } from "./section-grades.server";
 import { importRoster, listMySections } from "./sections.server";
 import { inviteTeacher } from "./teachers.server";
 import { createTerm } from "./terms.server";
@@ -264,6 +266,89 @@ describe("saveGradeRow", () => {
       ["first-grade", rows.carla, null, null],
       ["first-grade", rows.bruno, null, null],
     ]);
+  });
+});
+
+describe("Exempt («No cuenta»)", () => {
+  /** A second activity in the same group, so the first one can stop counting for a student. */
+  async function sibling() {
+    const [c1] = (await plan.getPlan(ctx)).periods;
+    const id = ok(await plan.addActivity(ctx, { categoryId: c1.categories[0].id, name: "Parcial 1", briefUrl: "" })).id;
+    const only = ok(await plan.addCriterion(ctx, id, { name: "Único", weight: "100", kind: "scale", maxPoints: "" })).id;
+    return { id, only };
+  }
+  const rowOf = async (id: string) => (await getGradingSheet(ctx, activityId)).rows.find((r) => r.enrollmentId === id)!;
+
+  it("takes the activity out of the student's group average, and keeps the criteria for when the mark is removed", async () => {
+    const other = await sibling();
+    ok(await saveGradeRow(ctx, other.id, rows.ana, { ...blank, values: { [other.only]: "4" } }, "u1"));
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "2" } }, "u1"));
+    // Like Not Submitted, the mark leaves the criteria as they are: values sent with it are not saved.
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "x" }, exempt: true }, "u1"));
+    expect(await rowOf(rows.ana)).toMatchObject({ exempt: true, grade: { state: "exempt" } });
+
+    // The group averages only Parcial 1 for Ana: 4.00, and Parciales is the whole plan.
+    const book = await getGradebook(ctx);
+    const ana = book.rows.find((r) => r.enrollmentId === rows.ana)!;
+    expect(ana.exempt).toEqual([activityId]);
+    expect(ana.activities[activityId]).toBeNull();
+    expect(ana.final).toEqual({ grade: "4.00", complete: true });
+
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, exempt: false }, "u1"));
+    // Práctico 2 → 2 · 0.75 = 1.50; Teórico empty counts as 0.
+    expect((await rowOf(rows.ana)).grade).toEqual({ state: "graded", fixed: "1.50" });
+  });
+
+  it("is only for activities in a group, and leaves at least one that counts", async () => {
+    // Parcial 2 is the only activity of Parciales.
+    expect(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, exempt: true }, "u1")).toEqual({
+      ok: false,
+      errors: { row: "Al menos una actividad del grupo debe contar para el promedio de este estudiante." },
+    });
+    const [c1] = (await plan.getPlan(ctx)).periods;
+    const single = ok(await plan.addStandaloneActivity(ctx, { periodId: c1.id, name: "Quiz", weight: "0" })).id;
+    expect(await saveGradeRow(ctx, single, rows.ana, { ...blank, exempt: true }, "u1")).toEqual({
+      ok: false,
+      errors: { row: "Solo una actividad de un grupo puede quedar por fuera del promedio." },
+    });
+    const other = await sibling();
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, exempt: true }, "u1"));
+    expect(await saveGradeRow(ctx, other.id, rows.ana, { ...blank, exempt: true }, "u1")).toMatchObject({ ok: false });
+    // Another student's marks do not count against Bruno.
+    ok(await saveGradeRow(ctx, other.id, rows.bruno, { ...blank, exempt: true }, "u1"));
+  });
+
+  it("is not Pending when publishing, and the student sees it does not count", async () => {
+    await sibling();
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, exempt: true }, "u1"));
+    expect(await publishActivity(ctx, activityId, "u1")).toEqual({ ok: true, pending: 2 });
+    const mine = await getMyGrades({ db, actor: nobody, person: { email: "ana@example.edu", emailVerified: true }, sectionId: ctx.sectionId });
+    expect(mine.activities[0].grade).toEqual({ state: "exempt" });
+    expect(mine.activities[0].criteria.map((c) => c.shown)).toEqual(["—", "—"]);
+  });
+
+  it("after publishing, is a first grade for a Pending student and an Amendment otherwise", async () => {
+    await sibling();
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, values: { [criteria.practico]: "3" } }, "u1"));
+    await db.update(activity).set({ publishedAt: new Date() }).where(eq(activity.id, activityId));
+
+    // Bruno was Pending: marking him needs no reason, but History records it.
+    ok(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, exempt: true }, "u1"));
+    // Ana had a grade: it needs a reason.
+    expect(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, exempt: true }, "u1")).toMatchObject({ ok: false, errors: { reason: expect.any(String) } });
+    ok(await saveGradeRow(ctx, activityId, rows.ana, { ...blank, exempt: true, reason: "Incapacidad médica" }, "u1"));
+    // Taking the mark off a published row is a change too.
+    expect(await saveGradeRow(ctx, activityId, rows.bruno, { ...blank, values: { [criteria.practico]: "4" } }, "u1")).toMatchObject({
+      ok: false,
+      errors: { reason: expect.any(String) },
+    });
+
+    const entries = await listSectionHistory(ctx);
+    expect(entries.map((e) => [e.kind, e.enrollmentId])).toEqual([
+      ["amendment", rows.ana],
+      ["first-grade", rows.bruno],
+    ]);
+    expect(entries[0].details).toMatchObject({ before: { grade: "2.25" }, after: { grade: null, exempt: true } });
   });
 });
 

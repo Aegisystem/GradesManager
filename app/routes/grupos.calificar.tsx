@@ -126,6 +126,7 @@ export async function action({ request, params }: Route.ActionArgs): Promise<Gra
         values,
         late: form.get("late") === "true",
         notSubmitted: form.get("notSubmitted") === "true",
+        exempt: form.get("exempt") === "true",
         feedback: String(form.get("feedback") ?? ""),
         reason: form.has("reason") ? String(form.get("reason")) : undefined,
       },
@@ -189,12 +190,15 @@ function GradeRow({
   announce,
   onStatusChange,
   onPendingChange,
+  inGroup,
 }: {
   closed: boolean;
   activityId: string;
   row: Row;
   criteria: Criterion[];
   requiresOnTime: boolean;
+  /** Only an activity in a group can be Exempt («No cuenta») for a student. */
+  inGroup: boolean;
   published: boolean;
   announce: (message: string) => void;
   onStatusChange: (enrollmentId: string, status: RowStatus) => void;
@@ -206,6 +210,7 @@ function GradeRow({
   );
   const [late, setLate] = useState(row.late);
   const [notSubmitted, setNotSubmitted] = useState(row.notSubmitted);
+  const [exempt, setExempt] = useState(row.exempt);
   const [feedback, setFeedback] = useState(row.feedback);
   // Edits since the last confirmed save; a row is clean only when the server confirmed its latest version.
   const [version, setVersion] = useState(0);
@@ -222,10 +227,10 @@ function GradeRow({
   const [reason, setReason] = useState("");
   const locked = closed || (amendable && !amending);
   // The row as the server last confirmed it, so «Cancelar» can put it back.
-  const saved = useRef({ values, late, notSubmitted, feedback });
+  const saved = useRef({ values, late, notSubmitted, exempt, feedback });
   const sent = useRef(saved.current);
   // A team grade can reach this row from the server: take it, unless the teacher is editing the row right now.
-  const serverRow = JSON.stringify([row.values, row.late, row.notSubmitted, row.feedback, row.grade]);
+  const serverRow = JSON.stringify([row.values, row.late, row.notSubmitted, row.exempt, row.feedback, row.grade]);
   const lastServerRow = useRef(serverRow);
   useEffect(() => {
     if (serverRow === lastServerRow.current) return;
@@ -235,11 +240,13 @@ function GradeRow({
       values: Object.fromEntries(criteria.map((c) => [c.id, valueInput(row.values[c.id] ?? null)])),
       late: row.late,
       notSubmitted: row.notSubmitted,
+      exempt: row.exempt,
       feedback: row.feedback,
     };
     setValues(fresh.values);
     setLate(fresh.late);
     setNotSubmitted(fresh.notSubmitted);
+    setExempt(fresh.exempt);
     setFeedback(fresh.feedback);
     saved.current = fresh;
     setPendingOnServer(row.grade.state === "pending");
@@ -252,7 +259,8 @@ function GradeRow({
 
   // Live grade with the same engine as the server.
   const parsed = criteria.map((c) => [c.id, parseCriterionValue(values[c.id] ?? "", c)] as const);
-  const invalid: Record<string, string> = notSubmitted
+  // Not Submitted and Exempt leave the criteria as they are, so their cells are not checked.
+  const invalid: Record<string, string> = notSubmitted || exempt
     ? {}
     : Object.fromEntries(parsed.filter(([, p]) => !p.ok).map(([id, p]) => [id, (p as { error: string }).error]));
   const hasInvalid = Object.keys(invalid).length > 0;
@@ -264,9 +272,11 @@ function GradeRow({
       values: Object.fromEntries(parsed.map(([id, p]) => [id, p.ok ? p.value : null])),
       late: requiresOnTime && late,
       notSubmitted,
+      exempt,
       requiresOnTime,
     });
     if (result.state === "graded") shown = formatGrade(result.grade.toFixed(2));
+    else if (result.state === "exempt") shown = "No cuenta";
   }
   // A row with an invalid cell has no grade yet either.
   const pendingHere = shown === "Pendiente" || hasInvalid;
@@ -281,12 +291,13 @@ function GradeRow({
     setVersion((v) => v + 1);
   }
 
-  function save(flags?: Partial<{ late: boolean; notSubmitted: boolean }>, withReason?: string) {
+  function save(flags?: Partial<{ late: boolean; notSubmitted: boolean; exempt: boolean }>, withReason?: string) {
     if (locked) return;
     // While amending, nothing saves on its own: only «Guardar modificación» does, with the reason.
     if (amending && withReason === undefined) return;
     const nextNotSubmitted = flags?.notSubmitted ?? notSubmitted;
-    if (hasInvalid && !nextNotSubmitted) {
+    const nextExempt = flags?.exempt ?? exempt;
+    if (hasInvalid && !nextNotSubmitted && !nextExempt) {
       announce(`${row.name}: no se guardó. Corrige las celdas marcadas.`);
       return;
     }
@@ -296,16 +307,18 @@ function GradeRow({
       values: Object.fromEntries(parsed.map(([id, p]) => [id, p.ok ? p.value : null])),
       late: requiresOnTime && (flags?.late ?? late),
       notSubmitted: nextNotSubmitted,
+      exempt: nextExempt,
       requiresOnTime,
     });
     sentPending.current = nextGrade.state === "pending";
-    sent.current = { values, late: flags?.late ?? late, notSubmitted: nextNotSubmitted, feedback };
+    sent.current = { values, late: flags?.late ?? late, notSubmitted: nextNotSubmitted, exempt: nextExempt, feedback };
     fetcher.submit(
       {
         enrollmentId: row.enrollmentId,
         values: JSON.stringify(values),
         late: String(flags?.late ?? late),
         notSubmitted: String(nextNotSubmitted),
+        exempt: String(nextExempt),
         feedback,
         ...(withReason !== undefined ? { reason: withReason } : {}),
       },
@@ -347,6 +360,7 @@ function GradeRow({
     setValues(back.values);
     setLate(back.late);
     setNotSubmitted(back.notSubmitted);
+    setExempt(back.exempt);
     setFeedback(back.feedback);
     setVersion(savedVersion);
     setAmending(false);
@@ -379,7 +393,7 @@ function GradeRow({
               aria-label={`${c.name} de ${row.name}`}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              disabled={locked || notSubmitted}
+              disabled={locked || notSubmitted || exempt}
               value={values[c.id] ?? ""}
               onChange={(e) => {
                 const value = e.currentTarget.value;
@@ -402,7 +416,7 @@ function GradeRow({
             type="checkbox"
             aria-label={`${row.name} entregó tarde`}
             checked={late}
-            disabled={locked}
+            disabled={locked || exempt}
             onChange={(e) => {
               const checked = e.currentTarget.checked;
               edit(() => setLate(checked));
@@ -417,7 +431,7 @@ function GradeRow({
           type="checkbox"
           aria-label={`${row.name} no entregó`}
           checked={notSubmitted}
-          disabled={locked}
+          disabled={locked || exempt}
           onChange={(e) => {
             const checked = e.currentTarget.checked;
             edit(() => setNotSubmitted(checked));
@@ -426,10 +440,27 @@ function GradeRow({
           className="size-5 accent-[var(--ink)]"
         />
       </td>
+      {inGroup && (
+        <td className="px-2 py-2 text-center">
+          <input
+            type="checkbox"
+            aria-label={`${row.name}: no cuenta para su promedio`}
+            checked={exempt}
+            disabled={locked}
+            onChange={(e) => {
+              const checked = e.currentTarget.checked;
+              edit(() => setExempt(checked));
+              save({ exempt: checked });
+            }}
+            className="size-5 accent-[var(--ink)]"
+          />
+        </td>
+      )}
       <td className="px-3 py-2 text-right font-semibold tabular-nums">
-        <span className={shown === "Pendiente" ? "text-ink-muted" : ""}>{shown}</span>
-        {notSubmitted && <span className="block text-xs font-normal text-ink-muted">no entregó: 0</span>}
-        {!notSubmitted && late && requiresOnTime && <span className="block text-xs font-normal text-ink-muted">tarde: 0</span>}
+        <span className={`whitespace-nowrap ${shown === "Pendiente" || exempt ? "text-ink-muted" : ""}`}>{shown}</span>
+        {exempt && <span className="block text-xs font-normal text-ink-muted">fuera del promedio</span>}
+        {!exempt && notSubmitted && <span className="block text-xs font-normal text-ink-muted">no entregó: 0</span>}
+        {!exempt && !notSubmitted && late && requiresOnTime && <span className="block text-xs font-normal text-ink-muted">tarde: 0</span>}
       </td>
       <td className="px-2 py-2">
         <input
@@ -648,6 +679,12 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
                   <th scope="col" className="px-2 py-2 font-semibold">
                     No entregó
                   </th>
+                  {activity.inGroup && (
+                    <th scope="col" className="px-2 py-2 font-semibold">
+                      No cuenta
+                      <span className="block text-xs font-normal text-ink-muted">fuera del promedio</span>
+                    </th>
+                  )}
                   <th scope="col" className="px-3 py-2 text-right font-semibold">
                     Nota
                   </th>
@@ -667,6 +704,7 @@ export default function Calificar({ loaderData }: Route.ComponentProps) {
                     row={row}
                     criteria={activity.criteria}
                     requiresOnTime={activity.requiresOnTime}
+                    inGroup={activity.inGroup}
                     published={published}
                     closed={sheet.closed}
                     announce={announce}

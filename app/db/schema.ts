@@ -197,6 +197,8 @@ export const activityMark = sqliteTable(
     revision: text("revision"),
     updatedBy: text("updated_by").notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    // Exempt («No cuenta»): this activity leaves the student's group average. Last, as the migration appends it.
+    exempt: integer("exempt", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.activityId, t.enrollmentId] })],
 );

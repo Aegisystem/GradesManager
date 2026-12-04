@@ -44,8 +44,16 @@ const NBSP = " ";
  * A grade, or a dash while there is none. Every grade cell reserves the same
  * trailing slot for the "faltan notas" asterisk, so decimals line up down a column.
  */
-function Grade({ fixed, incomplete = false }: { fixed: string | null; incomplete?: boolean }) {
+function Grade({ fixed, incomplete = false, exempt = false }: { fixed: string | null; incomplete?: boolean; exempt?: boolean }) {
   const marked = fixed !== null && incomplete;
+  if (exempt) {
+    return (
+      <span className="text-xs whitespace-nowrap text-ink-muted">
+        no cuenta
+        <span aria-hidden="true" className="inline-block w-[0.6em]" />
+      </span>
+    );
+  }
   return (
     <span className="whitespace-nowrap">
       {fixed === null ? <span className="text-ink-muted">—</span> : formatGrade(fixed)}
@@ -204,7 +212,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                             <Fragment key={c.id}>
                               {c.activities.map((a, j) => (
                                 <td key={a.id} className={`${edge(j === 0, i)} px-2 py-2 text-right`}>
-                                  <Grade fixed={r.activities[a.id] ?? null} />
+                                  <Grade fixed={r.activities[a.id] ?? null} exempt={r.exempt.includes(a.id)} />
                                 </td>
                               ))}
                               <td className={`${edge(c.activities.length === 0, i)} px-2 py-2 text-right font-semibold`}>
@@ -242,7 +250,8 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
               </table>
             </div>
             <p className="mt-3 text-sm text-ink-muted">
-              — sin nota · * faltan notas: lo que falta cuenta como 0 en el grupo, el corte y la definitiva.
+              — sin nota · * faltan notas: lo que falta cuenta como 0 en el grupo, el corte y la definitiva · no cuenta: el grupo
+              se promedia sin esa actividad para ese estudiante.
             </p>
           </>
         )}

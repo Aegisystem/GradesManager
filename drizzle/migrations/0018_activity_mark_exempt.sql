@@ -1,0 +1,1 @@
+ALTER TABLE `activity_mark` ADD `exempt` integer DEFAULT false NOT NULL;

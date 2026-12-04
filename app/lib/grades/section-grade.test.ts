@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Ratio } from "./ratio";
-import { neededToPass, sectionGrade, withBonus, type PlanShape } from "./section-grade";
+import { EXEMPT, neededToPass, sectionGrade, withBonus, type PlanShape } from "./section-grade";
 
 // Corte 1: Parciales 30 % (two exams), Talleres 20 % (four workshops). Corte 2: Proyecto 50 % (one delivery).
 const plan: PlanShape = {
@@ -46,6 +46,28 @@ describe("sectionGrade", () => {
     const s = sectionGrade(plan, { p1: g(4), p2: null, t1: undefined });
     expect(s.points.toFixed(2)).toBe("0.60");
     expect(s.categories.get("parciales")).toMatchObject({ counted: 1, total: 2 });
+  });
+
+  it("averages a group over the activities that count for this student: an Exempt one leaves it", () => {
+    // Talleres 20 %: t4 does not count for this student, so each of t1–t3 carries 20 % / 3.
+    const s = sectionGrade(plan, { t1: g(5), t2: g(4), t3: g(3), t4: EXEMPT });
+    expect(s.categories.get("talleres")).toMatchObject({ counted: 3, total: 3 });
+    expect(s.categories.get("talleres")?.grade?.toFixed(2)).toBe("4.00");
+    // 0.2 × (5 + 4 + 3) / 3 = 0.80 points, and the whole 20 % is evaluated.
+    expect(s.points.toFixed(2)).toBe("0.80");
+    expect(s.evaluated.equals(g(20, 100))).toBe(true);
+    // Every activity of a period counted or Exempt: the period is complete once the others are in.
+    const all = sectionGrade(plan, { p1: g(4), p2: g(3), t1: g(5), t2: g(4), t3: g(3), t4: EXEMPT, e1: g(45, 10) });
+    expect(all.complete).toBe(true);
+    expect(all.periods.get("c1")?.complete).toBe(true);
+  });
+
+  it("still counts a Pending activity in a group as open next to an Exempt one", () => {
+    const s = sectionGrade(plan, { t1: g(5), t2: null, t4: EXEMPT });
+    // Three activities count; one is graded: (5 + 0 + 0) / 3.
+    expect(s.categories.get("talleres")).toMatchObject({ counted: 1, total: 3 });
+    expect(s.categories.get("talleres")?.grade?.toFixed(2)).toBe("1.67");
+    expect(s.open.equals(g(1).sub(g(20, 300)))).toBe(true);
   });
 
   it("averages a category and weighs the final grade exactly", () => {

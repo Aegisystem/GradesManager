@@ -124,6 +124,7 @@ export async function getMyGrades(ctx: PlanContext) {
         activityId: activityMark.activityId,
         late: activityMark.late,
         notSubmitted: activityMark.notSubmitted,
+        exempt: activityMark.exempt,
         feedback: activityMark.feedback,
       })
       .from(activityMark)
@@ -144,7 +145,12 @@ export async function getMyGrades(ctx: PlanContext) {
           const own = criteriaByActivity.get(a.id) ?? [];
           const mark = marks.find((m) => m.activityId === a.id);
           const values = Object.fromEntries(own.map((cr) => [cr.id, valueOf.get(cr.id) ?? null]));
-          const grade = rowGrade(own, values, { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false }, a.requiresOnTime);
+          const grade = rowGrade(
+            own,
+            values,
+            { late: mark?.late ?? false, notSubmitted: mark?.notSubmitted ?? false, exempt: mark?.exempt ?? false },
+            a.requiresOnTime,
+          );
           return {
             id: a.id,
             name: a.name,
@@ -160,9 +166,9 @@ export async function getMyGrades(ctx: PlanContext) {
             criteria: own.map((cr) => {
               const outOf = cr.kind === "points" ? valueInput(cr.maxPoints) : "5";
               const v = values[cr.id];
-              // Pending: nothing to show yet. Late or Not Submitted: the grade is 0 and the criteria do not count.
+              // Pending or Exempt: nothing to show. Late or Not Submitted: the grade is 0 and the criteria do not count.
               // Otherwise an empty criterion counts as 0 (ADR 0003), so it shows 0 rather than a dash.
-              const shown = grade.state === "pending" ? "—" : grade.reason ? "No cuenta" : `${valueInput(v ?? 0)} de ${outOf}`;
+              const shown = grade.state !== "graded" ? "—" : grade.reason ? "No cuenta" : `${valueInput(v ?? 0)} de ${outOf}`;
               return { id: cr.id, name: cr.name, weight: cr.weight, shown, empty: grade.state === "graded" && !grade.reason && v === null };
             }),
           };

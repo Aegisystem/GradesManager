@@ -65,7 +65,15 @@ describe("exports", () => {
   it("back up the whole gradebook: a summary sheet plus one sheet per activity with its criteria", () => {
     const sheets = gradebookSheets(book);
     expect(sheets.map((s) => s.name)).toEqual(["Sábana", "Parcial 1"]);
-    expect(sheets[1].rows[0]).toEqual(["Código", "Nombre", "Total", "Tarde", "No entregó", "Nota", "Observación"]);
-    expect(sheets[1].rows[1]).toEqual(["2220270001", "ANA PRUEBA", 2.99, null, null, 2.99, "Bien"]);
+    expect(sheets[1].rows[0]).toEqual(["Código", "Nombre", "Total", "Tarde", "No entregó", "No cuenta", "Nota", "Observación"]);
+    expect(sheets[1].rows[1]).toEqual(["2220270001", "ANA PRUEBA", 2.99, null, null, null, 2.99, "Bien"]);
+  });
+
+  it("say «No cuenta» where an activity does not count for a student, never an empty cell", () => {
+    const [bruno] = book.rows.slice(1);
+    const exempt = { ...bruno, exempt: ["a"], marks: { a: { late: false, notSubmitted: false, exempt: true, feedback: "" } } };
+    const sheets = gradebookSheets({ ...book, rows: [exempt] });
+    expect(sheets[0].rows[1].slice(0, 3)).toEqual(["2220270002", "BRUNO PRUEBA", "No cuenta"]);
+    expect(sheets[1].rows[1]).toEqual(["2220270002", "BRUNO PRUEBA", null, null, null, "Sí", "No cuenta", null]);
   });
 });
