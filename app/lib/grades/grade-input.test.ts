@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatGrade, parseCriterionValue } from "./grade-input";
+import { formatBonus, formatGrade, parseCriterionValue } from "./grade-input";
 
 describe("parseCriterionValue", () => {
   it("reads 0–5 grades with comma or point, in hundredths", () => {
@@ -28,5 +28,14 @@ describe("parseCriterionValue", () => {
 describe("formatGrade", () => {
   it("shows two decimals with a decimal comma", () => {
     expect(formatGrade("4.13")).toBe("4,13");
+  });
+});
+
+describe("formatBonus", () => {
+  it("shows thousandths with up to 3 decimals and a decimal comma", () => {
+    expect(formatBonus(300)).toBe("0,3");
+    expect(formatBonus(17)).toBe("0,017");
+    expect(formatBonus(1250)).toBe("1,25");
+    expect(formatBonus(5000)).toBe("5");
   });
 });

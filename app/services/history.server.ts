@@ -26,7 +26,8 @@ export type HistoryDetails =
   | { type: "weights"; scope: "plan" | "rubric"; activity?: string; changes: { name: string; before: number; after: number }[] }
   | { type: "publication"; activity: string; pending: number }
   | { type: "section"; action: "closed" | "reopened" }
-  | { type: "bonus"; action: "added" | "removed"; student: string; amount: number };
+  /** `amount` is in thousandths when `unit` is 1000; entries written before that have no unit and use hundredths. */
+  | { type: "bonus"; action: "added" | "removed"; student: string; amount: number; unit?: 1000 };
 
 export type HistoryKind = (typeof historyEntry.$inferInsert)["kind"];
 

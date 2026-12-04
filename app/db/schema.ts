@@ -226,7 +226,7 @@ export const historyEntry = sqliteTable(
 );
 
 /**
- * Bonus Points (CONTEXT.md): hundredths added to a student's final grade, each
+ * Bonus Points (CONTEXT.md): thousandths added to a student's final grade, each
  * with a reason. Removing one keeps the row (removedAt), so nothing is lost.
  */
 export const bonusPoint = sqliteTable(

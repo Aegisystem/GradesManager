@@ -29,3 +29,8 @@ export function valueInput(value: number | null): string {
 export function formatGrade(fixed: string): string {
   return fixed.replace(".", ",");
 }
+
+/** Bonus points stored in thousandths, shown with up to 3 decimals and a decimal comma: 300 → "0,3", 17 → "0,017". */
+export function formatBonus(thousandths: number): string {
+  return (thousandths / 1000).toFixed(3).replace(/\.?0+$/, "").replace(".", ",");
+}

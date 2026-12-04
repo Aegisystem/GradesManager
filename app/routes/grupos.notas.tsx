@@ -9,7 +9,7 @@ import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { formatDay, formatMoment } from "~/lib/dates";
 import { HistoryEntry } from "~/components/history-entry";
-import { formatGrade } from "~/lib/grades/grade-input";
+import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
 import { getMyGrades } from "~/services/publishing.server";
@@ -154,7 +154,7 @@ export default function TusNotas({ loaderData }: Route.ComponentProps) {
                     {b.reason}
                     <span className="block text-sm text-ink-muted">{b.day}</span>
                   </span>
-                  <span className="shrink-0 text-xl font-extrabold">+{formatGrade((b.amount / 100).toFixed(2))}</span>
+                  <span className="shrink-0 text-xl font-extrabold">+{formatBonus(b.amount)}</span>
                 </li>
               ))}
             </ul>

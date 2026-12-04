@@ -8,7 +8,7 @@ import { Placard } from "~/components/placard";
 import { SiteFooter } from "~/components/site-footer";
 import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
-import { formatGrade } from "~/lib/grades/grade-input";
+import { formatBonus, formatGrade } from "~/lib/grades/grade-input";
 import { formatPercent } from "~/lib/plan/weights";
 import { Forbidden } from "~/services/forbidden";
 import { getGradebook } from "~/services/section-grades.server";
@@ -219,7 +219,7 @@ export default function Sabana({ loaderData }: Route.ComponentProps) {
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right">
-                        {r.bonus > 0 ? `+${formatGrade((r.bonus / 100).toFixed(2))}` : <span className="text-ink-muted">—</span>}
+                        {r.bonus > 0 ? `+${formatBonus(r.bonus)}` : <span className="text-ink-muted">—</span>}
                       </td>
                       <td className="px-3 py-2 text-right text-base font-extrabold">
                         <Grade fixed={r.final.grade} incomplete={!r.final.complete} />

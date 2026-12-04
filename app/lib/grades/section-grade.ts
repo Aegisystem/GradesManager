@@ -105,8 +105,8 @@ export function neededToPass(points: Ratio, open: Ratio, planComplete = true): N
   return { state: "needs", average: average.ceilFixed(2) };
 }
 
-/** The final grade with bonus points (hundredths) added, never above 5.0 (CONTEXT.md: Bonus Points). */
-export function withBonus(points: Ratio, bonusHundredths: number): Ratio {
-  const total = points.add(Ratio.of(bonusHundredths, 100));
+/** The final grade with bonus points (thousandths) added, never above 5.0 (CONTEXT.md: Bonus Points). */
+export function withBonus(points: Ratio, bonusThousandths: number): Ratio {
+  const total = points.add(Ratio.of(bonusThousandths, 1000));
   return total.compare(FIVE) > 0 ? FIVE : total;
 }

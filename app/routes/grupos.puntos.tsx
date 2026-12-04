@@ -12,7 +12,7 @@ import { SiteHeader } from "~/components/site-header";
 import { getDb } from "~/db/client";
 import { enrollment } from "~/db/schema";
 import { formatDay } from "~/lib/dates";
-import { formatGrade } from "~/lib/grades/grade-input";
+import { formatBonus } from "~/lib/grades/grade-input";
 import { addBonus, listBonus, removeBonus } from "~/services/bonus.server";
 import { Forbidden } from "~/services/forbidden";
 import { getSectionRoster } from "~/services/sections.server";
@@ -70,7 +70,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
-const points = (hundredths: number) => formatGrade((hundredths / 100).toFixed(2));
+const points = formatBonus;
 
 export default function PuntosGanados({ loaderData, actionData }: Route.ComponentProps) {
   const { section, students } = loaderData;
